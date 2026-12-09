@@ -459,5 +459,8 @@
   "admin.resolve_o1": "Rudishia mnunuzi pesa zote",
   "admin.resolve_o2": "Rudishia mnunuzi sehemu ya pesa",
   "admin.resolve_o3": "Toa malipo kwa muuzaji",
-  "admin.resolve_o4": "Gawana tofauti"
+  "admin.resolve_o4": "Gawana tofauti",
+  "landing.live_produce": "Mazao mapya sokoni sasa",
+  "common.share": "Shiriki",
+  "toast.link_copied": "Ujumbe umenakiliwa"
 }

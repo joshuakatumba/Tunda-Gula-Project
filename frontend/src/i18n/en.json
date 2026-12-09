@@ -459,5 +459,8 @@
   "admin.resolve_o1": "Refund buyer in full",
   "admin.resolve_o2": "Refund buyer in part",
   "admin.resolve_o3": "Release payment to seller",
-  "admin.resolve_o4": "Split the difference"
+  "admin.resolve_o4": "Split the difference",
+  "landing.live_produce": "Fresh on the market now",
+  "common.share": "Share",
+  "toast.link_copied": "Share text copied"
 }

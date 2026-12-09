@@ -27,7 +27,7 @@ export const Modal = ({
   return <div className="veil" onClick={onClose}><div
     className="modal"
     style={{
-      maxWidth: wide ? 640 : 500,
+      maxWidth: wide ? 620 : 460,
       borderRadius: "var(--radius-largecards)",
       background: "var(--color-paper)",
       boxShadow: "var(--shadow-xl)",
@@ -48,10 +48,10 @@ export const Modal = ({
     }}
   ><h2 style={{
     margin: 0,
-    fontFamily: "var(--font-inter)",
-    fontSize: "20px",
+    fontFamily: "var(--font-display)",
+    fontSize: "19px",
     fontWeight: 600,
-    letterSpacing: "-0.15px",
+    letterSpacing: "-0.02em",
     color: "var(--color-obsidian)"
   }}>{title}</h2><button
     onClick={onClose}

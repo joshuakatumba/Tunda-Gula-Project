@@ -13,6 +13,7 @@ import { useDebounce } from "../utils/debounce";
 import { Thumb } from "../components/Thumb";
 import { FilterChips } from "../components/FilterChips";
 import { Modal } from "../components/Modal";
+import { Select } from "../components/ui/Select";
 import { useI18n } from "../context/I18nContext";
 function mapApiListing(l) {
   return {
@@ -118,7 +119,22 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     footer={<Button block variant="primary" onClick={() => setShowFilters(false)}>
               {t("buyer.show_results", { count: shown.length })}
             </Button>}
-  ><div className="stack" style={{ gap: "24px" }}><Field label={t("buyer.district")}><select value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })}>{districts.map((x) => <option key={x} value={x}>{x === "All" ? t("common.all") : x}</option>)}</select></Field><Field label={t("buyer.max_price")}><input type="number" value={f.max} placeholder={t("filter.any_price")} onChange={(e) => setF({ ...f, max: e.target.value })} /></Field><Field label={t("buyer.sort_by")}><select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })}><option value="relevance">{t("filter.sort_relevance")}</option><option value="price">{t("filter.sort_price")}</option><option value="rating">{t("filter.sort_rating")}</option><option value="newest">{t("filter.sort_newest")}</option></select></Field><div><div style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-obsidian)", marginBottom: "8px" }}>{t("buyer.rating_min")}</div><div className="row" style={{ gap: "8px", flexWrap: "wrap" }}>{[0, 3, 4, 4.5].map((r) => <button
+  ><div className="stack" style={{ gap: "20px" }}><Field label={t("buyer.district")}><Select
+    value={f.district}
+    onChange={(val) => setF({ ...f, district: val })}
+    options={districts.map((x) => ({ value: x, label: x === "All" ? t("common.all") : x }))}
+    grid={true}
+  /></Field><Field label={t("buyer.max_price")}><input type="number" value={f.max} placeholder={t("filter.any_price")} onChange={(e) => setF({ ...f, max: e.target.value })} /></Field><Field label={t("buyer.sort_by")}><Select
+    value={f.sort}
+    onChange={(val) => setF({ ...f, sort: val })}
+    options={[
+      { value: "relevance", label: t("filter.sort_relevance") },
+      { value: "price", label: t("filter.sort_price") },
+      { value: "rating", label: t("filter.sort_rating") },
+      { value: "newest", label: t("filter.sort_newest") }
+    ]}
+    grid={false}
+  /></Field><div><div style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-obsidian)", marginBottom: "8px" }}>{t("buyer.rating_min")}</div><div className="row" style={{ gap: "8px", flexWrap: "wrap" }}>{[0, 3, 4, 4.5].map((r) => <button
     key={r}
     className="btn-sm"
     onClick={() => setF({ ...f, minRating: r })}

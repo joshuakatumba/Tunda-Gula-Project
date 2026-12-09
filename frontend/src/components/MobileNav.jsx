@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { X, User, Check, LogOut, LogIn } from "lucide-react";
+import { X, User, Menu, Check, LogOut, LogIn } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { typeLabel } from "../utils/helpers";
@@ -25,9 +25,9 @@ export const MobileNav = ({
   return <><button
     className="tb-ctl tb-icon mobile-profile-btn"
     onClick={() => setOpen(true)}
-    aria-label={t("nav.profile")}
-    title={t("nav.profile")}
-  ><User size={20} /></button>{open && createPortal(<div className="drawer-overlay" onClick={() => setOpen(false)}><div className="drawer" onClick={(e) => e.stopPropagation()}><div className="drawer-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 20px", borderBottom: "1px solid var(--color-fog)" }}><h2 style={{ fontSize: "18px", fontWeight: 700, margin: 0, color: "var(--color-obsidian)" }}>
+    aria-label={t("nav.navigation")}
+    title={t("nav.navigation")}
+  ><span className="mobile-only" style={{ display: "inline-flex" }}><User size={19} /></span><span className="desktop-only" style={{ display: "inline-flex" }}><Menu size={20} /></span></button>{open && createPortal(<div className="drawer-overlay" onClick={() => setOpen(false)}><div className="drawer" onClick={(e) => e.stopPropagation()}><div className="drawer-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 20px", borderBottom: "1px solid var(--color-fog)" }}><h2 style={{ fontSize: "18px", fontWeight: 700, margin: 0, color: "var(--color-obsidian)" }}>
                 {t("nav.profile")}
               </h2><button
     onClick={() => setOpen(false)}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Play, Pause, MapPin, Mic, Loader2, ArrowLeft, ShoppingBag } from "lucide-react";
+import { Play, Pause, MapPin, Mic, Loader2, ArrowLeft, ShoppingBag, Share2 } from "lucide-react";
 import { EMOJI } from "../data/categories";
 import { ugx, typeLabel } from "../utils/helpers";
 import { resolveMediaUrl } from "../utils/media";
@@ -61,6 +61,20 @@ export default function ListingDetail({ l: initial, other, onBack, onAdd, onOpen
     }
   };
   const hasRealPhotos = l.photos_data && l.photos_data.length > 0;
+  const shareListing = async () => {
+    const shareText = `${tp(l.name)} — ${ugx(l.price)}/${tu(l.unit)} (${l.district}) on TundaGula`;
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: tp(l.name), text: shareText, url });
+        return;
+      } catch {}
+    }
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${url}`.trim());
+      toast(t("toast.link_copied"));
+    } catch {}
+  };
   const inCartItem = cart?.find((x) => x.id === l.id);
   const inCartQty = inCartItem?.qty || 0;
   const subscribeWeekly = async () => {
@@ -99,12 +113,12 @@ export default function ListingDetail({ l: initial, other, onBack, onAdd, onOpen
       padding: 0
     }}
   ><ArrowLeft size={16} /> {t("common.back")}
-        </button>{cart && cart.length > 0 && onCheckout && <Button
+        </button><div className="row" style={{ gap: 8 }}><Button variant="outline" size="sm" onClick={shareListing} aria-label={t("common.share")}><Share2 size={15} /><span>{t("common.share")}</span></Button>{cart && cart.length > 0 && onCheckout && <Button
     variant="primary"
     size="sm"
     onClick={onCheckout}
     style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-  ><ShoppingBag size={16} /><span>{t("buyer.basket")} ({cart.length})</span></Button>}</div>{loading && <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "var(--color-slate)", marginBottom: "12px" }}><Loader2 size={14} className="spin" /> {t("detail.loading")}
+  ><ShoppingBag size={16} /><span>{t("buyer.basket")} ({cart.length})</span></Button>}</div></div>{loading && <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "var(--color-slate)", marginBottom: "12px" }}><Loader2 size={14} className="spin" /> {t("detail.loading")}
         </div>}<div className="listing-layout"><div className="stack" style={{ gap: "20px" }}><div className="card" style={{ padding: 0, overflow: "hidden" }}><div style={{ height: 320, background: "var(--color-fog)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 96, position: "relative" }}><button
     className="listing-mobile-back"
     onClick={onBack}

@@ -135,7 +135,7 @@ export default function SellerRecords({ say, session }) {
         }
       />
 
-      <div className="grid g3">
+      <div className="grid g3 kpi-strip">
         <Stat label={t("seller.revenue")} value={ugx(analytics?.total_revenue ?? 0)} />
         <Stat label={t("seller.expenses")} value={ugx(analytics?.total_expenses ?? 0)} />
         <Stat

@@ -8,7 +8,6 @@ import { api } from "./api/client";
 import { ENDPOINTS } from "./api/endpoints";
 import { PriceRail } from "./components/PriceRail";
 import { MobileNav } from "./components/MobileNav";
-import { Sidebar } from "./components/Sidebar";
 import { BottomNav } from "./components/BottomNav";
 const Landing = React.lazy(() => import("./landing/Landing"));
 const Auth = React.lazy(() => import("./auth/Auth"));
@@ -329,7 +328,7 @@ export default function App() {
     tabs={session ? SIDEBAR_NAV[session.role] : void 0}
     activeTab={tab}
     onTabChange={handleTabChange}
-  /></div></div></header><PriceRail t={t} />{screen === "landing" && <Suspense fallback={<LazyFallback />}><Landing t={t} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense>}{screen === "app" && session && <div className="app-layout"><Sidebar tabs={SIDEBAR_NAV[session.role]} activeId={tab} onChange={handleTabChange} /><div className="shell main-content">{dataLoading && listings.length === 0 && orders.length === 0 ? <LazyFallback /> : <Suspense fallback={<LazyFallback />}>{session.role === "buyer" && <BuyerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "seller" && <SellerApp tab={tab} {...ctx} />}{session.role === "admin" && <AdminApp tab={tab} {...ctx} />}</Suspense>}</div>{BOTTOM_NAV[session.role] && <BottomNav
+  /></div></div></header><PriceRail t={t} />{screen === "landing" && <Suspense fallback={<LazyFallback />}><Landing t={t} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense>}{screen === "app" && session && <div className="app-layout"><div className="shell main-content">{dataLoading && listings.length === 0 && orders.length === 0 ? <LazyFallback /> : <Suspense fallback={<LazyFallback />}>{session.role === "buyer" && <BuyerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "seller" && <SellerApp tab={tab} {...ctx} />}{session.role === "admin" && <AdminApp tab={tab} {...ctx} />}</Suspense>}</div>{BOTTOM_NAV[session.role] && <BottomNav
     tabs={BOTTOM_NAV[session.role].tabs}
     moreTabs={BOTTOM_NAV[session.role].moreTabs}
     activeId={tab}

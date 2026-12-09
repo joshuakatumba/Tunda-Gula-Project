@@ -459,5 +459,8 @@
   "admin.resolve_o1": "Zziza omuguzi ssente ze zonna",
   "admin.resolve_o2": "Zziza omuguzi ekitundu kya ssente",
   "admin.resolve_o3": "Wa omutunzi ssente ze",
-  "admin.resolve_o4": "Gabana enjawulo wakati"
+  "admin.resolve_o4": "Gabana enjawulo wakati",
+  "landing.live_produce": "Ebiri ku katale kati",
+  "common.share": "Gabana",
+  "toast.link_copied": "Obubaka bukopiddwa"
 }
