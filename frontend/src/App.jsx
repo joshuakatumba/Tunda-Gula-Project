@@ -217,20 +217,21 @@ export default function App() {
   const SIDEBAR_NAV = {
     buyer: [
       { id: "browse", label: t("nav.browse"), icon: "bx-store-alt" },
-      { id: "preorders", label: t("nav.harvest"), icon: "bx-calendar" },
-      { id: "myorders", label: t("nav.myorders"), icon: "bx-receipt" }
+      { id: "myorders", label: t("nav.myorders"), icon: "bx-receipt" },
+      { id: "preorders", label: t("nav.harvest"), icon: "bx-calendar" }
     ],
     seller: [
-      { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
       { id: "listings", label: t("nav.listings"), icon: "bx-store-alt" },
       { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
+      { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
       { id: "records", label: t("nav.records"), icon: "bx-book-open" }
     ],
     admin: [
-      { id: "overview", label: t("nav.overview"), icon: "bx-pie-chart-alt-2" },
       { id: "verify", label: t("nav.verify"), icon: "bx-check-shield" },
-      { id: "accounts", label: t("nav.accounts"), icon: "bx-group" },
       { id: "disputes", label: t("nav.disputes"), icon: "bx-error-circle" },
+      { id: "overview", label: t("nav.overview"), icon: "bx-pie-chart-alt-2" },
+      { id: "accounts", label: t("nav.accounts"), icon: "bx-group" },
+      { id: "adelivery", label: t("nav.delivery"), icon: "bx-map" },
       { id: "areports", label: t("nav.reports"), icon: "bx-bar-chart-alt-2" }
     ]
   };
@@ -238,27 +239,27 @@ export default function App() {
     buyer: {
       tabs: [
         { id: "browse", label: t("nav.browse"), icon: "bx-store-alt" },
-        { id: "preorders", label: t("nav.harvest"), icon: "bx-calendar" },
-        { id: "myorders", label: t("nav.myorders"), icon: "bx-receipt" }
+        { id: "myorders", label: t("nav.myorders"), icon: "bx-receipt" },
+        { id: "preorders", label: t("nav.harvest"), icon: "bx-calendar" }
       ]
     },
     seller: {
       tabs: [
-        { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
         { id: "listings", label: t("nav.listings"), icon: "bx-store-alt" },
         { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
+        { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
         { id: "records", label: t("nav.records"), icon: "bx-book-open" }
       ]
     },
     admin: {
       tabs: [
-        { id: "overview", label: t("nav.overview"), icon: "bx-pie-chart-alt-2" },
         { id: "verify", label: t("nav.verify"), icon: "bx-check-shield" },
-        { id: "accounts", label: t("nav.accounts"), icon: "bx-group" },
-        { id: "disputes", label: t("nav.disputes"), icon: "bx-error-circle" }
+        { id: "disputes", label: t("nav.disputes"), icon: "bx-error-circle" },
+        { id: "overview", label: t("nav.overview"), icon: "bx-pie-chart-alt-2" },
+        { id: "accounts", label: t("nav.accounts"), icon: "bx-group" }
       ],
       moreTabs: [
-        { id: "adelivery", label: t("nav.delivery"), icon: "bx-truck" },
+        { id: "adelivery", label: t("nav.delivery"), icon: "bx-map" },
         { id: "areports", label: t("nav.reports"), icon: "bx-bar-chart-alt-2" }
       ]
     }
