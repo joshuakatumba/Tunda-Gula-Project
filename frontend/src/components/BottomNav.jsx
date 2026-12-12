@@ -20,7 +20,7 @@ export const BottomNav = ({ tabs, moreTabs, activeId, onChange }) => {
               onClick={() => onChange(tab.id)}
               aria-label={tab.label}
             >
-              <i className={`bx ${isActive ? tab.icon.replace("bx-", "bxs-") : tab.icon}`} />
+              <i className={`bx ${tab.icon}`} />
               <span>{tab.label}</span>
             </button>
           );

@@ -111,7 +111,7 @@ class OrderViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def deliver(self, request, pk=None):
         """Only the buyer (confirming receipt) or a platform admin can release escrow."""
-        order = self.get_object()
+        order = Order.objects.select_for_update().get(pk=self.get_object().pk)
         if order.buyer != request.user and not _is_admin(request.user):
             return Response(
                 {"error": "Only the buyer or an administrator can confirm delivery and release escrow."},
@@ -280,15 +280,21 @@ def batch_checkout(request):
     seen_sellers = set()
     total_amount = 0
 
+    # Canonical lock ordering by listing_id prevents AB-BA database deadlocks
+    normalized_items = []
     for entry in items:
         listing_id = entry.get("listing")
         try:
+            lid = int(listing_id)
             qty = int(entry.get("quantity", 0))
         except (TypeError, ValueError):
-            return Response({"error": "Invalid quantity."}, status=status.HTTP_400_BAD_REQUEST)
-        if not listing_id or qty <= 0:
+            return Response({"error": "Invalid listing or quantity."}, status=status.HTTP_400_BAD_REQUEST)
+        if lid <= 0 or qty <= 0:
             return Response({"error": "Each item requires a valid listing and positive quantity."}, status=status.HTTP_400_BAD_REQUEST)
+        normalized_items.append((lid, qty))
+    normalized_items.sort(key=lambda pair: pair[0])
 
+    for listing_id, qty in normalized_items:
         listing_obj = Listing.objects.select_for_update().filter(pk=listing_id, is_active=True).first()
         if not listing_obj:
             return Response({"error": f"Listing {listing_id} not found."}, status=status.HTTP_404_NOT_FOUND)

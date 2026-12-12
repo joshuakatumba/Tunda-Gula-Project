@@ -2,6 +2,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+from django.db import transaction
 from django.db.models import Sum, Avg, Count
 from django.utils import timezone
 from .models import Listing, PreHarvestPlan, FarmExpense, InputCreditRequest
@@ -67,7 +68,16 @@ class ListingViewSet(viewsets.ModelViewSet):
         return Response(full.data, status=201)
 
     def get_queryset(self):
-        qs = Listing.objects.filter(is_active=True).select_related("seller")
+        qs = (
+            Listing.objects.filter(is_active=True)
+            .select_related("seller")
+            .prefetch_related("photos")
+            .annotate(
+                photo_cnt=Count("photos", distinct=True),
+                seller_rating_avg=Avg("seller__ratings_received__stars"),
+                seller_rating_cnt=Count("seller__ratings_received", distinct=True),
+            )
+        )
 
         # Marketplace filters — matches Marketplace.tsx filter logic
         category = self.request.query_params.get("category")
@@ -141,9 +151,12 @@ class PreHarvestPlanViewSet(viewsets.ModelViewSet):
         serializer.save(seller=self.request.user)
 
     @action(detail=True, methods=["post"])
+    @transaction.atomic
     def request_advance(self, request, pk=None):
         """Allow verified seller to draw up to 50% of escrowed pre-harvest deposits as an early advance."""
-        plan = self.get_object()
+        plan = PreHarvestPlan.objects.select_for_update().filter(pk=pk, is_active=True).first()
+        if not plan:
+            return Response({"error": "Harvest plan not found."}, status=status.HTTP_404_NOT_FOUND)
         if plan.seller != request.user:
             return Response({"error": "Not your harvest plan."}, status=status.HTTP_403_FORBIDDEN)
         held_deposit = int(plan.reserved * plan.price * (plan.deposit_percentage / 100))
@@ -280,17 +293,20 @@ class InputCreditViewSet(viewsets.ModelViewSet):
             return InputCreditRequest.objects.none()
         return InputCreditRequest.objects.filter(seller=self.request.user)
 
+    @transaction.atomic
     def perform_create(self, serializer):
         if self.request.user.role != "seller":
             raise ValidationError({"error": "Seller account required."})
-        credit = _compute_credit(self.request.user)
+        from accounts.models import User
+        seller = User.objects.select_for_update().get(pk=self.request.user.pk)
+        credit = _compute_credit(seller)
         amount = serializer.validated_data["amount"]
         if amount <= 0 or amount > credit["available_credit"]:
             raise ValidationError({"amount": f"Available credit limit is UGX {credit['available_credit']:,}."})
-        req = serializer.save(seller=self.request.user, status=InputCreditRequest.Status.APPROVED)
+        req = serializer.save(seller=seller, status=InputCreditRequest.Status.APPROVED)
         from notifications.sms import send_sms
-        if self.request.user.phone:
-            send_sms(self.request.user.phone, f"Input credit approved: UGX {req.amount:,} for {req.get_item_type_display()}. Auto-deducted from next payout.")
+        if seller.phone:
+            send_sms(seller.phone, f"Input credit approved: UGX {req.amount:,} for {req.get_item_type_display()}. Auto-deducted from next payout.")
 
 
 @api_view(["GET"])
@@ -345,12 +361,14 @@ def seller_analytics(request):
                 insights.append({
                     "type": "price_up",
                     "crop": listing.name,
+                    "params": {"price": f"{listing.price:,}", "pct": abs(diff_pct), "ref": f"{ref.price:,}"},
                     "text": f"{listing.name}: your price ({listing.price:,}) is {abs(diff_pct)}% below market ({ref.price:,}).",
                 })
             elif diff_pct >= 15:
                 insights.append({
                     "type": "price_high",
                     "crop": listing.name,
+                    "params": {"pct": diff_pct, "ref": f"{ref.price:,}"},
                     "text": f"{listing.name}: priced {diff_pct}% above market ({ref.price:,}) — may sell slower.",
                 })
 
@@ -360,6 +378,7 @@ def seller_analytics(request):
             insights.append({
                 "type": "top_crop",
                 "crop": best["crop"],
+                "params": {"profit": f"{best['profit']:,}"},
                 "text": f"Top earner: {best['crop']} (+UGX {best['profit']:,} net).",
             })
         worst = crops[-1]
@@ -367,6 +386,7 @@ def seller_analytics(request):
             insights.append({
                 "type": "loss_crop",
                 "crop": worst["crop"],
+                "params": {"profit": f"{abs(worst['profit']):,}"},
                 "text": f"{worst['crop']} is currently at -UGX {abs(worst['profit']):,} net.",
             })
 

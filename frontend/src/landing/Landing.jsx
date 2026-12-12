@@ -5,10 +5,13 @@ import { REF_PRICES } from "../data/refPrices";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
+import { Thumb } from "../components/Thumb";
+import { ugx } from "../utils/helpers";
 
 export default function Landing({ onJoin, onLogin }) {
   const { t, tp, tu } = useI18n();
   const [prices, setPrices] = useState(REF_PRICES);
+  const [previewListings, setPreviewListings] = useState([]);
 
   useEffect(() => {
     api.get(ENDPOINTS.prices).then((data) => {
@@ -16,6 +19,10 @@ export default function Landing({ onJoin, onLogin }) {
       if (items.length > 0) {
         setPrices(items.map((p) => ({ name: p.name, unit: p.unit, price: p.price, move: p.week_change ?? 0 })));
       }
+    }).catch(() => {});
+    api.get(ENDPOINTS.listings).then((data) => {
+      const items = Array.isArray(data) ? data : data?.results || [];
+      setPreviewListings(items.slice(0, 4));
     }).catch(() => {});
   }, []);
   return (
@@ -73,6 +80,28 @@ export default function Landing({ onJoin, onLogin }) {
 
       <section className="sec" id="who">
         <div className="shell" style={{ paddingTop: 40, paddingBottom: 40 }}>
+          {previewListings.length > 0 && (
+            <div style={{ marginBottom: 40 }}>
+              <div className="between" style={{ alignItems: "center", marginBottom: 16 }}>
+                <h2 style={{ fontSize: 20, margin: 0 }}>{t("landing.live_produce")}</h2>
+                <button className="btn-sm" onClick={() => onJoin("buyer")}>{t("landing.hero.buy")}</button>
+              </div>
+              <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
+                {previewListings.map((l) => (
+                  <button key={l.id} className="listing" onClick={() => onJoin("buyer")} style={{ textAlign: "left", padding: 0, cursor: "pointer" }}>
+                    <div style={{ width: "100%", aspectRatio: "1/1" }}>
+                      <Thumb src={l.thumbnail} alt={tp(l.name)} fallback={EMOJI[l.category]} size="100%" className="listing-thumb" />
+                    </div>
+                    <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+                      <strong style={{ fontSize: 14, color: "var(--color-obsidian)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tp(l.name)}</strong>
+                      <span style={{ fontSize: 12, color: "var(--color-slate)" }}>{l.district}{l.seller_verified ? " · ✓" : ""}</span>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: "var(--color-forest-ink)", marginTop: 2 }}>{ugx(l.price)} <small style={{ fontWeight: 400, color: "var(--color-pebble)" }}>/{tu(l.unit)}</small></span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid g2">
             <div className="door">
               <span className="ic"><Sprout size="1em" /></span>

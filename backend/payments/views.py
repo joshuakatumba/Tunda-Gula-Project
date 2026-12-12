@@ -1,14 +1,42 @@
+import threading
+import time
 import uuid
 import requests
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from accounts.permissions import IsPlatformAdmin
+from orders.models import Order
 from .models import Payment, Payout, PlatformSettings
 from .serializers import PaymentSerializer, PayoutSerializer, PlatformSettingsSerializer
+
+# Concurrency controls for outbound Mobile Money gateway calls & OAuth token cache
+_GATEWAY_SEMAPHORE = threading.BoundedSemaphore(10)
+_TOKEN_MUTEX = threading.Lock()
+_MOMO_TOKEN_CACHE = {"token": None, "expires_at": 0.0}
+
+
+def _get_mtn_token():
+    now = time.monotonic()
+    with _TOKEN_MUTEX:
+        if _MOMO_TOKEN_CACHE["token"] and now < _MOMO_TOKEN_CACHE["expires_at"]:
+            return _MOMO_TOKEN_CACHE["token"]
+        token_res = requests.post(
+            "https://sandbox.momodeveloper.mtn.com/collection/token/",
+            auth=(settings.MTN_MOMO_API_KEY, settings.MTN_MOMO_API_SECRET),
+            timeout=10,
+        )
+        token_res.raise_for_status()
+        data = token_res.json()
+        token = data.get("access_token")
+        ttl = max(60, int(data.get("expires_in", 3600)) - 30)
+        _MOMO_TOKEN_CACHE["token"] = token
+        _MOMO_TOKEN_CACHE["expires_at"] = time.monotonic() + ttl
+        return token
 
 
 class InitiatePaymentView(generics.CreateAPIView):
@@ -19,8 +47,9 @@ class InitiatePaymentView(generics.CreateAPIView):
     serializer_class = PaymentSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        order = serializer.validated_data["order"]
+        order = Order.objects.select_for_update().get(pk=serializer.validated_data["order"].pk)
         if order.buyer != self.request.user:
             raise ValidationError({"order": "You can only pay for your own orders."})
         if order.payments.filter(status__in=["held", "released"]).exists():
@@ -40,40 +69,34 @@ class InitiatePaymentView(generics.CreateAPIView):
 
         try:
             if payment.provider == Payment.Provider.MTN and settings.MTN_MOMO_API_KEY:
-                token_res = requests.post(
-                    "https://sandbox.momodeveloper.mtn.com/collection/token/",
-                    auth=(settings.MTN_MOMO_API_KEY, settings.MTN_MOMO_API_SECRET),
-                    timeout=10,
-                )
-                token_res.raise_for_status()
-                token = token_res.json().get("access_token")
+                with _GATEWAY_SEMAPHORE:
+                    token = _get_mtn_token()
+                    ext_ref = str(uuid.uuid4())
+                    payment.external_ref = ext_ref
+                    payment.save(update_fields=["external_ref"])
 
-                ext_ref = str(uuid.uuid4())
-                payment.external_ref = ext_ref
-                payment.save(update_fields=["external_ref"])
-
-                headers = {
-                    "Authorization": f"Bearer {token}",
-                    "X-Reference-Id": ext_ref,
-                    "X-Target-Environment": "sandbox",
-                    "Content-Type": "application/json",
-                    "Ocp-Apim-Subscription-Key": settings.MTN_MOMO_API_KEY,
-                }
-                payload = {
-                    "amount": str(payment.amount),
-                    "currency": "UGX",
-                    "externalId": ext_ref,
-                    "payer": {"partyIdType": "MSISDN", "partyId": payer_phone},
-                    "payerMessage": "Payment for Tunda Gula Order",
-                    "payeeNote": "Tunda Gula Escrow",
-                }
-                pay_res = requests.post(
-                    "https://sandbox.momodeveloper.mtn.com/collection/v1_0/requesttopay",
-                    headers=headers,
-                    json=payload,
-                    timeout=10,
-                )
-                pay_res.raise_for_status()
+                    headers = {
+                        "Authorization": f"Bearer {token}",
+                        "X-Reference-Id": ext_ref,
+                        "X-Target-Environment": "sandbox",
+                        "Content-Type": "application/json",
+                        "Ocp-Apim-Subscription-Key": settings.MTN_MOMO_API_KEY,
+                    }
+                    payload = {
+                        "amount": str(payment.amount),
+                        "currency": "UGX",
+                        "externalId": ext_ref,
+                        "payer": {"partyIdType": "MSISDN", "partyId": payer_phone},
+                        "payerMessage": "Payment for Tunda Gula Order",
+                        "payeeNote": "Tunda Gula Escrow",
+                    }
+                    pay_res = requests.post(
+                        "https://sandbox.momodeveloper.mtn.com/collection/v1_0/requesttopay",
+                        headers=headers,
+                        json=payload,
+                        timeout=10,
+                    )
+                    pay_res.raise_for_status()
             else:
                 # Dev / sandbox fallback when provider keys are not configured
                 payment.status = "held"

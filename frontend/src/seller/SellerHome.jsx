@@ -8,7 +8,7 @@ import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
 
-export default function SellerHome({ session, mine, myOrders, gross, advance }) {
+export default function SellerHome({ session, mine, myOrders, gross, advance, onTabChange }) {
   const { t, tp, tu } = useI18n();
   const [stats, setStats] = useState(null);
   const [pulse, setPulse] = useState([]);
@@ -67,6 +67,14 @@ export default function SellerHome({ session, mine, myOrders, gross, advance }) 
         <Stat label={t("seller.rating")} value={avgRating} />
       </div>
 
+      {onTabChange && (
+        <div className="row" style={{ marginTop: 12, gap: 8 }}>
+          <button className="btn-sm" onClick={() => onTabChange("payouts")}>{t("nav.payouts")}</button>
+          <button className="btn-sm" onClick={() => onTabChange("sratings")}>{t("nav.ratings")}</button>
+          <button className="btn-sm" onClick={() => onTabChange("plans")}>{t("nav.harvest")}</button>
+        </div>
+      )}
+
       {contracts.length > 0 && (
         <div className="card" style={{ marginTop: 14, padding: 14 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700, margin: "0 0 10px" }}>{t("seller.recurring_buyers")}</h2>
@@ -74,7 +82,7 @@ export default function SellerHome({ session, mine, myOrders, gross, advance }) 
             {contracts.map((c) => (
               <div key={c.id} className="between" style={{ fontSize: 13 }}>
                 <span><strong>{c.buyer_name}</strong> · {c.quantity} {tu(c.unit)} {tp(c.listing_name)}</span>
-                <Badge tone="b-green">{c.frequency}</Badge>
+                <Badge tone="b-green">{t(`seller.freq_${c.frequency}`)}</Badge>
               </div>
             ))}
           </div>

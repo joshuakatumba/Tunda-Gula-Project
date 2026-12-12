@@ -8,7 +8,7 @@ import { ENDPOINTS } from "../api/endpoints";
 import { Thumb } from "../components/Thumb";
 import { useI18n } from "../context/I18nContext";
 
-export default function SellerListings({ mine, setListings, onCreateListing, onRelist }) {
+export default function SellerListings({ mine, setListings, onCreateListing, onRelist, onOpenPlans }) {
   const { t, tp, tu } = useI18n();
 
   const handleDelete = async (id) => {
@@ -31,7 +31,12 @@ export default function SellerListings({ mine, setListings, onCreateListing, onR
     <>
       <Head
         title={t("seller.listings")}
-        action={<Button variant="primary" onClick={onCreateListing}>{t("seller.add_short")}</Button>}
+        action={
+          <div className="row" style={{ gap: 8 }}>
+            {onOpenPlans && <Button variant="outline" size="sm" onClick={onOpenPlans}>{t("nav.harvest")}</Button>}
+            <Button variant="primary" size="sm" onClick={onCreateListing}>{t("seller.add_short")}</Button>
+          </div>
+        }
       />
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))" }}>
         {mine.length === 0 ? (

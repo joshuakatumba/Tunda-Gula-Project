@@ -4,6 +4,7 @@ import { ugx, STATUS_TONE } from "../utils/helpers";
 import { Head } from "../components/Head";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/ui/Button";
+import { Select } from "../components/ui/Select";
 import { FilterChips } from "../components/FilterChips";
 import { useI18n } from "../context/I18nContext";
 
@@ -67,15 +68,14 @@ export default function SellerOrders({ myOrders, commission, setOrders, advance 
 
               {o.type === "order" && o.status !== "delivered" && (
                 <div className="row" style={{ marginTop: 12, gap: 8, alignItems: "center" }}>
-                  <select
-                    value={o.mode}
-                    style={{ flex: 1, padding: 8, borderRadius: "var(--radius-buttons)" }}
-                    onChange={(e) => setOrders((os) => os.map((x) => x.id === o.id ? { ...x, mode: e.target.value } : x))}
-                  >
-                    {["Motorcycle", "Motor truck", "Pickup"].map((m) => (
-                      <option key={m} value={m}>{t(`delivery.${m}`) || m}</option>
-                    ))}
-                  </select>
+                  <div style={{ flex: 1, minWidth: 140 }}>
+                    <Select
+                      value={o.mode}
+                      onChange={(val) => setOrders((os) => os.map((x) => x.id === o.id ? { ...x, mode: val } : x))}
+                      options={["Motorcycle", "Motor truck", "Pickup"].map((m) => ({ value: m, label: t(`delivery.${m}`) || m }))}
+                      grid={false}
+                    />
+                  </div>
                   <Button variant="primary" size="sm" disabled={busyId === o.id} onClick={() => handleAdvance(o)}>
                     {busyId === o.id ? <Loader2 size={14} className="spin" /> : (o.status === "placed" ? t("seller.accept_order") : o.status === "accepted" ? t("seller.start_delivery") : t("seller.confirm_delivered"))}
                   </Button>

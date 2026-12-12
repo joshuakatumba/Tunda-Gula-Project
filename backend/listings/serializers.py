@@ -15,7 +15,7 @@ class ListingSerializer(serializers.ModelSerializer):
     """
     seller_name = serializers.CharField(source="seller.name", read_only=True)
     seller_verified = serializers.BooleanField(source="seller.is_verified", read_only=True)
-    photo_count = serializers.IntegerField(source="photos.count", read_only=True)
+    photo_count = serializers.SerializerMethodField()
     photos = ListingPhotoSerializer(many=True, read_only=True)
     seller_rating = serializers.SerializerMethodField()
     seller_rating_count = serializers.SerializerMethodField()
@@ -33,13 +33,22 @@ class ListingSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["seller", "created_at"]
 
+    def get_photo_count(self, obj):
+        if hasattr(obj, "photo_cnt"):
+            return obj.photo_cnt
+        return obj.photos.count()
+
     def get_seller_rating(self, obj):
+        if hasattr(obj, "seller_rating_avg"):
+            return round(obj.seller_rating_avg, 1) if obj.seller_rating_avg else 0
         from orders.models import Rating
         from django.db.models import Avg
         avg = Rating.objects.filter(seller=obj.seller).aggregate(Avg("stars"))["stars__avg"]
         return round(avg, 1) if avg else 0
 
     def get_seller_rating_count(self, obj):
+        if hasattr(obj, "seller_rating_cnt"):
+            return obj.seller_rating_cnt or 0
         from orders.models import Rating
         return Rating.objects.filter(seller=obj.seller).count()
 

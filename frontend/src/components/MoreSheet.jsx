@@ -1,8 +1,18 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useI18n } from "../context/I18nContext";
 
 export const MoreSheet = ({ tabs, activeId, onChange, onClose }) => {
   const { t } = useI18n();
+  useEffect(() => {
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
+    };
+  }, []);
   return (
     <div className="veil" onClick={onClose} style={{ zIndex: 120, alignItems: "flex-end" }}>
       <div
@@ -50,7 +60,7 @@ export const MoreSheet = ({ tabs, activeId, onChange, onClose }) => {
                     onClose();
                   }}
                 >
-                  <i className={`bx ${isActive ? tab.icon.replace("bx-", "bxs-") : tab.icon}`} />
+                  <i className={`bx ${tab.icon}`} />
                   <span>{tab.label}</span>
                 </button>
               );

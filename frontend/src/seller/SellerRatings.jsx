@@ -40,7 +40,7 @@ export default function SellerRatings({ session }) {
   return (
     <>
       <Head title={t("seller.ratings_title")} />
-      <div className="grid g3">
+      <div className="grid g3 kpi-strip">
         <Stat label={t("seller.avg_rating")} value={summary.total_reviews > 0 ? `${summary.avg_rating} ★` : "—"} />
         <Stat label={t("seller.total_reviews")} value={String(summary.total_reviews)} />
         <Stat label={t("seller.repeat_buyers")} value={String(summary.repeat_buyers)} />

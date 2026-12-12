@@ -110,7 +110,12 @@ export function AuthProvider({ children }) {
     saveSession(token, expiresAt);
     setUser(userData);
   };
-  return <AuthContext.Provider value={{ user, session: user, loading, login, googleLogin, requestOtp, verifyOtp, register, setSession, logout, logoutAll }}>{children}</AuthContext.Provider>;
+  const updateProfile = async (payload) => {
+    const updated = await api.patch(ENDPOINTS.me, payload);
+    setUser(updated);
+    return updated;
+  };
+  return <AuthContext.Provider value={{ user, session: user, loading, login, googleLogin, requestOtp, verifyOtp, register, setSession, updateProfile, logout, logoutAll }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const ctx = useContext(AuthContext);

@@ -12,12 +12,18 @@ export const Modal = ({
     onCloseRef.current = onClose;
   }, [onClose]);
   React.useEffect(() => {
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const handlePopState = () => {
       if (onCloseRef.current) onCloseRef.current();
     };
     window.history.pushState({ modal: true }, "");
     window.addEventListener("popstate", handlePopState);
     return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
       window.removeEventListener("popstate", handlePopState);
       if (window.history.state?.modal) {
         window.history.back();
@@ -27,7 +33,8 @@ export const Modal = ({
   return <div className="veil" onClick={onClose}><div
     className="modal"
     style={{
-      maxWidth: wide ? 640 : 500,
+      maxWidth: wide ? 620 : 460,
+      maxHeight: "94dvh",
       borderRadius: "var(--radius-largecards)",
       background: "var(--color-paper)",
       boxShadow: "var(--shadow-xl)",
@@ -40,7 +47,7 @@ export const Modal = ({
     style={{
       background: "var(--color-paper)",
       color: "var(--color-obsidian)",
-      padding: "16px 24px",
+      padding: "14px 20px",
       display: "flex",
       justifyContent: "space-between",
       alignItems: "center",
@@ -48,10 +55,10 @@ export const Modal = ({
     }}
   ><h2 style={{
     margin: 0,
-    fontFamily: "var(--font-inter)",
-    fontSize: "20px",
+    fontFamily: "var(--font-display)",
+    fontSize: "18px",
     fontWeight: 600,
-    letterSpacing: "-0.15px",
+    letterSpacing: "-0.02em",
     color: "var(--color-obsidian)"
   }}>{title}</h2><button
     onClick={onClose}
@@ -72,17 +79,17 @@ export const Modal = ({
   ><X size={18} /></button></div><div
     className="modal-b"
     style={{
-      padding: "24px",
+      padding: "16px 20px",
       display: "flex",
       flexDirection: "column",
-      gap: "20px",
-      maxHeight: "calc(85vh - 73px)",
+      gap: "12px",
+      maxHeight: "calc(94dvh - 60px)",
       overflowY: "auto",
       scrollbarWidth: "none",
       msOverflowStyle: "none"
     }}
   >{children}</div>{footer && <div style={{
-    padding: "16px 24px",
+    padding: "12px 20px",
     borderTop: "1px solid var(--color-fog)",
     background: "var(--color-paper)",
     position: "sticky",

@@ -10,7 +10,7 @@ export default function SellerPayouts({ myOrders, gross, paidOut, commission }) 
   return (
     <>
       <Head title={t("seller.payouts")} />
-      <div className="grid g3">
+      <div className="grid g3 kpi-strip">
         <Stat label={t("seller.net_payout")} value={ugx(paidOut)} />
         <Stat label={t("seller.gross")} value={ugx(gross)} />
         <Stat label={t("seller.revenue")} value={`${commission}%`} />

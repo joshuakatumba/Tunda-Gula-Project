@@ -259,14 +259,34 @@ def verify_otp_view(request):
 verify_otp = verify_otp_view
 
 
-@api_view(["GET"])
+@api_view(["GET", "PATCH"])
 @permission_classes([permissions.IsAuthenticated])
 def me(request):
     """
-    GET /api/v1/accounts/me/
-    Return the current user's profile — maps to frontend session.
+    GET /api/v1/accounts/me/ — Return the current user's profile.
+    PATCH /api/v1/accounts/me/ — Update name and/or password.
     """
-    serializer = UserProfileSerializer(request.user)
+    user = request.user
+    if request.method == "PATCH":
+        name = request.data.get("name")
+        if name is not None:
+            clean_name = str(name).strip()
+            if not clean_name:
+                return Response({"error": "Name cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
+            user.name = clean_name
+            user.save(update_fields=["name"])
+
+        new_password = request.data.get("new_password")
+        if new_password:
+            current_password = request.data.get("current_password", "")
+            if user.has_usable_password() and not user.check_password(current_password):
+                return Response({"error": "Current password is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+            if len(str(new_password)) < 6:
+                return Response({"error": "New password must be at least 6 characters."}, status=status.HTTP_400_BAD_REQUEST)
+            user.set_password(str(new_password))
+            user.save(update_fields=["password"])
+
+    serializer = UserProfileSerializer(user)
     return Response(serializer.data)
 
 
