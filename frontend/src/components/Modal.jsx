@@ -12,12 +12,18 @@ export const Modal = ({
     onCloseRef.current = onClose;
   }, [onClose]);
   React.useEffect(() => {
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const handlePopState = () => {
       if (onCloseRef.current) onCloseRef.current();
     };
     window.history.pushState({ modal: true }, "");
     window.addEventListener("popstate", handlePopState);
     return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
       window.removeEventListener("popstate", handlePopState);
       if (window.history.state?.modal) {
         window.history.back();
