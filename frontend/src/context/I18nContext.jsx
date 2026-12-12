@@ -37,7 +37,7 @@ export function I18nProvider({ children }) {
     if (typeof document !== "undefined") {
       document.documentElement.lang = lang;
       const tagline = (DICTS[lang] || en)["nav.tagline"] || en["nav.tagline"];
-      document.title = `TundaGula · ${tagline}`;
+      document.title = `TundaGula | ${tagline}`;
     }
   }, [lang]);
 

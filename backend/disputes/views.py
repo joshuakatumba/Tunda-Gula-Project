@@ -27,7 +27,9 @@ class DisputeViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], permission_classes=[IsPlatformAdmin])
     @transaction.atomic
     def resolve(self, request, pk=None):
-        dispute = self.get_object()
+        dispute = Dispute.objects.select_for_update().get(pk=self.get_object().pk)
+        if dispute.status == "resolved":
+            return Response({"error": "Dispute is already resolved"}, status=status.HTTP_400_BAD_REQUEST)
         resolution = request.data.get("resolution", "")
         if not resolution:
             return Response({"error": "Resolution text is required"}, status=status.HTTP_400_BAD_REQUEST)

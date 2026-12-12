@@ -4,7 +4,11 @@ export function resolveMediaUrl(url) {
   if (!url) return null;
   const str = String(url).trim();
   if (!str) return null;
-  if (str.startsWith("blob:") || str.startsWith("data:")) {
+  const lower = str.toLowerCase();
+  if (lower.startsWith("javascript:") || lower.startsWith("vbscript:") || lower.startsWith("data:text/")) {
+    return null;
+  }
+  if (lower.startsWith("blob:") || lower.startsWith("data:image/") || lower.startsWith("data:audio/")) {
     return str;
   }
   const mediaIdx = str.indexOf("/media/");

@@ -21,7 +21,7 @@ export function GoogleSignInButton({ onCredential, onError, disabled = false }) 
           else onError?.("Google sign-in did not return a credential.");
         },
       });
-      btnRef.current.innerHTML = "";
+      btnRef.current.replaceChildren();
       window.google.accounts.id.renderButton(btnRef.current, {
         theme: "outline",
         size: "large",
