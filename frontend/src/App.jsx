@@ -297,11 +297,17 @@ export default function App() {
   const roleLabel = session ? (session.role === "admin" ? t("nav.role.admin") : session.role === "seller" ? t("nav.role.seller") : t("nav.role.buyer")) : "";
   if (authLoading) {
     return (
-      <div className="tg" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
-        <div style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-          <div className="brand">Tunda<span>Gula</span></div>
-          <div style={{ width: 24, height: 24, border: "3px solid var(--color-fog)", borderTopColor: "var(--color-forest-ink)", borderRadius: "50%" }} className="spin" />
-        </div>
+      <div className="tg">
+        <header className="topbar">
+          <div className="topbar-in">
+            <div className="brand-btn">
+              <div className="brand">Tunda<span>Gula</span></div>
+              <div className="tagline desktop-only">{t("nav.tagline")}</div>
+            </div>
+          </div>
+        </header>
+        <div style={{ height: 36, background: "var(--color-obsidian)", borderBottom: "2px solid var(--color-lime-voltage)" }} />
+        <LazyFallback />
       </div>
     );
   }
