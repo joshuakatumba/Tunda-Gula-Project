@@ -62,10 +62,10 @@ export default function SellerRecords({ say, session }) {
       });
       setAdding(false);
       setForm({ crop_name: "", category: "seeds", amount: "", date: new Date().toISOString().split("T")[0] });
-      say?.(t("common.save"));
+      say?.(t("common.save"), "success");
       load();
     } catch {
-      say?.(t("err.save_failed"));
+      say?.(t("err.save_failed"), "error");
     } finally {
       setBusy(false);
     }
@@ -81,10 +81,10 @@ export default function SellerRecords({ say, session }) {
       });
       setRequestingCredit(false);
       setCreditForm({ item_type: "seeds", amount: "" });
-      say?.(t("seller.credit_approved"));
+      say?.(t("seller.credit_approved"), "success");
       load();
     } catch (err) {
-      say?.(err.message || t("err.credit_failed"));
+      say?.(err.message || t("err.credit_failed"), "error");
     } finally {
       setBusy(false);
     }

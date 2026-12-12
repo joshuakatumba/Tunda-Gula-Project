@@ -16,9 +16,9 @@ export default function AdminAccounts({ listings, setListings, say }) {
     try {
       await api.delete(ENDPOINTS.listing(id.replace("L-", "")));
       setListings((ls) => ls.filter((x) => x.id !== id));
-      say(t("toast.removed", { id }));
+      say(t("toast.removed", { id }), "success");
     } catch (err) {
-      say(formatApiError(err));
+      say(formatApiError(err), "error");
     }
   };
   const [accountData, setAccountData] = useState([]);
@@ -41,10 +41,10 @@ export default function AdminAccounts({ listings, setListings, say }) {
     if (!window.confirm(t("admin.confirm_toggle", { action, name: r.name }))) return;
     try {
       await api.post(ENDPOINTS.toggleActive(r.id));
-      say(r.is_active ? t("toast.suspended", { name: r.name }) : t("toast.reactivated", { name: r.name }));
+      say(r.is_active ? t("toast.suspended", { name: r.name }) : t("toast.reactivated", { name: r.name }), r.is_active ? "error" : "success");
       loadAccounts();
     } catch (err) {
-      say(formatApiError(err));
+      say(formatApiError(err), "error");
     }
   };
   const statusText = (s) => s === "Verified" ? t("admin.status_verified") : s === "Suspended" ? t("admin.status_suspended") : t("admin.status_unverified");

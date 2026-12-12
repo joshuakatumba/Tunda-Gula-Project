@@ -48,9 +48,9 @@ export default function AdminReports({ listings, say }) {
     setExporting(key);
     try {
       await api.download(path, filename);
-      say(t("toast.export_done"));
+      say(t("toast.export_done"), "success");
     } catch (err) {
-      say(err?.message || t("err.export_failed"));
+      say(err?.message || t("err.export_failed"), "error");
     } finally {
       setExporting(null);
     }

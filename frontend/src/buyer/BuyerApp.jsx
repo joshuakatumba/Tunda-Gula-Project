@@ -31,7 +31,7 @@ export default function BuyerApp(props) {
       const has = c.find((x) => x.id === l.id);
       return has ? c.map((x) => x.id === l.id ? { ...x, qty: x.qty + qty } : x) : [...c, { ...l, qty }];
     });
-    say(t("toast.added_basket", { qty, unit: tu(l.unit), name: tp(l.name) }));
+    say(t("toast.added_basket", { qty, unit: tu(l.unit), name: tp(l.name) }), "success");
   }, [say, t, tp, tu]);
   const pay = useCallback(async ({ provider = "MTN", phone, deliveryMode = "Motorcycle" } = {}) => {
     try {
@@ -51,7 +51,7 @@ export default function BuyerApp(props) {
           amount: ord.total + (ord.delivery_fee || 0),
         });
       }
-      say(t("toast.paid_order", { amount: ugx(batchRes?.total_amount ?? cartTotal), provider }));
+      say(t("toast.paid_order", { amount: ugx(batchRes?.total_amount ?? cartTotal), provider }), "success");
       setCart([]);
       setCheckout(false);
       setOpen(null);
@@ -59,7 +59,7 @@ export default function BuyerApp(props) {
       if (fetchData) await fetchData();
       if (onTabChange) onTabChange("myorders");
     } catch (err) {
-      say(formatApiError(err));
+      say(formatApiError(err), "error");
       throw err;
     }
   }, [cart, session, fetchData, say, cartTotal, onTabChange, t]);
@@ -71,10 +71,10 @@ export default function BuyerApp(props) {
         reason,
         value: o.qty * o.price,
       });
-      say(t("toast.dispute_submitted"));
+      say(t("toast.dispute_submitted"), "success");
       if (fetchData) await fetchData();
     } catch (err) {
-      say(formatApiError(err));
+      say(formatApiError(err), "error");
       throw err;
     }
   }, [fetchData, say, t]);
@@ -100,12 +100,12 @@ export default function BuyerApp(props) {
         });
       }
       setPreordering(null);
-      say(t("toast.deposit_paid", { qty, unit: tu(plan.unit) }));
+      say(t("toast.deposit_paid", { qty, unit: tu(plan.unit) }), "success");
       clearCache();
       if (fetchData) await fetchData();
       if (onTabChange) onTabChange("myorders");
     } catch (err) {
-      say(formatApiError(err));
+      say(formatApiError(err), "error");
     }
   }, [session, fetchData, say, onTabChange, t, tu]);
   const confirmReceipt = useCallback(async (o) => {
@@ -115,7 +115,7 @@ export default function BuyerApp(props) {
       if (fetchData) await fetchData();
       setRating(o);
     } catch (err) {
-      say(formatApiError(err));
+      say(formatApiError(err), "error");
     }
   }, [fetchData, say]);
   const handleRate = useCallback(async (data) => {
@@ -126,9 +126,9 @@ export default function BuyerApp(props) {
       await api.post(ENDPOINTS.orderRate(orderId), { stars, comment });
       if (fetchData) await fetchData();
       setRating(null);
-      say(t("toast.rated"));
+      say(t("toast.rated"), "success");
     } catch (err) {
-      say(formatApiError(err));
+      say(formatApiError(err), "error");
     }
   }, [rating, say, fetchData, t]);
   const openedListing = useMemo(() => {

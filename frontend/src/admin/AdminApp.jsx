@@ -45,7 +45,7 @@ export default function AdminApp(props) {
     }
     pushSms("Seller \xB7 " + s.name, approve ? "Your TundaGula account is verified. You can start listing produce today." : `Verification not approved: ${reason}. Reply HELP or visit an agent to fix it.`);
     setReviewing(null);
-    say(approve ? t("toast.seller_approved", { name: s.name }) : t("toast.seller_rejected", { name: s.name }));
+    say(approve ? t("toast.seller_approved", { name: s.name }) : t("toast.seller_rejected", { name: s.name }), approve ? "success" : "error");
   };
   const handleCommissionChange = async (val) => {
     setCommission(val);
@@ -71,6 +71,6 @@ export default function AdminApp(props) {
       setDisputes((ds) => ds.map((x) => x.id === resolving.id ? { ...x, status: "resolved", resolution: payload.resolution } : x));
     }
     setResolving(null);
-    say(t("toast.dispute_resolved"));
+    say(t("toast.dispute_resolved"), "success");
   }} />}</>;
 }

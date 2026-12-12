@@ -32,32 +32,32 @@ export default function SellerApp(props) {
         await api.post(ENDPOINTS.orderAccept(orderId));
         nextStatus = "accepted";
         pushSms("Buyer \xB7 " + o.buyer, `${o.id}: accepted by ${session?.name || "Farmer"}. Produce is being prepared.`);
-        say(t("toast.order_accepted"));
+        say(t("toast.order_accepted"), "success");
       } else if (o.status === "accepted") {
         await api.post(ENDPOINTS.orderDispatch(orderId), { delivery_mode: o.mode || "Motorcycle" });
         nextStatus = "out_for_delivery";
         pushSms("Buyer \xB7 " + o.buyer, `${o.id}: on the way by ${o.mode || "Motorcycle"}.`);
-        say(t("toast.order_dispatched"));
+        say(t("toast.order_dispatched"), "success");
       } else {
         await api.post(ENDPOINTS.orderDeliver(orderId));
         nextStatus = "delivered";
         pushSms("Buyer \xB7 " + o.buyer, `${o.id}: marked delivered. Please confirm receipt in the app.`);
-        say(t("toast.order_delivered"));
+        say(t("toast.order_delivered"), "success");
       }
       if (fetchData) fetchData();
     } catch (err) {
-      say(formatApiError(err));
+      say(formatApiError(err), "error");
       setOrders((os) => os.map((x) => x.id === o.id ? { ...x, status: nextStatus } : x));
     }
   }, [setOrders, fetchData, pushSms, say, session, t]);
   const handleCreateListing = useCallback(async (_saved) => {
     setCreating(false);
-    say(t("toast.listing_live"));
+    say(t("toast.listing_live"), "success");
     if (fetchData) fetchData();
   }, [fetchData, say, t]);
   const handleCreatePlan = useCallback(async (_saved) => {
     setPlanning(false);
-    say(t("toast.plan_live"));
+    say(t("toast.plan_live"), "success");
     if (fetchData) fetchData();
   }, [fetchData, say, t]);
   return <>{tab === "home" && <SellerHome session={session} mine={mine} myOrders={myOrders} gross={gross} commission={commission} sms={sms} advance={advance} onTabChange={onTabChange} />}{tab === "listings" && <SellerListings mine={mine} setListings={setListings} onCreateListing={() => { setRelistDraft(null); setCreating(true); }} onRelist={(l) => { setRelistDraft(l); setCreating(true); }} onOpenPlans={() => onTabChange?.("plans")} />}{tab === "plans" && <SellerPlans myPlans={myPlans} setPlans={setPlans} pushSms={pushSms} say={say} onCreatePlan={() => setPlanning(true)} />}{tab === "sorders" && <SellerOrders myOrders={myOrders} commission={commission} setOrders={setOrders} advance={advance} />}{tab === "sratings" && <SellerRatings session={session} />}{tab === "payouts" && <SellerPayouts myOrders={myOrders} gross={gross} paidOut={paidOut} commission={commission} />}{tab === "records" && <SellerRecords say={say} session={session} />}{creating && <ListingForm initial={relistDraft} onClose={() => { setCreating(false); setRelistDraft(null); }} onSave={handleCreateListing} />}{planning && <PlanForm onClose={() => setPlanning(false)} onSave={handleCreatePlan} />}</>;

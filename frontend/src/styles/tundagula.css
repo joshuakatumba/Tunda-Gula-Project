@@ -11,7 +11,7 @@
   --color-pebble: #868685;
   --color-slate: #6a6c6a;
   --color-fog: #e8ebe6;
-  --color-canvas: #fafbfc;
+  --color-canvas: #ffffff;
   --color-paper: #ffffff;
 }
 
@@ -1358,7 +1358,7 @@ input::placeholder, textarea::placeholder {
 }
 
 
-/* ── Toast notifications: monochrome, minimal ── */
+/* ── Toast notifications: white surface, green success, red failure ── */
 .tg-toast {
   display: flex;
   align-items: center;
@@ -1366,23 +1366,33 @@ input::placeholder, textarea::placeholder {
   min-width: 220px;
   max-width: 360px;
   padding: 12px 20px;
-  background: #0a0a0a;
-  color: #ffffff;
-  border: 1px solid #ffffff;
+  background: #ffffff;
+  color: #0e0f0c;
+  border: 1px solid #e8ebe6;
   border-radius: 999px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 8px 24px rgba(14, 15, 12, 0.12);
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 500;
   letter-spacing: 0.01em;
 }
-.tg-toast-title { color: #ffffff; }
-[data-theme="dark"] .tg-toast {
+.tg-toast-title { color: #0e0f0c; }
+.tg-toast[data-type="success"] {
   background: #ffffff;
-  color: #0a0a0a;
-  border-color: #0a0a0a;
+  border-color: #bbf7d0;
+  color: #054d28;
 }
-[data-theme="dark"] .tg-toast .tg-toast-title { color: #0a0a0a; }
+.tg-toast[data-type="success"] .tg-toast-title {
+  color: #054d28;
+}
+.tg-toast[data-type="error"] {
+  background: #ffffff;
+  border-color: #fecaca;
+  color: #cb272f;
+}
+.tg-toast[data-type="error"] .tg-toast-title {
+  color: #cb272f;
+}
 
 /* ── Header: uniform control sizing & spacing ── */
 .topbar-in {

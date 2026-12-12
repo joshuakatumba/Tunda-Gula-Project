@@ -55,8 +55,10 @@ export default function App() {
     document.documentElement.removeAttribute("data-theme");
     localStorage.removeItem("tg-theme");
   }, []);
-  const say = (m) => {
-    toast(m, { duration: 2500 });
+  const say = (m, type = "default") => {
+    if (type === "error") toast.error(m, { duration: 3000 });
+    else if (type === "success") toast.success(m, { duration: 2500 });
+    else toast(m, { duration: 2500 });
   };
   const pushSms = (to, text) => setSms((s) => [{ to, text }, ...s].slice(0, 8));
   const [dataLoading, setDataLoading] = useState(false);
@@ -205,7 +207,7 @@ export default function App() {
   const signIn = (u) => {
     setAuth(null);
     const displayName = u?.name || user?.name || "";
-    say(t("toast.welcome", { name: displayName }));
+    say(t("toast.welcome", { name: displayName }), "success");
   };
   const signOut = () => {
     logout();

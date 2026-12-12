@@ -24,7 +24,7 @@ export const ProfileModal = ({ user, onClose, onLogout, say }) => {
     setError("");
     try {
       await updateProfile({ name: name.trim() });
-      say?.(t("profile.saved"));
+      say?.(t("profile.saved"), "success");
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -44,7 +44,7 @@ export const ProfileModal = ({ user, onClose, onLogout, say }) => {
       });
       setCurrentPassword("");
       setNewPassword("");
-      say?.(t("profile.password_saved"));
+      say?.(t("profile.password_saved"), "success");
     } catch (err) {
       setError(formatApiError(err));
     } finally {
