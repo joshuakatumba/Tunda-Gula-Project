@@ -35,7 +35,6 @@ export default function Landing({ onJoin, onLogin }) {
             <div className="hero-cta" style={{ alignItems: "center" }}>
               <button className="btn-maize" onClick={() => onJoin("seller")}>{t("landing.hero.sell")}</button>
               <button className="btn-alt" onClick={() => onJoin("buyer")}>{t("landing.hero.buy")}</button>
-              <button className="btn-sm" onClick={onLogin} style={{ borderColor: "var(--color-charcoal)" }}>{t("nav.login")}</button>
             </div>
             <div className="hero-stats">
               <div><span>1,240+</span><small>{t("landing.stats.farmers")}</small></div>
