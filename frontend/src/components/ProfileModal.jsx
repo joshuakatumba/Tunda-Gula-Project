@@ -60,33 +60,36 @@ export const ProfileModal = ({ user, onClose, onLogout, say }) => {
         </div>
       )}
 
-      <form onSubmit={saveName} className="stack" style={{ gap: 10 }}>
+      <form onSubmit={saveName}>
         <Field label={t("auth.name")}>
-          <input value={name} onChange={(e) => setName(e.target.value)} />
+          <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+            <input value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1 }} />
+            <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || name.trim() === user?.name || busyName}>
+              {busyName ? <Loader2 size={14} className="spin" /> : t("common.save")}
+            </Button>
+          </div>
         </Field>
-        <Button type="submit" variant="primary" block disabled={!name.trim() || name.trim() === user?.name || busyName}>
-          {busyName ? <Loader2 size={15} className="spin" /> : t("common.save")}
-        </Button>
       </form>
 
-      <div className="rule" />
+      <div className="rule" style={{ margin: "2px 0" }} />
 
-      <form onSubmit={savePassword} className="stack" style={{ gap: 10 }}>
+      <form onSubmit={savePassword} className="stack" style={{ gap: 8 }}>
         <Field label={t("profile.current_password")}>
           <input type="password" value={currentPassword} placeholder="••••••••" onChange={(e) => setCurrentPassword(e.target.value)} />
         </Field>
         <Field label={t("profile.new_password")}>
           <input type="password" value={newPassword} placeholder="••••••••" onChange={(e) => setNewPassword(e.target.value)} />
         </Field>
-        <Button type="submit" variant="outline" block disabled={!newPassword || newPassword.length < 6 || busyPass}>
-          {busyPass ? <Loader2 size={15} className="spin" /> : t("profile.update_password")}
+        <Button type="submit" variant="outline" size="sm" block disabled={!newPassword || newPassword.length < 6 || busyPass}>
+          {busyPass ? <Loader2 size={14} className="spin" /> : t("profile.update_password")}
         </Button>
       </form>
 
-      <div className="rule" />
+      <div className="rule" style={{ margin: "2px 0" }} />
 
       <Button
         variant="outline"
+        size="sm"
         block
         style={{ borderColor: "var(--color-alarm-red)", color: "var(--color-alarm-red)" }}
         onClick={() => {
@@ -94,7 +97,7 @@ export const ProfileModal = ({ user, onClose, onLogout, say }) => {
           onLogout();
         }}
       >
-        <LogOut size={16} /> {t("nav.logout")}
+        <LogOut size={15} /> {t("nav.logout")}
       </Button>
     </Modal>
   );

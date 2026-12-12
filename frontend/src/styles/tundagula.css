@@ -357,10 +357,16 @@ input::placeholder, textarea::placeholder {
 }
 
 .modal-b {
-  padding: 24px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
+}
+.modal input:not([type="checkbox"]):not([type="radio"]),
+.modal select {
+  height: 40px;
+  padding: 8px 12px;
+  font-size: 14.5px;
 }
 
 /* Old toast — replaced by goey-toast */
