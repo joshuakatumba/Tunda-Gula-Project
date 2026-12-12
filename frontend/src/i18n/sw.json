@@ -462,5 +462,10 @@
   "admin.resolve_o4": "Gawana tofauti",
   "landing.live_produce": "Mazao mapya sokoni sasa",
   "common.share": "Shiriki",
-  "toast.link_copied": "Ujumbe umenakiliwa"
+  "toast.link_copied": "Ujumbe umenakiliwa",
+  "profile.current_password": "Nenosiri la sasa",
+  "profile.new_password": "Nenosiri jipya",
+  "profile.update_password": "Sasisha nenosiri",
+  "profile.saved": "Wasifu umesasishwa",
+  "profile.password_saved": "Nenosiri limesasishwa"
 }

@@ -462,5 +462,10 @@
   "admin.resolve_o4": "Gabana enjawulo wakati",
   "landing.live_produce": "Ebiri ku katale kati",
   "common.share": "Gabana",
-  "toast.link_copied": "Obubaka bukopiddwa"
+  "toast.link_copied": "Obubaka bukopiddwa",
+  "profile.current_password": "Ekigambo ky'ekyama ekikadde",
+  "profile.new_password": "Ekigambo ky'ekyama ekipya",
+  "profile.update_password": "Kyusa ekigambo ky'ekyama",
+  "profile.saved": "Ebikukwatako bikyusiddwa",
+  "profile.password_saved": "Ekigambo ky'ekyama kikyusiddwa"
 }

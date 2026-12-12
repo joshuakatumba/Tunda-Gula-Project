@@ -50,7 +50,7 @@ export const MoreSheet = ({ tabs, activeId, onChange, onClose }) => {
                     onClose();
                   }}
                 >
-                  <i className={`bx ${isActive ? tab.icon.replace("bx-", "bxs-") : tab.icon}`} />
+                  <i className={`bx ${tab.icon}`} />
                   <span>{tab.label}</span>
                 </button>
               );

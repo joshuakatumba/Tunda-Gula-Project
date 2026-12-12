@@ -8,7 +8,7 @@ import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
 
-export default function SellerHome({ session, mine, myOrders, gross, advance }) {
+export default function SellerHome({ session, mine, myOrders, gross, advance, onTabChange }) {
   const { t, tp, tu } = useI18n();
   const [stats, setStats] = useState(null);
   const [pulse, setPulse] = useState([]);
@@ -66,6 +66,14 @@ export default function SellerHome({ session, mine, myOrders, gross, advance }) 
         <Stat label={t("seller.revenue")} value={ugx(grossRevenue)} />
         <Stat label={t("seller.rating")} value={avgRating} />
       </div>
+
+      {onTabChange && (
+        <div className="row" style={{ marginTop: 12, gap: 8 }}>
+          <button className="btn-sm" onClick={() => onTabChange("payouts")}>{t("nav.payouts")}</button>
+          <button className="btn-sm" onClick={() => onTabChange("sratings")}>{t("nav.ratings")}</button>
+          <button className="btn-sm" onClick={() => onTabChange("plans")}>{t("nav.harvest")}</button>
+        </div>
+      )}
 
       {contracts.length > 0 && (
         <div className="card" style={{ marginTop: 14, padding: 14 }}>

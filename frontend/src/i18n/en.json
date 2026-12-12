@@ -462,5 +462,10 @@
   "admin.resolve_o4": "Split the difference",
   "landing.live_produce": "Fresh on the market now",
   "common.share": "Share",
-  "toast.link_copied": "Share text copied"
+  "toast.link_copied": "Share text copied",
+  "profile.current_password": "Current password",
+  "profile.new_password": "New password",
+  "profile.update_password": "Update password",
+  "profile.saved": "Profile updated",
+  "profile.password_saved": "Password updated"
 }

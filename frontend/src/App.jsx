@@ -9,6 +9,8 @@ import { ENDPOINTS } from "./api/endpoints";
 import { PriceRail } from "./components/PriceRail";
 import { MobileNav } from "./components/MobileNav";
 import { BottomNav } from "./components/BottomNav";
+import { ProfileModal } from "./components/ProfileModal";
+import { User } from "lucide-react";
 const Landing = React.lazy(() => import("./landing/Landing"));
 const Auth = React.lazy(() => import("./auth/Auth"));
 const BuyerApp = React.lazy(() => import("./buyer/BuyerApp"));
@@ -48,12 +50,11 @@ export default function App() {
     { to: "Seller \xB7 David Ssemakula", text: "Order ORD-5514 paid. 200 kg sweet potatoes for Kampala Fresh Mart. Call 0772\u2022\u2022882." },
     { to: "Buyer \xB7 Nakato Catering", text: "Green peppers harvest moved to 12 Aug. Your 180 kg reservation stands." }
   ]);
-  const [theme, setTheme] = useState(localStorage.getItem("tg-theme") || "light");
+  const [profileOpen, setProfileOpen] = useState(false);
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("tg-theme", theme);
-  }, [theme]);
-  const toggleTheme = () => setTheme((prev) => prev === "light" ? "dark" : "light");
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.removeItem("tg-theme");
+  }, []);
   const say = (m) => {
     toast(m, { duration: 2500 });
   };
@@ -219,11 +220,8 @@ export default function App() {
     ],
     seller: [
       { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
-      { id: "listings", label: t("nav.listings"), icon: "bx-list-ul" },
-      { id: "plans", label: t("nav.harvest"), icon: "bx-calendar" },
+      { id: "listings", label: t("nav.listings"), icon: "bx-store-alt" },
       { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
-      { id: "sratings", label: t("nav.ratings"), icon: "bx-star" },
-      { id: "payouts", label: t("nav.payouts"), icon: "bx-money" },
       { id: "records", label: t("nav.records"), icon: "bx-book-open" }
     ],
     admin: [
@@ -231,7 +229,6 @@ export default function App() {
       { id: "verify", label: t("nav.verify"), icon: "bx-check-shield" },
       { id: "accounts", label: t("nav.accounts"), icon: "bx-group" },
       { id: "disputes", label: t("nav.disputes"), icon: "bx-error-circle" },
-      { id: "adelivery", label: t("nav.delivery"), icon: "bx-truck" },
       { id: "areports", label: t("nav.reports"), icon: "bx-bar-chart-alt-2" }
     ]
   };
@@ -246,13 +243,8 @@ export default function App() {
     seller: {
       tabs: [
         { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
-        { id: "listings", label: t("nav.listings"), icon: "bx-list-ul" },
-        { id: "plans", label: t("nav.harvest"), icon: "bx-calendar" },
-        { id: "sorders", label: t("nav.orders"), icon: "bx-package" }
-      ],
-      moreTabs: [
-        { id: "sratings", label: t("nav.ratings"), icon: "bx-star" },
-        { id: "payouts", label: t("nav.payouts"), icon: "bx-money" },
+        { id: "listings", label: t("nav.listings"), icon: "bx-store-alt" },
+        { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
         { id: "records", label: t("nav.records"), icon: "bx-book-open" }
       ]
     },
@@ -312,28 +304,25 @@ export default function App() {
     );
   }
   return <div className="tg"><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}</nav>}<div className="topbar-actions"><button
-    onClick={toggleTheme}
-    className="tb-ctl tb-icon"
-    title={t("common.toggle_theme")}
-    aria-label={t("common.toggle_theme")}
-  ><i className={`bx ${theme === "dark" ? "bx-sun" : "bx-moon"}`} style={{ fontSize: 20 }} /></button><button
     className="tb-ctl tb-lang mobile-only"
     onClick={() => setLang(nextLang)}
     title={t("nav.language")}
     aria-label={t("nav.language")}
-  >{lang.toUpperCase()}</button><div className="tb-langs desktop-only">{["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div><span className="tb-divider desktop-only" />{session ? <div className="desktop-only row" style={{ gap: 14 }}><div className="tb-user"><b>{session.name}</b><span>{roleLabel}</span></div><Button variant="outline" className="btn-header" onClick={signOut}>{t("nav.logout")}</Button></div> : <div className="desktop-only row" style={{ gap: 12 }}><Button variant="text" className="btn-header" onClick={() => setAuth({ mode: "login" })} style={{ color: "var(--color-paper)", textDecoration: "none" }}>{t("nav.login")}</Button><Button variant="primary" className="btn-header" onClick={() => setAuth({ mode: "join" })}>{t("nav.join")}</Button></div>}<MobileNav
-    onAuthOpen={() => setAuth({ mode: "login" })}
-    lang={lang}
-    setLang={setLang}
-    tabs={session ? SIDEBAR_NAV[session.role] : void 0}
+  >{lang.toUpperCase()}</button><div className="tb-langs desktop-only">{["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><button
+    className="tb-ctl tb-icon"
+    onClick={() => setProfileOpen(true)}
+    aria-label={t("nav.profile")}
+    title={t("nav.profile")}
+  ><User size={19} /></button><MobileNav
+    tabs={SIDEBAR_NAV[session.role]}
     activeTab={tab}
     onTabChange={handleTabChange}
-  /></div></div></header><PriceRail t={t} />{screen === "landing" && <Suspense fallback={<LazyFallback />}><Landing t={t} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense>}{screen === "app" && session && <div className="app-layout"><div className="shell main-content">{dataLoading && listings.length === 0 && orders.length === 0 ? <LazyFallback /> : <Suspense fallback={<LazyFallback />}>{session.role === "buyer" && <BuyerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "seller" && <SellerApp tab={tab} {...ctx} />}{session.role === "admin" && <AdminApp tab={tab} {...ctx} />}</Suspense>}</div>{BOTTOM_NAV[session.role] && <BottomNav
+  /></div> : <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Button variant="text" className="btn-header" onClick={() => setAuth({ mode: "login" })} style={{ color: "var(--color-paper)", textDecoration: "none" }}>{t("nav.login")}</Button><Button variant="primary" className="btn-header" style={{ backgroundColor: "var(--color-lime-voltage)", color: "var(--color-forest-ink)" }} onClick={() => setAuth({ mode: "join" })}>{t("nav.join")}</Button></div>}</div></div></header><PriceRail t={t} />{screen === "landing" && <Suspense fallback={<LazyFallback />}><Landing t={t} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense>}{screen === "app" && session && <div className="app-layout"><div className="shell main-content">{dataLoading && listings.length === 0 && orders.length === 0 ? <LazyFallback /> : <Suspense fallback={<LazyFallback />}>{session.role === "buyer" && <BuyerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "seller" && <SellerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "admin" && <AdminApp tab={tab} {...ctx} />}</Suspense>}</div>{BOTTOM_NAV[session.role] && <BottomNav
     tabs={BOTTOM_NAV[session.role].tabs}
     moreTabs={BOTTOM_NAV[session.role].moreTabs}
     activeId={tab}
     onChange={handleTabChange}
-  />}</div>}<Suspense fallback={null}>{auth && <Auth init={auth} onClose={() => setAuth(null)} onDone={signIn} say={say} />}</Suspense><Toaster
+  />}</div>}<Suspense fallback={null}>{auth && <Auth init={auth} onClose={() => setAuth(null)} onDone={signIn} say={say} />}</Suspense>{profileOpen && session && <ProfileModal user={session} onClose={() => setProfileOpen(false)} onLogout={signOut} say={say} />}<Toaster
     position="top-center"
     duration={2500}
     visibleToasts={1}

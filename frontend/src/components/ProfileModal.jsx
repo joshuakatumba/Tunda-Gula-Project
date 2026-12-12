@@ -1,105 +1,101 @@
-import { Mail, Phone, MapPin, ShieldCheck, LogOut, X } from "lucide-react";
-import { typeLabel } from "../utils/helpers";
+import { useState } from "react";
+import { LogOut, Loader2 } from "lucide-react";
+import { Modal } from "./Modal";
+import { Field } from "./Field";
 import { Button } from "./ui/Button";
+import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
-export const ProfileModal = ({ user, onClose, onLogout }) => {
+import { formatApiError } from "../utils/errorHandler";
+
+export const ProfileModal = ({ user, onClose, onLogout, say }) => {
+  const { updateProfile } = useAuth();
   const { t } = useI18n();
-  const roleDisplay = user.role === "admin" ? t("nav.role.admin") : user.role === "seller" ? `${t("auth.role.seller")} \xB7 ${typeLabel(user.seller_type) || t("nav.role.seller")}` : `${t("auth.role.buyer")} \xB7 ${typeLabel(user.buyer_type) || t("nav.role.buyer")}`;
-  return <div className="veil" onClick={onClose}><div
-    className="modal"
-    style={{
-      maxWidth: 440,
-      width: "92%",
-      background: "var(--color-paper)",
-      borderRadius: 16,
-      boxShadow: "0 10px 30px rgba(0, 0, 0, 0.15)",
-      overflow: "hidden",
-      border: "1px solid var(--color-fog)"
-    }}
-    onClick={(e) => e.stopPropagation()}
-  ><div
-    style={{
-      padding: "18px 24px",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      borderBottom: "1px solid var(--color-fog)"
-    }}
-  ><div style={{ fontSize: 16, fontWeight: 700, color: "var(--color-obsidian)" }}>
-            {t("nav.account_profile")}
-          </div><button
-    onClick={onClose}
-    aria-label={t("common.close")}
-    style={{
-      background: "transparent",
-      border: "none",
-      cursor: "pointer",
-      color: "var(--color-slate)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: 4
-    }}
-  ><X size={18} /></button></div><div style={{ padding: "24px" }}>{
-    /* Header identity */
-  }<div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}><div
-    style={{
-      width: 48,
-      height: 48,
-      borderRadius: "50%",
-      background: "var(--color-obsidian)",
-      color: "#ffffff",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontSize: 18,
-      fontWeight: 700,
-      flexShrink: 0
-    }}
-  >{user.name ? user.name.charAt(0).toUpperCase() : "U"}</div><div style={{ minWidth: 0, flex: 1 }}><div
-    style={{
-      fontSize: 17,
-      fontWeight: 700,
-      color: "var(--color-obsidian)",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap"
-    }}
-  >{user.name}</div><div style={{ fontSize: 13, color: "var(--color-slate)", marginTop: 2 }}>{roleDisplay}</div></div>{user.is_verified && <span
-    style={{
-      display: "inline-flex",
-      alignItems: "center",
-      gap: 4,
-      fontSize: 12,
-      fontWeight: 600,
-      color: "var(--color-spruce)",
-      background: "var(--color-linen-mist)",
-      padding: "4px 8px",
-      borderRadius: 6
-    }}
-  ><ShieldCheck size={14} /> {t("buyer.verified")}
-              </span>}</div><div
-    style={{
-      background: "var(--color-fog)",
-      borderRadius: 12,
-      padding: "14px 16px",
-      display: "flex",
-      flexDirection: "column",
-      gap: 12,
-      marginBottom: 20
-    }}
-  >{user.email && <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5 }}><Mail size={16} color="var(--color-slate)" /><span style={{ color: "var(--color-obsidian)", fontWeight: 500 }}>{user.email}</span></div>}{user.phone && <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5 }}><Phone size={16} color="var(--color-slate)" /><span style={{ color: "var(--color-obsidian)", fontWeight: 500 }}>{user.phone}</span></div>}{user.district && <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5 }}><MapPin size={16} color="var(--color-slate)" /><span style={{ color: "var(--color-obsidian)", fontWeight: 500 }}>{t("nav.district_suffix", { district: user.district })}</span></div>}</div><Button
-    variant="outline"
-    style={{
-      width: "100%",
-      borderColor: "var(--color-alarm-red)",
-      color: "var(--color-alarm-red)",
-      justifyContent: "center"
-    }}
-    onClick={() => {
-      onClose();
-      onLogout();
-    }}
-  ><LogOut size={16} style={{ marginRight: 8 }} /> {t("nav.logout")}
-          </Button></div></div></div>;
+  const [name, setName] = useState(user?.name || "");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [busyName, setBusyName] = useState(false);
+  const [busyPass, setBusyPass] = useState(false);
+  const [error, setError] = useState("");
+
+  const saveName = async (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusyName(true);
+    setError("");
+    try {
+      await updateProfile({ name: name.trim() });
+      say?.(t("profile.saved"));
+    } catch (err) {
+      setError(formatApiError(err));
+    } finally {
+      setBusyName(false);
+    }
+  };
+
+  const savePassword = async (e) => {
+    e.preventDefault();
+    if (!newPassword) return;
+    setBusyPass(true);
+    setError("");
+    try {
+      await updateProfile({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      say?.(t("profile.password_saved"));
+    } catch (err) {
+      setError(formatApiError(err));
+    } finally {
+      setBusyPass(false);
+    }
+  };
+
+  return (
+    <Modal title={t("nav.profile")} onClose={onClose}>
+      {error && (
+        <div style={{ color: "var(--color-alarm-red)", background: "#FCE8E8", padding: "10px 14px", borderRadius: "var(--radius-cards)", fontSize: 13 }}>
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={saveName} className="stack" style={{ gap: 10 }}>
+        <Field label={t("auth.name")}>
+          <input value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Button type="submit" variant="primary" block disabled={!name.trim() || name.trim() === user?.name || busyName}>
+          {busyName ? <Loader2 size={15} className="spin" /> : t("common.save")}
+        </Button>
+      </form>
+
+      <div className="rule" />
+
+      <form onSubmit={savePassword} className="stack" style={{ gap: 10 }}>
+        <Field label={t("profile.current_password")}>
+          <input type="password" value={currentPassword} placeholder="••••••••" onChange={(e) => setCurrentPassword(e.target.value)} />
+        </Field>
+        <Field label={t("profile.new_password")}>
+          <input type="password" value={newPassword} placeholder="••••••••" onChange={(e) => setNewPassword(e.target.value)} />
+        </Field>
+        <Button type="submit" variant="outline" block disabled={!newPassword || newPassword.length < 6 || busyPass}>
+          {busyPass ? <Loader2 size={15} className="spin" /> : t("profile.update_password")}
+        </Button>
+      </form>
+
+      <div className="rule" />
+
+      <Button
+        variant="outline"
+        block
+        style={{ borderColor: "var(--color-alarm-red)", color: "var(--color-alarm-red)" }}
+        onClick={() => {
+          onClose();
+          onLogout();
+        }}
+      >
+        <LogOut size={16} /> {t("nav.logout")}
+      </Button>
+    </Modal>
+  );
 };
