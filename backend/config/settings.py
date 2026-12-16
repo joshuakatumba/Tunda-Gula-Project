@@ -65,6 +65,9 @@ INSTALLED_APPS = [
     "payments",
     "disputes",
     "market_data",
+    "organizations",
+    "trade",
+    "public_site",
 ]
 
 

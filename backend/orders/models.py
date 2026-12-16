@@ -78,6 +78,21 @@ class Order(models.Model):
     delivery_mode = models.CharField(max_length=20, choices=DeliveryMode.choices, blank=True, default="")
     delivery_fee = models.PositiveIntegerField(default=0, help_text="Delivery fee in UGX")
     batch_ref = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="orders",
+    )
+    seller_organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sales_orders",
+    )
+    is_repeat_b2b = models.BooleanField(default=False, help_text="True for recurring B2B contracts (2% fee tier)")
     deposit_percentage = models.PositiveSmallIntegerField(default=0, help_text="For pre-orders only")
 
     # --- Timestamps ---

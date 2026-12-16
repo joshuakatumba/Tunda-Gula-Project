@@ -74,8 +74,8 @@ class ListingViewSet(viewsets.ModelViewSet):
             .prefetch_related("photos")
             .annotate(
                 photo_cnt=Count("photos", distinct=True),
-                seller_rating_avg=Avg("seller__ratings_received__stars"),
-                seller_rating_cnt=Count("seller__ratings_received", distinct=True),
+                seller_rating_avg=Avg("seller__received_ratings__stars"),
+                seller_rating_cnt=Count("seller__received_ratings", distinct=True),
             )
         )
 

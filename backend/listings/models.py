@@ -44,6 +44,20 @@ class Listing(models.Model):
         related_name="listings",
         limit_choices_to={"role": "seller"},
     )
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="listings",
+    )
+    batch = models.ForeignKey(
+        "organizations.TraceableBatch",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="listings",
+    )
     name = models.CharField(max_length=200)  # "Fresh tomatoes"
     category = models.CharField(max_length=20, choices=Category.choices)
     quantity = models.PositiveIntegerField()  # available qty
@@ -58,6 +72,26 @@ class Listing(models.Model):
 
     # --- Location (inherited from seller, but can override) ---
     district = models.CharField(max_length=100)
+
+    # --- B2B trade terms ---
+    class Incoterm(models.TextChoices):
+        EXW = "EXW", "Ex Works"
+        FCA = "FCA", "Free Carrier"
+        FOB = "FOB", "Free On Board"
+        CIF = "CIF", "Cost, Insurance & Freight"
+        DAP = "DAP", "Delivered At Place"
+        DDP = "DDP", "Delivered Duty Paid"
+
+    slug = models.SlugField(max_length=80, unique=True, null=True, blank=True)
+    min_order_qty = models.PositiveIntegerField(default=1)
+    incoterm = models.CharField(max_length=3, choices=Incoterm.choices, default=Incoterm.EXW)
+    seasonality_months = models.JSONField(default=list, blank=True, help_text="Months available, 1-12; empty = all year")
+    source_country = models.CharField(max_length=2, default="UG")
+    certifications = models.JSONField(default=list, blank=True, help_text='e.g. ["Organic", "UNBS"]; empty = on demand')
+    price_on_request = models.BooleanField(default=False)
+    is_featured = models.BooleanField(default=False)
+    featured_until = models.DateField(null=True, blank=True)
+    views_count = models.PositiveIntegerField(default=0)
 
     # --- Computed / display fields ---
     grade = models.CharField(max_length=5, choices=Grade.choices, default=Grade.A)
@@ -82,6 +116,10 @@ class Listing(models.Model):
         return self.quantity <= 0
 
     def save(self, *args, **kwargs):
+        if not self.slug:
+            import uuid
+            from django.utils.text import slugify
+            self.slug = f"{slugify(self.name)[:60] or 'product'}-{uuid.uuid4().hex[:7]}"
         # Only process freshly uploaded thumbnails (not already-stored files)
         if self.thumbnail and not getattr(self.thumbnail, "_committed", True):
             import io
@@ -160,6 +198,13 @@ class PreHarvestPlan(models.Model):
         on_delete=models.CASCADE,
         related_name="harvest_plans",
         limit_choices_to={"role": "seller"},
+    )
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="harvest_plans",
     )
     name = models.CharField(max_length=200)  # "Green peppers"
     category = models.CharField(max_length=20, choices=Listing.Category.choices)
@@ -261,3 +306,16 @@ class InputCreditRequest(models.Model):
 
     def __str__(self):
         return f"Credit UGX {self.amount:,} ({self.item_type}) — {self.seller.name}"
+
+
+class ListingSpec(models.Model):
+    """Specification rows shown on the product page (e.g. Moisture: 13%)."""
+
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="specs")
+    label = models.CharField(max_length=80)
+    value = models.CharField(max_length=255)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        db_table = "tg_listing_specs"
+        ordering = ["position", "id"]

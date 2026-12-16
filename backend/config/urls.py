@@ -27,6 +27,9 @@ urlpatterns = [
     path("api/v1/payments/", include("payments.urls")),
     path("api/v1/disputes/", include("disputes.urls")),
     path("api/v1/market/", include("market_data.urls")),
+    path("api/v1/org/", include("organizations.urls")),
+    path("api/v1/trade/", include("trade.urls")),
+    path("api/v1/public/", include("public_site.urls")),
 
     # DRF browsable API auth (dev only)
     path("api-auth/", include("rest_framework.urls")),

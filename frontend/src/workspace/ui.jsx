@@ -1,0 +1,340 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { X, Loader2, Inbox, ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
+import { api } from "../api/client";
+import "./workspace.css";
+import { useI18n } from "../context/I18nContext";
+
+/* ── formatting ─────────────────────────────────────────── */
+export const num = (v) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("en-UG"));
+export const ugx = (v) => (v === null || v === undefined ? "—" : `UGX ${Number(v).toLocaleString("en-UG")}`);
+export const date = (v) => (v ? new Date(v).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
+export const dateTime = (v) => (v ? new Date(v).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+export const today = () => new Date().toISOString().slice(0, 10);
+export const plusDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+export const asList = (res) => (Array.isArray(res) ? res : res?.results || []);
+
+const TONES = {
+  ok: ["paid", "approved", "active", "delivered", "pass", "accepted", "completed", "open", "verified", "sent"],
+  warn: ["pending", "pending_payment", "under_review", "conditional", "quoted", "in_transit", "picked_up", "out_for_delivery", "new", "placed"],
+  danger: ["failed", "declined", "rejected", "fail", "cancelled", "suspended", "withdrawn", "expired"],
+  info: ["assigned", "submitted", "closed", "reserved"],
+};
+export function toneFor(status) {
+  for (const [tone, list] of Object.entries(TONES)) if (list.includes(status)) return tone;
+  return "";
+}
+
+/* ── data hooks ─────────────────────────────────────────── */
+export function useFetch(path, deps = []) {
+  const [state, setState] = useState({ data: null, loading: !!path, error: null });
+  const seq = useRef(0);
+  const load = useCallback(async () => {
+    if (!path) return;
+    const id = ++seq.current;
+    setState((s) => ({ ...s, loading: true, error: null }));
+    try {
+      const data = await api.get(path);
+      if (id === seq.current) setState({ data, loading: false, error: null });
+    } catch (e) {
+      if (id === seq.current) setState({ data: null, loading: false, error: e });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, ...deps]);
+  useEffect(() => { load(); }, [load]);
+  return { ...state, reload: load };
+}
+
+/** Form state with server-side field errors mapped onto inputs. */
+export function useForm(initial) {
+  const [values, setValues] = useState(initial);
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => {
+    const v = e?.target ? (e.target.type === "checkbox" ? e.target.checked : e.target.value) : e;
+    setValues((s) => ({ ...s, [k]: v }));
+    if (errors[k]) setErrors((s) => ({ ...s, [k]: undefined }));
+  };
+  const submit = async (fn) => {
+    setBusy(true);
+    setErrors({});
+    try {
+      return await fn(values);
+    } catch (e) {
+      const data = e.data || {};
+      const fieldErrors = {};
+      for (const [k, v] of Object.entries(data)) if (k !== "detail" && k !== "code") fieldErrors[k] = Array.isArray(v) ? String(v[0]) : typeof v === "string" ? v : JSON.stringify(v);
+      setErrors(fieldErrors);
+      throw e;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { values, setValues, set, errors, busy, submit };
+}
+
+/** Strip empty strings so optional numeric/date fields are omitted rather than rejected. */
+export function clean(values) {
+  const out = {};
+  for (const [k, v] of Object.entries(values)) if (v !== "" && v !== undefined && v !== null) out[k] = v;
+  return out;
+}
+
+function useLockScroll() {
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+}
+
+function useEsc(onClose) {
+  useEffect(() => {
+    const h = (e) => e.key === "Escape" && onClose?.();
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+}
+
+/* ── primitives ─────────────────────────────────────────── */
+export function Button({ variant = "secondary", size, icon: Icon, loading, children, className = "", ...rest }) {
+  const cls = ["ws-btn", variant, size, !children && Icon ? "icon" : "", className].filter(Boolean).join(" ");
+  return (
+    <button type="button" className={cls} disabled={loading || rest.disabled} {...rest}>
+      {loading ? <Loader2 size={16} className="spin" /> : Icon ? <Icon size={16} /> : null}
+      {children}
+    </button>
+  );
+}
+
+export function PageHeader({ title, description, actions, children }) {
+  return (
+    <div className="ws-page-h">
+      <div>
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+        {children}
+      </div>
+      {actions && <div className="actions">{actions}</div>}
+    </div>
+  );
+}
+
+export const Card = ({ title, action, children, pad = true, className = "" }) => (
+  <section className={`ws-card ${pad ? "" : "pad-0"} ${className}`}>
+    {title && (
+      <div className="ws-card-h" style={pad ? { padding: 0 } : undefined}>
+        <h3>{title}</h3>
+        {action}
+      </div>
+    )}
+    {children}
+  </section>
+);
+
+export const Kpi = ({ label, value, sub }) => (
+  <div className="ws-kpi">
+    <div className="ws-label">{label}</div>
+    <div className="v">{value}</div>
+    {sub && <div className="s">{sub}</div>}
+  </div>
+);
+
+export const Badge = ({ tone, children }) => <span className={`ws-badge ${tone || ""}`}>{children}</span>;
+
+export function StatusBadge({ status, label }) {
+  const { t } = useI18n();
+  if (!status) return null;
+  const key = `ws.status.${status}`;
+  const txt = label || (t(key) !== key ? t(key) : status.replaceAll("_", " "));
+  return <Badge tone={toneFor(status)}>{txt}</Badge>;
+}
+
+export function Field({ label, hint, error, children, full }) {
+  return (
+    <label className={`ws-field ${full ? "full" : ""}`}>
+      {label && <span>{label}</span>}
+      {children}
+      {error ? <em>{error}</em> : hint ? <small>{hint}</small> : null}
+    </label>
+  );
+}
+
+export const Input = ({ bad, className = "", ...p }) => <input className={`ws-input ${bad ? "bad" : ""} ${className}`} {...p} />;
+export const Textarea = (p) => <textarea className="ws-textarea" {...p} />;
+export function Select({ options = [], placeholder, ...p }) {
+  return (
+    <select className="ws-select" {...p}>
+      {placeholder !== undefined && <option value="">{placeholder}</option>}
+      {options.map((o) => {
+        const [v, l] = Array.isArray(o) ? o : [o, o];
+        return <option key={v} value={v}>{l}</option>;
+      })}
+    </select>
+  );
+}
+export const Check = ({ label, ...p }) => (
+  <label className="ws-check"><input type="checkbox" {...p} /> <span>{label}</span></label>
+);
+
+export function Modal({ title, onClose, children, footer, wide }) {
+  useLockScroll();
+  useEsc(onClose);
+  return (
+    <div className="ws-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`ws-modal ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="ws-modal-h">
+          <h2>{title}</h2>
+          <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label="Close" />
+        </div>
+        <div className="ws-modal-b">{children}</div>
+        {footer && <div className="ws-modal-f">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Drawer({ title, onClose, children, footer }) {
+  useLockScroll();
+  useEsc(onClose);
+  return (
+    <>
+      <div className="ws-drawer-overlay" onClick={onClose} />
+      <aside className="ws-drawer" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="ws-modal-h">
+          <h2>{title}</h2>
+          <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label="Close" />
+        </div>
+        <div className="ws-modal-b">{children}</div>
+        {footer && <div className="ws-modal-f">{footer}</div>}
+      </aside>
+    </>
+  );
+}
+
+export function Confirm({ title, text, confirmLabel, danger, onConfirm, onClose }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal title={title} onClose={onClose} footer={<>
+      <Button onClick={onClose}>{t("ws.cancel")}</Button>
+      <Button variant={danger ? "danger" : "primary"} loading={busy} onClick={async () => {
+        setBusy(true);
+        try { await onConfirm(); onClose(); } catch (e) { toast.error(e.message); } finally { setBusy(false); }
+      }}>{confirmLabel}</Button>
+    </>}>
+      <p style={{ margin: 0 }}>{text}</p>
+    </Modal>
+  );
+}
+
+export function Empty({ icon: Icon = Inbox, title, text, action }) {
+  return (
+    <div className="ws-empty">
+      <div className="ic"><Icon size={20} /></div>
+      <div>
+        <h3>{title}</h3>
+        {text && <p>{text}</p>}
+        {action}
+      </div>
+    </div>
+  );
+}
+
+export function Skeleton({ rows = 4 }) {
+  return (
+    <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+      {Array.from({ length: rows }).map((_, i) => <div key={i} className="ws-skel" style={{ height: 16, width: `${90 - i * 12}%` }} />)}
+    </div>
+  );
+}
+
+export function ErrorNote({ error, onRetry }) {
+  const { t } = useI18n();
+  if (!error) return null;
+  return (
+    <div className="ws-alert danger" style={{ margin: 16 }}>
+      <span>{error.status === 403 ? t("ws.err_forbidden") : error.message || t("ws.err_load")}</span>
+      {onRetry && <Button size="sm" onClick={onRetry}>{t("ws.retry")}</Button>}
+    </div>
+  );
+}
+
+/**
+ * Data table. columns: [{key, label, render?(row), num?, width?}]
+ */
+export function Table({ columns, rows, onRowClick, loading, error, onRetry, empty, rowKey = "id" }) {
+  if (loading && !rows?.length) return <Skeleton />;
+  if (error) return <ErrorNote error={error} onRetry={onRetry} />;
+  if (!rows?.length) return empty || null;
+  return (
+    <div className="ws-table-wrap">
+      <table className="ws-table">
+        <thead>
+          <tr>{columns.map((c) => <th key={c.key} className={c.num ? "num" : ""} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r[rowKey]} className={onRowClick ? "click" : ""} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+              {columns.map((c) => (
+                <td key={c.key} className={c.num ? "num" : c.key === "_actions" ? "actions" : ""} onClick={c.key === "_actions" ? (e) => e.stopPropagation() : undefined}>
+                  {c.render ? c.render(r) : r[c.key] ?? "—"}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Pager({ data, page, setPage, pageSize = 50 }) {
+  const { t } = useI18n();
+  if (!data || Array.isArray(data) || !data.count || data.count <= pageSize) return null;
+  const pages = Math.ceil(data.count / pageSize);
+  return (
+    <div className="ws-pager">
+      <span>{t("ws.page_of", { page, pages, count: num(data.count) })}</span>
+      <span className="ws-spacer" />
+      <Button size="sm" icon={ChevronLeft} disabled={!data.previous} onClick={() => setPage(page - 1)} aria-label={t("ws.prev")} />
+      <Button size="sm" icon={ChevronRight} disabled={!data.next} onClick={() => setPage(page + 1)} aria-label={t("ws.next")} />
+    </div>
+  );
+}
+
+export function Seg({ value, onChange, options }) {
+  return (
+    <div className="ws-seg" role="tablist">
+      {options.map(([v, l]) => <button key={v} type="button" className={value === v ? "on" : ""} onClick={() => onChange(v)}>{l}</button>)}
+    </div>
+  );
+}
+
+export function Tabs({ value, onChange, options }) {
+  return (
+    <div className="ws-tabs" role="tablist">
+      {options.map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={value === v} className={value === v ? "on" : ""} onClick={() => onChange(v)}>{l}</button>)}
+    </div>
+  );
+}
+
+export function Bar({ value, max }) {
+  const pct = max ? Math.min(100, Math.round((100 * value) / max)) : 0;
+  return <div className="ws-bar" aria-label={`${pct}%`}><i style={{ width: `${pct}%` }} /></div>;
+}
+
+export function MiniChart({ data, labelKey, valueKey }) {
+  const max = Math.max(1, ...data.map((d) => d[valueKey] || 0));
+  return (
+    <div className="ws-chart">
+      {data.map((d) => (
+        <div className="col" key={d[labelKey]}>
+          <b>{d[valueKey] || 0}</b>
+          <i style={{ height: `${(100 * (d[valueKey] || 0)) / max}%` }} />
+          <small>{d[labelKey]}</small>
+        </div>
+      ))}
+    </div>
+  );
+}

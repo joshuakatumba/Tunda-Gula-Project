@@ -30,8 +30,9 @@ class ListingSerializer(serializers.ModelSerializer):
             "seller_rating", "seller_rating_count",
             "photo_count", "photos",
             "is_active", "created_at",
+            "slug", "min_order_qty", "incoterm", "price_on_request", "certifications", "source_country",
         ]
-        read_only_fields = ["seller", "created_at"]
+        read_only_fields = ["seller", "created_at", "slug"]
 
     def get_photo_count(self, obj):
         if hasattr(obj, "photo_cnt"):

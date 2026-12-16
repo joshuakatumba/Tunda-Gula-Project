@@ -12,9 +12,11 @@
     "framer-motion": "^13.3.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.49.0",
+    "qrcode": "^1.5.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-leaflet": "^4.2.1",
+    "react-router-dom": "^6.30.6",
     "sonner": "^2.0.8"
   },
   "devDependencies": {
