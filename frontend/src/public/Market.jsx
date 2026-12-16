@@ -60,8 +60,9 @@ export function MarketHome() {
         </div>
         <Link to="/market/requests" className="ws-btn secondary"><Megaphone size={16} /> {t("mk.post_request")}</Link>
       </div>
-      <form className="ws-row" style={{ flexWrap: "nowrap", marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); set("q", q.trim()); }}>
-        <Input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("mk.search_ph")} aria-label={t("mk.search_ph")} />
+      <form className="ws-row" style={{ marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); set("q", q.trim()); }}>
+        <div style={{ flex: "1 1 320px" }}><Input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("mk.search_ph")} aria-label={t("mk.search_ph")} /></div>
+        <div style={{ flex: "1 0 170px", maxWidth: 200 }}><Select value={filters.sort || ""} options={[["", t("mk.sort_new")], ["price", t("mk.sort_price_asc")], ["-price", t("mk.sort_price_desc")], ["popular", t("mk.sort_popular")]]} onChange={(e) => set("sort", e.target.value)} aria-label={t("mk.sort")} /></div>
         <Button variant="primary" onClick={() => set("q", q.trim())}>{t("ws.search")}</Button>
       </form>
       <div className="ws-row" style={{ marginBottom: 24 }}>
@@ -70,8 +71,6 @@ export function MarketHome() {
         <div style={{ width: 160 }}><Select value={filters.month || ""} placeholder={t("mk.any_month")} options={MONTHS.map((m, i) => [String(i + 1), m])} onChange={(e) => set("month", e.target.value)} aria-label={t("mk.available_in")} /></div>
         <label className="ws-check"><input type="checkbox" checked={filters.certified === "1"} onChange={(e) => set("certified", e.target.checked ? "1" : "")} /> {t("mk.certified")}</label>
         <label className="ws-check"><input type="checkbox" checked={filters.verified === "1"} onChange={(e) => set("verified", e.target.checked ? "1" : "")} /> {t("mk.verified")}</label>
-        <span className="ws-spacer" />
-        <div style={{ width: 170 }}><Select value={filters.sort || ""} options={[["", t("mk.sort_new")], ["price", t("mk.sort_price_asc")], ["-price", t("mk.sort_price_desc")], ["popular", t("mk.sort_popular")]]} onChange={(e) => set("sort", e.target.value)} aria-label={t("mk.sort")} /></div>
       </div>
 
       {searching ? (

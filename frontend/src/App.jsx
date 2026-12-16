@@ -305,7 +305,7 @@ function LegacyApp() {
       </div>
     );
   }
-  return <div className="tg"><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}</nav>}<div className="topbar-actions"><button
+  return <div className="tg"><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><button
     className="tb-ctl tb-lang mobile-only"
     onClick={() => setLang(nextLang)}
     title={t("nav.language")}
@@ -327,8 +327,8 @@ function LegacyApp() {
   />}</div>}<Suspense fallback={null}>{auth && <Auth init={auth} onClose={() => setAuth(null)} onDone={signIn} say={say} />}</Suspense>{profileOpen && session && <ProfileModal user={session} onClose={() => setProfileOpen(false)} onLogout={signOut} say={say} />}</div>;
 }
 
-const Home = React.lazy(() => import("./public/Home"));
 const PublicPages = {
+  Platform: React.lazy(() => import("./public/Home")),
   Pricing: React.lazy(() => import("./public/Pages").then((m) => ({ default: m.Pricing }))),
   Solution: React.lazy(() => import("./public/Pages").then((m) => ({ default: m.Solution }))),
   Trace: React.lazy(() => import("./public/Pages").then((m) => ({ default: m.TracePage }))),
@@ -364,20 +364,15 @@ function RequireAuth({ children }) {
   return <Suspense fallback={<LazyFallback />}>{children}</Suspense>;
 }
 
-/** "/" shows the public site to visitors and the existing buyer/seller/admin app to signed-in users. */
-function Root() {
-  const { user, loading } = useAuth();
-  if (loading) return <LazyFallback />;
-  if (!user) return <Public><Home /></Public>;
-  return <LegacyApp />;
-}
+
 
 export default function App() {
   return (
     <>
       <Routes>
-        <Route path="/app" element={<RequireAuth><OrgPicker /></RequireAuth>} />
+        <Route path="/app" element={<RequireAuth><Public><OrgPicker /></Public></RequireAuth>} />
         <Route path="/app/:orgSlug/*" element={<RequireAuth><Shell /></RequireAuth>} />
+        <Route path="/platform" element={<Public><PublicPages.Platform /></Public>} />
         <Route path="/pricing" element={<Public><PublicPages.Pricing /></Public>} />
         <Route path="/solutions/:slug" element={<Public><PublicPages.Solution /></Public>} />
         <Route path="/trace" element={<Public><PublicPages.Trace /></Public>} />
@@ -387,7 +382,7 @@ export default function App() {
         <Route path="/market/cart" element={<Public><PublicPages.Cart /></Public>} />
         <Route path="/market/requests" element={<Public><PublicPages.Requests /></Public>} />
         <Route path="/national" element={<Public><PublicPages.National /></Public>} />
-        <Route path="/" element={<Root />} />
+        <Route path="/" element={<LegacyApp />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toaster

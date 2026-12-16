@@ -98,9 +98,9 @@ export default function Home() {
           <div className="ws-grid c2" style={{ gap: 48, alignItems: "start" }}>
             <div>
               <h2 className="site-h2">{t("site.demo_title")}</h2>
-              <p className="site-lead" style={{ color: "rgba(255,255,255,.85)" }}>{t("site.demo_lead")}</p>
+              <p className="site-lead">{t("site.demo_lead")}</p>
               <div className="ws-row" style={{ marginTop: 24 }}>
-                <Link to="/pricing" className="ws-btn accent">{t("site.see_pricing")}</Link>
+                <Link to="/pricing" className="ws-btn primary">{t("site.see_pricing")}</Link>
               </div>
             </div>
             <DemoForm />

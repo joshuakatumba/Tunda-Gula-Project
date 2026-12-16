@@ -1581,5 +1581,6 @@
   "mk.requests_sub": "Organizations post what they want to buy. Send a quotation to win the order.",
   "mk.requests_signin": "Sign in to see buyer requests",
   "mk.requests_signin_d": "Buyer requests are visible to signed-in suppliers.",
-  "mk.yours": "Yours · {{n}} quotes"
+  "mk.yours": "Yours · {{n}} quotes",
+  "site.overview": "Platform overview"
 }

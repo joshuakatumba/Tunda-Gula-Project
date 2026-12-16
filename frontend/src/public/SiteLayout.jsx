@@ -2,13 +2,16 @@ import React, { createContext, Suspense, useContext, useEffect, useRef, useState
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  ChevronDown, Menu, X, Users, QrCode, Store, Landmark, FolderKanban, Truck, Building, ShoppingCart, LayoutGrid,
+  ChevronDown, Menu, X, User, Users, QrCode, Store, Landmark, FolderKanban, Truck, Building, ShoppingCart, LayoutGrid,
 } from "lucide-react";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { Button } from "../workspace/ui";
+import { PriceRail } from "../components/PriceRail";
 import "../workspace/workspace.css";
+
+const LANGS = ["en", "lg", "sw"];
 
 const Auth = React.lazy(() => import("../auth/Auth"));
 
@@ -61,15 +64,19 @@ export default function SiteLayout({ children }) {
   return (
     <SiteCtx.Provider value={ctx}>
       <div className="site">
-        <header className="site-head">
-          <div className="site-head-in">
-            <Link to="/" className="site-brand">Tunda<span>Gula</span></Link>
+        <header className="topbar site-head">
+          <div className="topbar-in">
+            <Link to="/" className="brand-btn"><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></Link>
             <nav className={`site-nav ${mobile ? "open" : ""}`} aria-label={t("site.nav")}>
-              <div ref={megaRef} style={{ position: "static" }}>
+              <div ref={megaRef}>
                 <button className={mega ? "on" : ""} onClick={() => setMega((m) => !m)} aria-expanded={mega}>{t("site.solutions")} <ChevronDown size={14} /></button>
                 {mega && (
                   <div className="site-mega">
                     <div className="site-mega-in">
+                      <Link to="/platform">
+                        <div className="ic"><LayoutGrid size={18} /></div>
+                        <div><b>{t("site.overview")}</b><small>{t("site.sol_title")}</small></div>
+                      </Link>
                       {SOLUTIONS.map((s) => (
                         <Link key={s.slug} to={`/solutions/${s.slug}`}>
                           <div className="ic"><s.icon size={18} /></div>
@@ -84,30 +91,33 @@ export default function SiteLayout({ children }) {
               <NavLink to="/pricing" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.pricing")}</NavLink>
               <NavLink to="/trace" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.trace")}</NavLink>
             </nav>
-            <div className="site-actions">
-              <select className="lang" value={lang} onChange={(e) => setLang(e.target.value)} aria-label={t("nav.language")}>
-                {["en", "lg", "sw"].map((l) => <option key={l} value={l} style={{ color: "#000" }}>{l.toUpperCase()}</option>)}
-              </select>
+            <div className="topbar-actions">
+              <button className="tb-ctl tb-lang mobile-only" onClick={() => setLang(LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length])} title={t("nav.language")} aria-label={t("nav.language")}>{lang.toUpperCase()}</button>
+              <div className="tb-langs desktop-only">
+                {LANGS.map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
+              </div>
+              <span className="tb-divider desktop-only" />
               {user && (
-                <Link to="/market/cart" className="ws-btn ghost sm" style={{ color: "#fff", position: "relative" }} aria-label={t("site.cart")}>
-                  <ShoppingCart size={18} />{cartCount > 0 && <b className="ws-badge" style={{ position: "absolute", top: -4, right: -6, height: 18, padding: "0 6px", background: "var(--accent)", color: "var(--brand)" }}>{cartCount}</b>}
+                <Link to="/market/cart" className="tb-ctl tb-icon" style={{ position: "relative" }} aria-label={t("site.cart")} title={t("site.cart")}>
+                  <ShoppingCart size={19} />{cartCount > 0 && <b className="ws-badge" style={{ position: "absolute", top: -4, right: -6, height: 18, padding: "0 6px", background: "var(--color-lime-voltage)", color: "var(--color-forest-ink)" }}>{cartCount}</b>}
                 </Link>
               )}
               {user ? (
                 <>
-                  <Link to="/" className="ws-btn ghost sm hide-sm" style={{ color: "#fff" }}>{t("site.my_account")}</Link>
-                  <Link to="/app" className="ws-btn accent sm"><LayoutGrid size={16} /> {t("site.workspace")}</Link>
+                  <Link to="/" className="tb-ctl tb-icon hide-sm" aria-label={t("site.my_account")} title={t("site.my_account")}><User size={19} /></Link>
+                  <Link to="/app" className="ws-btn accent sm"><LayoutGrid size={16} /> <span className="hide-sm">{t("site.workspace")}</span></Link>
                 </>
               ) : (
                 <>
-                  <Button variant="ghost" size="sm" className="hide-sm" style={{ color: "#fff" }} onClick={() => setAuth({ mode: "login" })}>{t("nav.login")}</Button>
+                  <Button variant="ghost" size="sm" className="hide-sm" style={{ color: "var(--color-paper)" }} onClick={() => setAuth({ mode: "login" })}>{t("nav.login")}</Button>
                   <Button variant="accent" size="sm" onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.get_started")}</Button>
                 </>
               )}
-              <Button variant="ghost" size="sm" icon={mobile ? X : Menu} className="site-burger" style={{ color: "#fff" }} onClick={() => setMobile((m) => !m)} aria-label={t("ws.open_menu")} />
+              <button className="tb-ctl tb-icon site-burger" onClick={() => setMobile((m) => !m)} aria-label={t("ws.open_menu")}>{mobile ? <X size={19} /> : <Menu size={19} />}</button>
             </div>
           </div>
         </header>
+        <PriceRail />
         <main className="site-main">{children}</main>
         <SiteFooter />
         <Suspense fallback={null}>
@@ -132,7 +142,7 @@ function SiteFooter() {
     <footer className="site-foot">
       <div className="site-foot-in">
         <div>
-          <div className="site-brand">Tunda<span>Gula</span></div>
+          <div className="brand">Tunda<span>Gula</span></div>
           <p style={{ maxWidth: 360, fontSize: 14 }}>{t("site.footer_about")}</p>
           <form onSubmit={subscribe} className="ws-row" style={{ marginTop: 16, flexWrap: "nowrap", maxWidth: 380 }}>
             <input className="ws-input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("site.newsletter_ph")} aria-label={t("site.newsletter_ph")} />
@@ -141,6 +151,7 @@ function SiteFooter() {
         </div>
         <div>
           <h4>{t("site.solutions")}</h4>
+          <Link to="/platform">{t("site.overview")}</Link>
           {SOLUTIONS.slice(0, 5).map((s) => <Link key={s.slug} to={`/solutions/${s.slug}`}>{t(`site.sol.${s.slug}.name`)}</Link>)}
         </div>
         <div>

@@ -9,6 +9,7 @@ import { useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
 import { NAV, SETTINGS_ITEM, visibleItems } from "./nav";
 import { asList, Button, Skeleton } from "./ui";
+import { PriceRail } from "../components/PriceRail";
 
 const OrgCtx = createContext(null);
 export const useOrg = () => useContext(OrgCtx);
@@ -90,7 +91,7 @@ export default function Shell() {
 
   if (orgError) {
     return (
-      <div className="ws" style={{ display: "grid", placeItems: "center", gridTemplateColumns: "1fr" }}>
+      <div className="ws ws-plain" style={{ placeItems: "center", minHeight: "100dvh" }}>
         <div className="ws-card" style={{ maxWidth: 420 }}>
           <h2 className="ws-h2">{t("ws.org_not_found")}</h2>
           <p className="ws-muted">{t("ws.org_not_found_text")}</p>
@@ -99,7 +100,7 @@ export default function Shell() {
       </div>
     );
   }
-  if (!ctx) return <div className="ws" style={{ gridTemplateColumns: "1fr" }}><Skeleton rows={6} /></div>;
+  if (!ctx) return <div className="ws ws-plain"><Skeleton rows={6} /></div>;
 
   const groups = visibleItems(org);
   const allItems = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
@@ -130,88 +131,95 @@ export default function Shell() {
   return (
     <OrgCtx.Provider value={ctx}>
       <div className={`ws ${collapsed ? "collapsed" : ""} ${navOpen ? "nav-open" : ""}`} onClick={(e) => navOpen && e.target === e.currentTarget && setNavOpen(false)}>
-        <aside className="ws-side" aria-label={t("ws.nav.label")}>
-          <div className="ws-side-top" style={{ position: "relative" }}>
-            <button className="ws-org-btn" onClick={() => setSwitcher((s) => !s)} aria-expanded={switcher}>
-              <OrgLogo org={org} />
-              <div style={{ minWidth: 0 }}>
-                <div className="ws-org-name">{org.name}</div>
-                <div className="ws-org-plan">{t(`org.plan_${org.plan}`)} · {t(`org.role_${org.my_role}`)}</div>
-              </div>
-              {!collapsed && <ChevronsUpDown size={16} style={{ marginLeft: "auto", color: "var(--g-400)" }} />}
-            </button>
-            {switcher && <OrgSwitcher current={org.slug} onClose={() => setSwitcher(false)} />}
-          </div>
-          <nav className="ws-nav">
-            {groups.map((g) => {
-              const closed = g.label && closedGroups.includes(g.id) && !collapsed;
-              return (
-                <div className="ws-group" key={g.id}>
-                  {g.label && (
-                    <button className={`ws-group-h ${closed ? "closed" : ""}`} onClick={() => toggleGroup(g.id)} aria-expanded={!closed}>
-                      <span>{t(g.label)}</span><ChevronDown size={14} className="chev" />
-                    </button>
-                  )}
-                  {!closed && g.items.map((i) => <NavItem key={i.path} item={i} />)}
-                </div>
-              );
-            })}
-          </nav>
-          <div className="ws-side-foot">
-            <NavItem item={SETTINGS_ITEM} />
-            <Link to="/market" className="ws-link"><Store size={18} /><span>{t("ws.nav.public_market")}</span></Link>
-            <button className="ws-link ws-desk-only" style={{ border: 0, background: "none", cursor: "pointer", font: "inherit" }} onClick={toggleCollapse}>
-              {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>{t("ws.collapse")}</span>
-            </button>
-          </div>
-        </aside>
-
-        <div className="ws-main">
-          <header className="ws-top">
-            <Button variant="ghost" size="sm" icon={Menu} className="ws-mobile-only" onClick={() => setNavOpen(true)} aria-label={t("ws.open_menu")} />
-            <div className="ws-crumbs">
-              {current?.group && <span className="ws-desk-only">{t(current.group)}</span>}
-              {current?.group && <span className="ws-desk-only">/</span>}
+        <header className="topbar ws-top">
+          <div className="topbar-in">
+            <button className="tb-ctl tb-icon ws-mobile-only" onClick={() => setNavOpen(true)} aria-label={t("ws.open_menu")}><Menu size={19} /></button>
+            <Link to="/" className="brand-btn"><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></Link>
+            <div className="ws-crumbs ws-desk-only">
+              {current?.group && <span>{t(current.group)}</span>}
+              {current?.group && <span>/</span>}
               <b>{current ? t(current.label) : org.name}</b>
             </div>
-            <button className="ws-search" onClick={() => setPalette(true)} aria-label={t("ws.search")}>
-              <Search size={16} /><span>{t("ws.search_placeholder")}</span><kbd>Ctrl K</kbd>
-            </button>
-            <div style={{ position: "relative" }}>
-              <Button variant="primary" size="sm" icon={Plus} onClick={() => setQuick((q) => !q)} aria-expanded={quick}>
-                <span className="ws-desk-only">{t("ws.create")}</span>
-              </Button>
-              {quick && <QuickCreate onClose={() => setQuick(false)} />}
-            </div>
-            <select className="ws-select ws-desk-only" style={{ width: 64, height: 32 }} value={lang} onChange={(e) => setLang(e.target.value)} aria-label={t("nav.language")}>
-              {["en", "lg", "sw"].map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
-            </select>
-            <Button variant="ghost" size="sm" icon={LogOut} onClick={() => { logout(); navigate("/"); }} aria-label={t("nav.logout")} title={t("nav.logout")} />
-          </header>
-          <main className="ws-content">
-            {org.plan_status === "pending_payment" && (
-              <div className="ws-alert warn" style={{ marginBottom: 16 }}>
-                <span>{t("org.plan_pending", { plan: t(`org.plan_${org.requested_plan}`) })}</span>
+            <div className="topbar-actions">
+              <button className="ws-search" onClick={() => setPalette(true)} aria-label={t("ws.search")}>
+                <Search size={16} /><span>{t("ws.search_placeholder")}</span><kbd>Ctrl K</kbd>
+              </button>
+              <div style={{ position: "relative" }}>
+                <Button variant="accent" size="sm" icon={Plus} className="tb-create" onClick={() => setQuick((q) => !q)} aria-expanded={quick}>
+                  <span className="ws-desk-only">{t("ws.create")}</span>
+                </Button>
+                {quick && <QuickCreate onClose={() => setQuick(false)} />}
               </div>
-            )}
-            <Suspense fallback={<Skeleton rows={6} />}>
-              <Routes>
-                <Route index element={<Navigate to="dashboard" replace />} />
-                <Route path="dashboard" element={<Dashboard />} />
-                <Route path="messages" element={<Messages />} />
-                <Route path="marketplace/:section" element={<Marketplace />} />
-                <Route path="scm/:section" element={<Supply />} />
-                <Route path="trace/:section" element={<Trace />} />
-                <Route path="finance/:section" element={<Finance />} />
-                <Route path="projects/*" element={<Projects />} />
-                <Route path="services/:section" element={<Services />} />
-                <Route path="reports" element={<Reports />} />
-                <Route path="settings/:section" element={<SettingsPage />} />
-                <Route path="settings" element={<Navigate to="general" replace />} />
-                <Route path="*" element={<Navigate to="dashboard" replace />} />
-              </Routes>
-            </Suspense>
-          </main>
+              <div className="tb-langs desktop-only">
+                {["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
+              </div>
+              <span className="tb-divider desktop-only" />
+              <button className="tb-ctl tb-icon" onClick={() => { logout(); navigate("/"); }} aria-label={t("nav.logout")} title={t("nav.logout")}><LogOut size={19} /></button>
+            </div>
+          </div>
+        </header>
+        <PriceRail />
+        <div className="ws-body">
+          <aside className="ws-side" aria-label={t("ws.nav.label")}>
+            <div className="ws-side-top" style={{ position: "relative" }}>
+              <button className="ws-org-btn" onClick={() => setSwitcher((s) => !s)} aria-expanded={switcher}>
+                <OrgLogo org={org} />
+                <div style={{ minWidth: 0 }}>
+                  <div className="ws-org-name">{org.name}</div>
+                  <div className="ws-org-plan">{t(`org.plan_${org.plan}`)} · {t(`org.role_${org.my_role}`)}</div>
+                </div>
+                {!collapsed && <ChevronsUpDown size={16} style={{ marginLeft: "auto", color: "var(--g-400)" }} />}
+              </button>
+              {switcher && <OrgSwitcher current={org.slug} onClose={() => setSwitcher(false)} />}
+            </div>
+            <nav className="ws-nav">
+              {groups.map((g) => {
+                const closed = g.label && closedGroups.includes(g.id) && !collapsed;
+                return (
+                  <div className="ws-group" key={g.id}>
+                    {g.label && (
+                      <button className={`ws-group-h ${closed ? "closed" : ""}`} onClick={() => toggleGroup(g.id)} aria-expanded={!closed}>
+                        <span>{t(g.label)}</span><ChevronDown size={14} className="chev" />
+                      </button>
+                    )}
+                    {!closed && g.items.map((i) => <NavItem key={i.path} item={i} />)}
+                  </div>
+                );
+              })}
+            </nav>
+            <div className="ws-side-foot">
+              <NavItem item={SETTINGS_ITEM} />
+              <Link to="/market" className="ws-link"><Store size={18} /><span>{t("ws.nav.public_market")}</span></Link>
+              <button className="ws-link ws-desk-only" style={{ border: 0, background: "none", cursor: "pointer", font: "inherit" }} onClick={toggleCollapse}>
+                {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>{t("ws.collapse")}</span>
+              </button>
+            </div>
+          </aside>
+
+            <main className="ws-content">
+              {org.plan_status === "pending_payment" && (
+                <div className="ws-alert warn" style={{ marginBottom: 16 }}>
+                  <span>{t("org.plan_pending", { plan: t(`org.plan_${org.requested_plan}`) })}</span>
+                </div>
+              )}
+              <Suspense fallback={<Skeleton rows={6} />}>
+                <Routes>
+                  <Route index element={<Navigate to="dashboard" replace />} />
+                  <Route path="dashboard" element={<Dashboard />} />
+                  <Route path="messages" element={<Messages />} />
+                  <Route path="marketplace/:section" element={<Marketplace />} />
+                  <Route path="scm/:section" element={<Supply />} />
+                  <Route path="trace/:section" element={<Trace />} />
+                  <Route path="finance/:section" element={<Finance />} />
+                  <Route path="projects/*" element={<Projects />} />
+                  <Route path="services/:section" element={<Services />} />
+                  <Route path="reports" element={<Reports />} />
+                  <Route path="settings/:section" element={<SettingsPage />} />
+                  <Route path="settings" element={<Navigate to="general" replace />} />
+                  <Route path="*" element={<Navigate to="dashboard" replace />} />
+                </Routes>
+              </Suspense>
+            </main>
         </div>
         {palette && <CommandPalette items={allItems.concat(SETTINGS_ITEM)} onClose={() => setPalette(false)} />}
       </div>
@@ -229,7 +237,7 @@ function useOutside(ref, onClose) {
   }, [ref, onClose]);
 }
 
-const menuStyle = { position: "absolute", top: "calc(100% + 4px)", zIndex: 70, background: "#fff", border: "1px solid var(--g-200)", borderRadius: 12, boxShadow: "var(--sh-2)", padding: 8, minWidth: 260 };
+const menuStyle = { position: "absolute", top: "calc(100% + 4px)", zIndex: 70, background: "var(--surface-card)", color: "var(--text-secondary)", border: "1px solid var(--border-subtle)", borderRadius: "var(--r-lg)", boxShadow: "var(--sh-2)", padding: 8, minWidth: 260 };
 
 function OrgSwitcher({ current, onClose }) {
   const { t } = useI18n();

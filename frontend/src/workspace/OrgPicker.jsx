@@ -22,8 +22,8 @@ export default function OrgPicker() {
   const load = () => api.get("/org/").then((r) => setOrgs(asList(r))).catch(setError);
   useEffect(() => { load(); }, []);
 
-  if (error) return <div className="ws" style={{ gridTemplateColumns: "1fr" }}><ErrorNote error={error} onRetry={load} /></div>;
-  if (!orgs) return <div className="ws" style={{ gridTemplateColumns: "1fr" }}><Skeleton rows={6} /></div>;
+  if (error) return <div className="ws ws-plain"><ErrorNote error={error} onRetry={load} /></div>;
+  if (!orgs) return <div className="ws ws-plain"><Skeleton rows={6} /></div>;
   if (orgs.length === 1 && !creating && params.get("new") !== "1") return <Navigate to={`/app/${orgs[0].slug}/dashboard`} replace />;
 
   const create = async () => {
@@ -35,11 +35,10 @@ export default function OrgPicker() {
   };
 
   return (
-    <div className="ws" style={{ gridTemplateColumns: "1fr", placeItems: "start center", padding: "48px 16px" }}>
+    <div className="ws ws-plain" style={{ placeItems: "start center", padding: "48px 16px" }}>
       <div style={{ width: "100%", maxWidth: 640 }} className="ws-stack">
         <div>
-          <Link to="/" className="site-brand" style={{ color: "var(--brand)" }}>Tunda<span style={{ color: "var(--brand-2)" }}>Gula</span></Link>
-          <h1 style={{ fontSize: 24, fontWeight: 700, marginTop: 24 }}>{creating ? t("ws.new_org") : t("ws.choose_org")}</h1>
+          <h1 style={{ fontSize: 24, fontWeight: 700 }}>{creating ? t("ws.new_org") : t("ws.choose_org")}</h1>
           <p className="ws-muted" style={{ margin: "4px 0 0" }}>{creating ? t("ws.new_org_sub") : t("ws.choose_org_sub")}</p>
         </div>
         {creating ? (
