@@ -12,6 +12,7 @@ export default function Landing({ onJoin, onLogin }) {
   const { t, tp, tu } = useI18n();
   const [prices, setPrices] = useState(REF_PRICES);
   const [previewListings, setPreviewListings] = useState([]);
+  const [stats, setStats] = useState(null);
 
   useEffect(() => {
     api.get(ENDPOINTS.prices).then((data) => {
@@ -20,6 +21,7 @@ export default function Landing({ onJoin, onLogin }) {
         setPrices(items.map((p) => ({ name: p.name, unit: p.unit, price: p.price, move: p.week_change ?? 0 })));
       }
     }).catch(() => {});
+    api.get("/public/stats/").then(setStats).catch(() => {});
     api.get(ENDPOINTS.listings).then((data) => {
       const items = Array.isArray(data) ? data : data?.results || [];
       setPreviewListings(items.slice(0, 4));
@@ -37,9 +39,9 @@ export default function Landing({ onJoin, onLogin }) {
               <button className="btn-alt" onClick={() => onJoin("buyer")}>{t("landing.hero.buy")}</button>
             </div>
             <div className="hero-stats">
-              <div><span>1,240+</span><small>{t("landing.stats.farmers")}</small></div>
-              <div><span>10</span><small>{t("landing.stats.districts")}</small></div>
-              <div><span>5–8%</span><small>{t("landing.stats.fee")}</small></div>
+              {stats?.farmers > 0 && <div><span>{stats.farmers.toLocaleString()}</span><small>{t("landing.stats.farmers")}</small></div>}
+              {stats?.districts > 0 && <div><span>{stats.districts.toLocaleString()}</span><small>{t("landing.stats.districts")}</small></div>}
+              <div><span>5 to 8%</span><small>{t("landing.stats.fee")}</small></div>
             </div>
           </div>
 
@@ -86,7 +88,7 @@ export default function Landing({ onJoin, onLogin }) {
                 <h2 style={{ fontSize: 20, margin: 0 }}>{t("landing.live_produce")}</h2>
                 <button className="btn-sm" onClick={() => onJoin("buyer")}>{t("landing.hero.buy")}</button>
               </div>
-              <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
+              <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
                 {previewListings.map((l) => (
                   <button key={l.id} className="listing" onClick={() => onJoin("buyer")} style={{ textAlign: "left", padding: 0, cursor: "pointer" }}>
                     <div style={{ width: "100%", aspectRatio: "1/1" }}>
@@ -106,7 +108,7 @@ export default function Landing({ onJoin, onLogin }) {
             <div className="door">
               <span className="ic"><Sprout size="1em" /></span>
               <h3>{t("landing.sellers.t")}</h3>
-              <p className="hint" style={{ margin: "6px 0 14px" }}>{t("landing.sellers.d")}</p>
+              <p className="hint" style={{ margin: "8px 0 16px" }}>{t("landing.sellers.d")}</p>
               <button className="btn" onClick={() => onJoin("seller")}>{t("landing.sellers.btn")}</button>
             </div>
             <div className="door">
@@ -120,12 +122,12 @@ export default function Landing({ onJoin, onLogin }) {
       </section>
 
       <section className="band" id="prices">
-        <div className="shell" style={{ paddingTop: 36, paddingBottom: 36 }}>
+        <div className="shell" style={{ paddingTop: 40, paddingBottom: 40 }}>
           <div className="grid g5">
             {CATEGORIES.map(c => (
-              <div className="card" key={c} style={{ background: TINT[c], borderColor: "#C9D4BE", textAlign: "center", padding: "18px 12px" }}>
+              <div className="card" key={c} style={{ background: TINT[c], borderColor: "var(--border-subtle)", textAlign: "center", padding: "20px 12px" }}>
                 <div style={{ fontSize: 26 }}>{EMOJI[c]}</div>
-                <h3 style={{ marginTop: 6, fontSize: 15 }}>{t(`cat.${c}`)}</h3>
+                <h3 style={{ marginTop: 8, fontSize: 15 }}>{t(`cat.${c}`)}</h3>
               </div>
             ))}
           </div>

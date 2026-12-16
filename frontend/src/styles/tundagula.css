@@ -25,6 +25,15 @@
   --surface-card: var(--color-paper);
   --surface-muted: var(--color-fog);
   --border-subtle: var(--color-fog);
+  --color-focus: var(--color-forest-ink);
+  --color-focus-on-dark: var(--color-lime-voltage);
+  --text-on-dark-muted: #c3cdb9;
+  --tint-fruits: #f6e2d8;
+  --tint-vegetables: #dde9d4;
+  --tint-cereals: #f3e8c9;
+  --tint-legumes: #e6e1d2;
+  --tint-tubers: #ede3d6;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root[data-theme="dark"] {
@@ -169,7 +178,7 @@ html, body {
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
   width: 100%;
 }
@@ -177,6 +186,7 @@ html, body {
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -225,9 +235,12 @@ a {
   text-decoration: none;
 }
 
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: none;
-  box-shadow: rgb(134, 134, 133) 0px 0px 0px 1px inset;
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.topbar :focus-visible, .rail :focus-visible, .foot :focus-visible, .site-foot :focus-visible {
+  outline-color: var(--color-focus-on-dark);
 }
 
 input:not([type="checkbox"]):not([type="radio"]), select, textarea {
@@ -242,7 +255,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   font-size: 16px;
   line-height: 1.5;
   box-sizing: border-box;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 textarea {
@@ -429,10 +442,8 @@ input::placeholder, textarea::placeholder {
 }
 
 .tagline {
-  font-size: 10px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--color-fog);
+  font-size: 12px;
+  color: var(--text-on-dark-muted);
   margin-top: 2px;
 }
 
@@ -455,57 +466,31 @@ input::placeholder, textarea::placeholder {
 .rail-tag {
   background: var(--color-lime-voltage);
   color: var(--color-forest-ink);
-  padding: 8px 12px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
   display: flex;
   align-items: center;
-  position: absolute;
-  z-index: 10;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  align-self: stretch;
+  flex: none;
   white-space: nowrap;
-  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.45);
 }
 
 @media (min-width: 768px) {
   .rail-tag {
-    padding: 10px 16px;
-    font-size: 11px;
+    padding: 0 16px;
+    font-size: 13px;
   }
-}
-
-.rail-tag::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: 48px;
-  background: linear-gradient(to right, rgba(16, 24, 20, 0.95), transparent);
-  pointer-events: none;
-}
-
-.rail::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 48px;
-  background: linear-gradient(to left, rgba(16, 24, 20, 0.95), transparent);
-  pointer-events: none;
-  z-index: 5;
 }
 
 .rail-marquee {
   display: flex;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   user-select: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 48px), transparent);
 }
 
 .rail-track {
@@ -550,9 +535,7 @@ input::placeholder, textarea::placeholder {
 }
 
 .chalk .c-name {
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--color-pebble);
 }
 
@@ -625,7 +608,7 @@ input::placeholder, textarea::placeholder {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 .btn-sm:hover {
   border-color: var(--color-forest-ink);
@@ -715,11 +698,9 @@ input::placeholder, textarea::placeholder {
 
 /* Eyebrow / Caption */
 .eyebrow {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-pebble);
+  color: var(--color-slate);
 }
 
 /* Lede text */
@@ -733,7 +714,7 @@ input::placeholder, textarea::placeholder {
 /* Hint text */
 .hint {
   font-size: 13px;
-  color: var(--color-pebble);
+  color: var(--color-slate);
   line-height: 1.5;
 }
 
@@ -770,8 +751,7 @@ input::placeholder, textarea::placeholder {
 }
 
 .hero h1 em {
-  font-style: italic;
-  color: var(--color-spruce);
+  font-style: normal;
 }
 
 .hero p {
@@ -828,11 +808,9 @@ input::placeholder, textarea::placeholder {
   padding-bottom: 14px;
   margin-bottom: 10px;
   border-bottom: 1px solid rgba(134, 134, 133, 0.25);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-slate);
+  color: var(--color-charcoal);
 }
 
 .board-row {
@@ -987,7 +965,7 @@ input::placeholder, textarea::placeholder {
 /* Footer */
 .foot {
   background: var(--color-forest-ink);
-  color: var(--color-pebble);
+  color: var(--text-on-dark-muted);
   font-size: 13px;
   padding: 56px 24px 32px;
   line-height: 1.6;
@@ -1021,8 +999,9 @@ input::placeholder, textarea::placeholder {
 }
 
 .otp input:focus {
-  border-color: var(--color-lime-voltage);
-  box-shadow: 0 0 0 3px rgba(159, 232, 112, 0.3);
+  border-color: var(--color-forest-ink);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* SMS info box */
@@ -1216,13 +1195,11 @@ input::placeholder, textarea::placeholder {
     position: absolute;
     top: 14px;
     left: 14px;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: var(--color-paper);
+    border: 1px solid var(--border-subtle);
     color: var(--color-obsidian);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
     z-index: 10;
@@ -1351,7 +1328,7 @@ input::placeholder, textarea::placeholder {
   font-size: 15px;
   width: 100%;
   text-align: left;
-  transition: all 0.2s;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .sidebar-nav-item:hover {
@@ -1431,8 +1408,8 @@ input::placeholder, textarea::placeholder {
 
 /* every header control shares one height */
 .tb-ctl {
-  height: 38px;
-  min-height: 38px;
+  height: 40px;
+  min-height: 40px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -1443,9 +1420,9 @@ input::placeholder, textarea::placeholder {
   line-height: 1;
   cursor: pointer;
 }
-.tb-icon { width: 38px; padding: 0; background: transparent; border: 1px solid transparent; color: var(--color-fog); }
+.tb-icon { width: 40px; padding: 0; background: transparent; border: 1px solid transparent; color: var(--color-fog); }
 .tb-icon:hover { background: rgba(255, 255, 255, 0.08); }
-.tb-lang { min-width: 38px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: var(--color-fog); }
+.tb-lang { min-width: 40px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: var(--color-fog); }
 .tb-lang.on { background: var(--color-paper); border-color: var(--color-paper); color: var(--color-obsidian); font-weight: 700; }
 .tb-langs { gap: 6px; }
 .tb-user { text-align: right; line-height: 1.25; padding: 0 4px; }
@@ -1453,7 +1430,8 @@ input::placeholder, textarea::placeholder {
 .tb-user span { font-size: 12px; color: var(--color-pebble); }
 .tb-divider { width: 1px; height: 24px; background: rgba(255, 255, 255, 0.16); }
 .topbar-actions .btn-header {
-  height: 38px; min-height: 38px !important; padding: 0 16px !important; font-size: 13px !important;
+  white-space: nowrap;
+  height: 40px; min-height: 40px !important; padding: 0 16px !important; font-size: 13px !important;
 }
 @media (max-width: 767px) {
   .topbar-in { min-height: 56px; padding: 8px 14px; gap: 8px; }
@@ -1518,3 +1496,18 @@ input::placeholder, textarea::placeholder {
   color: var(--color-forest-ink);
   font-weight: 600;
 }
+
+/* Reduced motion: the price ticker holds still (it scrolls by hand) and transitions collapse. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .rail-track { animation: none !important; }
+  .rail-marquee { overflow-x: auto; }
+}
+
+/* Marketing actions stand at least 44px tall. */
+.hero-cta .btn-maize, .hero-cta .btn-alt { min-height: 44px; }

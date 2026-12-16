@@ -8,11 +8,11 @@ export const EMOJI = {
   Tubers: <Carrot size="1em" />
 };
 export const TINT = {
-  Fruits: "#F6E2D8",
-  Vegetables: "#DDE9D4",
-  Cereals: "#F3E8C9",
-  Legumes: "#E6E1D2",
-  Tubers: "#EDE3D6"
+  Fruits: "var(--tint-fruits)",
+  Vegetables: "var(--tint-vegetables)",
+  Cereals: "var(--tint-cereals)",
+  Legumes: "var(--tint-legumes)",
+  Tubers: "var(--tint-tubers)"
 };
 export const CAT_EG = {
   Fruits: "Tomatoes, mangoes, avocados, pineapples, watermelons, passion fruit",

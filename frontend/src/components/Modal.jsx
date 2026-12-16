@@ -11,23 +11,37 @@ export const Modal = ({
   React.useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+  // The modal owns one history entry so the phone's Back button closes it.
+  // Removing that entry is deferred: React (StrictMode, fast refresh) may unmount
+  // and remount the same modal at once, and an immediate history.back() would then
+  // fire a popstate that closes the freshly reopened modal.
+  const idRef = React.useRef(`m${Math.random().toString(36).slice(2)}`);
+  const pendingBackRef = React.useRef(null);
   React.useEffect(() => {
+    const id = idRef.current;
+    if (pendingBackRef.current) {
+      clearTimeout(pendingBackRef.current);
+      pendingBackRef.current = null;
+    }
     const prevBody = document.body.style.overflow;
     const prevHtml = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
-    const handlePopState = () => {
-      if (onCloseRef.current) onCloseRef.current();
+    if (window.history.state?.modal !== id) {
+      window.history.pushState({ ...window.history.state, modal: id }, "");
+    }
+    const handlePopState = (e) => {
+      if (e.state?.modal !== id && onCloseRef.current) onCloseRef.current();
     };
-    window.history.pushState({ modal: true }, "");
     window.addEventListener("popstate", handlePopState);
     return () => {
       document.body.style.overflow = prevBody;
       document.documentElement.style.overflow = prevHtml;
       window.removeEventListener("popstate", handlePopState);
-      if (window.history.state?.modal) {
-        window.history.back();
-      }
+      pendingBackRef.current = setTimeout(() => {
+        pendingBackRef.current = null;
+        if (window.history.state?.modal === id) window.history.back();
+      }, 0);
     };
   }, []);
   return <div className="veil" onClick={onClose}><div
