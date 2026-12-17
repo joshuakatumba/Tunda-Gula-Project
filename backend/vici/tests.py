@@ -232,3 +232,15 @@ class TranslationLearningTests(OrgTestBase):
                     run(*pair)
             with self.assertRaisesMessage(CommandError, "held-back examples"):
                 call_command("vici_evaluate", "local:good", "local:bad", min_examples=1000, stdout=StringIO())
+
+    def test_reviewed_sheet_is_remembered_but_not_exported(self):
+        row = {"source_text": "Open batches", "target": "lg", "machine_text": "x", "corrected_text": "Ebibinja ebiggule"}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "approved.json"
+            path.write_text(json.dumps([row]))
+            for _ in range(2):  # loading twice adds nothing new
+                call_command("vici_import_reviewed", str(path), stdout=StringIO())
+            self.assertEqual(TranslationCorrection.objects.count(), 1)
+            self.assertEqual(self._translate("Open batches").json()["engine"], "memory")
+            call_command("vici_export", str(path), stdout=StringIO())
+            self.assertEqual(path.read_text(), "")
