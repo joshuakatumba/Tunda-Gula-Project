@@ -5,14 +5,17 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.test import override_settings
+from rest_framework.test import APIClient
 
-from organizations.models import CollectionRecord, Organization, OrgMembership
+from organizations.models import PLAN_LIMITS, CollectionRecord, Organization, OrgMembership
 from organizations.tests import OrgTestBase, client_for, make_user
 
+from . import actions, sunbird
 from .learning import chrf, similar
-from .models import OrgLesson, TranslationCorrection
+from .models import OrgLesson, Phrase, TranslationCorrection, in_holdout, text_key
 from .tools import run_tool, tools_for
 
 
@@ -50,6 +53,7 @@ class ViciToolTests(OrgTestBase):
         self.assertEqual(out["unpaid_total_ugx"], 480000)
 
 
+@override_settings(ANTHROPIC_API_KEY="test-key", SUNBIRD_API_KEY="", VICI_LOCAL_URL="")
 class ViciApiTests(OrgTestBase):
     @override_settings(ANTHROPIC_API_KEY="", SUNBIRD_API_KEY="")
     def test_unconfigured_features_report_cleanly(self):
@@ -76,7 +80,7 @@ class ViciApiTests(OrgTestBase):
             r = viewer.post(f"/api/v1/vici/org/{self.org.slug}/chat/",
                             {"messages": [{"role": "user", "content": "Abalimi bameka?"}], "lang": "lg"}, format="json")
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(r.json(), {"reply": "Mulina abalimi 1.", "tools_used": ["workspace_overview"]})
+        self.assertEqual(r.json(), {"reply": "Mulina abalimi 1.", "tools_used": ["workspace_overview"], "action": None})
         sent_tools = {t["name"] for t in fake.beta.messages.create.call_args.kwargs["tools"]}
         self.assertNotIn("payout_summary", sent_tools)
         results = fake.beta.messages.create.call_args.kwargs["messages"][-1]["content"]
@@ -108,13 +112,13 @@ class ViciApiTests(OrgTestBase):
 
     @override_settings(ANTHROPIC_API_KEY="test-key", SUNBIRD_API_KEY="test-key")
     def test_translate_falls_back_to_claude_when_sunbird_fails(self):
-        from . import sunbird
         with mock.patch("vici.sunbird.translate", side_effect=sunbird.SunbirdUnavailable("down")), \
                 mock.patch("vici.agent.translate", return_value=["Mwasuze mutya"]):
             r = self.c.post("/api/v1/vici/translate/", {"texts": ["Good morning"], "target": "lg"}, format="json")
         self.assertEqual(r.json(), {"translations": ["Mwasuze mutya"], "engine": "claude"})
 
 
+@override_settings(ANTHROPIC_API_KEY="test-key", SUNBIRD_API_KEY="", VICI_LOCAL_URL="")
 class LessonTests(OrgTestBase):
     def setUp(self):
         super().setUp()
@@ -220,6 +224,19 @@ class TranslationLearningTests(OrgTestBase):
         self.assertNotIn("Not reviewed", text)
         self.assertFalse({m["messages"][-1]["content"] for m in lines} & {r.corrected_text for r in held})
 
+    def test_sunbird_wording_is_exported_only_when_asked_and_never_the_held_back_part(self):
+        for i in range(40):
+            Phrase.objects.create(source_key=text_key(f"Label {i}"), source_text=f"Label {i}", target="lg", text=f"Akabonero {i}",
+                                  engine="sunbird", is_interface=True)
+        held = sum(in_holdout(text_key(f"Label {i}")) for i in range(40))
+        self.assertGreater(held, 0)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "train.jsonl"
+            call_command("vici_export", str(path), stdout=StringIO())
+            self.assertEqual(path.read_text(), "")
+            call_command("vici_export", str(path), include_sunbird=True, stdout=StringIO())
+            self.assertEqual(len(path.read_text().splitlines()), 40 - held)
+
     def test_gate_accepts_only_a_better_model(self):
         for i in range(60):
             self._correction(f"Sentence {i}", f"Olulimi {i} lulungi nnyo")
@@ -244,3 +261,150 @@ class TranslationLearningTests(OrgTestBase):
             self.assertEqual(self._translate("Open batches").json()["engine"], "memory")
             call_command("vici_export", str(path), stdout=StringIO())
             self.assertEqual(path.read_text(), "")
+
+
+SUNBIRD = override_settings(ANTHROPIC_API_KEY="", SUNBIRD_API_KEY="test-key", VICI_LOCAL_URL="")
+
+
+@SUNBIRD
+class PageTranslationTests(OrgTestBase):
+    url = "/api/v1/vici/page/"
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
+    def _page(self, client, texts, target="nyn", **kw):
+        return client.post(self.url, {"texts": texts, "target": target, **kw}, format="json")
+
+    def test_visitor_gets_a_page_and_it_is_paid_for_once(self):
+        with mock.patch("vici.sunbird.translate", side_effect=lambda t, target, source: f"nyn:{t}") as engine:
+            first = self._page(APIClient(), ["Buy produce", "Sell produce"])
+            again = self._page(APIClient(), ["Sell produce", "Buy produce"])
+        self.assertEqual(first.json()["translations"], ["nyn:Buy produce", "nyn:Sell produce"])
+        self.assertEqual(again.json()["translations"], ["nyn:Sell produce", "nyn:Buy produce"])
+        self.assertEqual(engine.call_count, 2)
+
+    def test_changed_figures_are_thrown_away(self):
+        with mock.patch("vici.sunbird.translate", return_value="Shs 12,000"):
+            self.assertEqual(self._page(self.c, ["UGX 1,200"]).json()["translations"], ["UGX 1,200"])
+
+    def test_text_from_inside_an_account_is_not_stored_readable(self):
+        with mock.patch("vici.sunbird.translate", return_value="Omuhingi") as engine:
+            self._page(self.c, ["Our best farmer"], private=True)
+            again = self._page(self.c, ["Our best farmer"], private=True).json()
+        self.assertEqual((again["translations"], engine.call_count), (["Omuhingi"], 1))
+        self.assertFalse(Phrase.objects.exists())
+
+    def test_engine_failure_keeps_the_original(self):
+        with mock.patch("vici.sunbird.translate", side_effect=sunbird.SunbirdUnavailable("down")):
+            self.assertEqual(self._page(self.c, ["Hello"]).json(), {"translations": [None]})
+
+    def test_daily_allowance_stops_spending(self):
+        with mock.patch("billing.limits.TRANSLATE_DAILY_ANONYMOUS", 10), \
+                mock.patch("vici.sunbird.translate", return_value="x") as engine:
+            self._page(APIClient(), ["abcdefgh"])
+            self.assertEqual(self._page(APIClient(), ["ijklmnop"]).json(), {"translations": [None]})
+        self.assertEqual(engine.call_count, 1)
+
+    def test_interface_command_fills_the_phrase_book(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, body in {"en": {"a": "Save", "b": "{{n}} farmers"}, "lg": {"a": "Tereka"}, "sw": {}}.items():
+                Path(d, f"{name}.json").write_text(json.dumps(body))
+            with mock.patch("vici.sunbird.translate", side_effect=lambda t, *a: f"x {t}"):
+                call_command("vici_translate_ui", d, "nyn", "lg", stdout=StringIO())
+        self.assertEqual(APIClient().get("/api/v1/vici/phrases/nyn/").json(), {"Save": "x Save", "{{n}} farmers": "x {{n}} farmers"})
+        self.assertEqual(APIClient().get("/api/v1/vici/phrases/lg/").json(), {"{{n}} farmers": "x {{n}} farmers"})
+
+    @mock.patch("vici.sunbird.speaks", return_value=True)
+    def test_languages_offered(self, _):
+        codes = [row["code"] for row in APIClient().get("/api/v1/vici/languages/").json()]
+        self.assertIn("ach", codes)
+        with override_settings(SUNBIRD_API_KEY=""):
+            self.assertEqual([r["code"] for r in APIClient().get("/api/v1/vici/languages/").json()], ["en", "lg", "sw"])
+
+
+class ActionTests(OrgTestBase):
+    def _prepare(self, name, args, role="owner"):
+        return actions.prepare(name, args, self.org, role)
+
+    def test_purchase_card_can_be_confirmed_as_it_is(self):
+        action = self._prepare("prepare_purchase", {"farmer": self.farmer.full_name.split()[0], "crop": "maize",
+                                                    "weight_kg": 200, "price_per_kg": 1200})
+        self.assertIn(["to_pay", "UGX 240,000"], action["rows"])
+        self.assertEqual(CollectionRecord.objects.count(), 0)
+        r = self.c.post(f"/api/v1/org/{self.org.slug}/{action['endpoint']}", action["payload"], format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(CollectionRecord.objects.get().net_payable, 240000)
+
+    def test_farmer_and_target_cards_can_be_confirmed(self):
+        for name, args in [
+            ("prepare_farmer", {"full_name": "Akello Grace", "phone": "0772 555 111"}),
+            ("prepare_buying_target", {"crop": "coffee", "target_kg": 20000, "price_per_kg": 9000, "deadline": "2099-01-31"}),
+            ("prepare_centre", {"name": "Kira Hub"}),
+        ]:
+            action = self._prepare(name, args)
+            r = self.c.post(f"/api/v1/org/{self.org.slug}/{action['endpoint']}", action["payload"], format="json")
+            self.assertEqual(r.status_code, 201, (name, r.content))
+
+    def test_unclear_or_missing_details_are_asked_for(self):
+        with self.assertRaisesMessage(actions.NotReady, "No farmer matches"):
+            self._prepare("prepare_purchase", {"farmer": "Nobody", "crop": "maize", "weight_kg": 1, "price_per_kg": 1})
+        with self.assertRaisesMessage(actions.NotReady, "price_per_kg"):
+            self._prepare("prepare_purchase", {"farmer": "x", "crop": "maize", "weight_kg": 1})
+        with self.assertRaises(actions.NotReady):
+            self._prepare("open_page", {"page": "../admin"})
+
+    def test_roles_and_tenants_are_respected(self):
+        with self.assertRaises(PermissionError):
+            self._prepare("prepare_purchase", {}, role="viewer")
+        other = Organization.objects.create(name="Other Coop", org_type="cooperative", district="Gulu")
+        with self.assertRaises(actions.NotReady):
+            actions.prepare("prepare_purchase", {"farmer": self.farmer.full_name, "crop": "maize", "weight_kg": 1,
+                                                 "price_per_kg": 1}, other, "owner")
+
+
+@SUNBIRD
+class SunbirdConversationTests(OrgTestBase):
+    """Vici with only a Sunbird key."""
+
+    def _ask(self, *replies, text="Record 200 kg of maize", lang="lg"):
+        with mock.patch("vici.sunbird.converse", side_effect=list(replies)) as brain:
+            r = self.c.post(f"/api/v1/vici/org/{self.org.slug}/chat/",
+                            {"messages": [{"role": "user", "content": text}], "lang": lang, "spoken": True}, format="json")
+        return r, brain
+
+    def test_it_looks_up_then_prepares_then_answers(self):
+        call = {"tool": "prepare_purchase", "args": {"farmer": self.farmer.full_name, "crop": "maize", "weight_kg": 200, "price_per_kg": 1200}}
+        r, _ = self._ask("Sure! " + json.dumps(call), '{"answer": "Kakasa okugula kuno."}')
+        self.assertEqual((r.json()["reply"], r.json()["action"]["what"]), ("Kakasa okugula kuno.", "purchase"))
+
+    def test_unknown_tools_are_refused(self):
+        r, brain = self._ask('{"tool": "delete_everything", "args": {}}', '{"tool": "drop", "args": {}}')
+        self.assertEqual((r.json()["code"], r.json()["tools_used"], brain.call_count), ("too_long", [], 2))
+
+    def test_monthly_cap_and_refund(self):
+        with mock.patch.dict("organizations.models.core.PLAN_LIMITS", {"starter": {**PLAN_LIMITS["starter"], "ai_questions": 1}}):
+            with mock.patch("vici.sunbird.converse", side_effect=sunbird.SunbirdUnavailable("down")):
+                r = self.c.post(f"/api/v1/vici/org/{self.org.slug}/chat/", {"messages": [{"role": "user", "content": "Hi"}]}, format="json")
+                self.assertEqual(r.status_code, 503)  # a failure is not counted
+            self.assertEqual(self._ask('{"answer": "Ok"}')[0].status_code, 200)
+            r = self._ask('{"answer": "Ok"}')[0]
+        self.assertEqual((r.status_code, r.json()["code"], r.json()["metric"]), (403, "plan_limit", "ai_questions"))
+
+    @override_settings(ANTHROPIC_API_KEY="test-key")
+    def test_other_languages_cross_through_sunbird(self):
+        fake = mock.Mock()
+        fake.beta.messages.create.return_value = _resp("end_turn", [SimpleNamespace(type="text", text="You have 1 farmer.")])
+        with mock.patch("vici.agent._client", return_value=fake), \
+                mock.patch("vici.sunbird.translate", side_effect=["How many farmers?", "Itye ki lupur 1."]):
+            body = self.c.post(f"/api/v1/vici/org/{self.org.slug}/chat/",
+                               {"messages": [{"role": "user", "content": "Lupur adi?"}], "lang": "ach"}, format="json").json()
+        self.assertEqual((body["reply"], body["reply_english"], body["question_english"]),
+                         ("Itye ki lupur 1.", "You have 1 farmer.", "How many farmers?"))
+        self.assertEqual(fake.beta.messages.create.call_args.kwargs["messages"][0]["content"], "How many farmers?")
+
+    def test_voice_needs_membership_to_use_an_organization(self):
+        c = client_for(make_user("Stranger"))
+        r = c.post("/api/v1/vici/speak/", {"text": "Hi", "lang": "lg", "org": self.org.slug}, format="json")
+        self.assertEqual(r.status_code, 404)

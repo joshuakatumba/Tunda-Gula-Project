@@ -69,8 +69,8 @@ class OrderViewSet(viewsets.ModelViewSet):
         )
         listing_obj.quantity = max(0, listing_obj.quantity - order.quantity)
         listing_obj.save(update_fields=["quantity"])
-        from django.core.cache import cache
-        cache.clear()
+        from public_site.caching import clear_cached_pages
+        clear_cached_pages()
 
         from notifications.sms import send_sms
         send_sms(order.seller.phone, f"New Order: {order.quantity} {listing_obj.unit} of {listing_obj.name} ordered by {order.buyer.name}.")
@@ -90,8 +90,9 @@ class OrderViewSet(viewsets.ModelViewSet):
         send_sms(order.buyer.phone, f"Your order for {order.item_name} has been accepted by {order.seller.name}.")
         return Response(OrderSerializer(order).data)
 
-    @action(detail=True, methods=["post"])
-    def dispatch(self, request, pk=None):
+    # Not named dispatch: that would replace the method Django calls for every request to this view.
+    @action(detail=True, methods=["post"], url_path="dispatch", url_name="dispatch")
+    def send_out(self, request, pk=None):
         order = self.get_object()
         if order.seller != request.user and not _is_admin(request.user):
             return Response({"error": "Not your order"}, status=status.HTTP_403_FORBIDDEN)
@@ -326,8 +327,8 @@ def batch_checkout(request):
         created_orders.append(order)
         total_amount += order.total + order.delivery_fee
 
-    from django.core.cache import cache
-    cache.clear()
+    from public_site.caching import clear_cached_pages
+    clear_cached_pages()
 
     return Response({
         "batch_ref": batch_ref,

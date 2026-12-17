@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Check as CheckIcon, FileUp, ShieldCheck, UserPlus, Wallet as WalletIcon, History, Landmark, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import { PlanLimits } from "../../components/PlanLimits";
 import { useI18n } from "../../context/I18nContext";
 import { useOrg, OrgLogo } from "../Shell";
 import { ADMIN, FINANCE } from "../nav";
@@ -281,6 +282,7 @@ function Billing() {
   const { t } = useI18n();
   const { org, base, role, reloadOrg } = useOrg();
   const plans = useFetch("/public/plans/");
+  const usage = useFetch(`${base}/usage/`, [org.plan]);
   const [period, setPeriod] = useState("monthly");
   const [confirming, setConfirming] = useState(null);
   if (plans.loading && !plans.data) return <Skeleton />;
@@ -294,6 +296,18 @@ function Billing() {
         <span className="ws-spacer" />
         <div className="ws-seg">{[["monthly", t("ws.st.monthly")], ["yearly", t("ws.st.yearly")]].map(([v, l]) => <button key={v} className={period === v ? "on" : ""} onClick={() => setPeriod(v)}>{l}</button>)}</div>
       </div>
+      {usage.data && (
+        <Card title={t("limit.usage")}>
+          <div className="ws-usage">
+            {Object.entries(usage.data.usage).filter(([, u]) => u.limit > 0).map(([metric, u]) => (
+              <div key={metric} className={`plan-meter ${u.used >= u.limit ? "full" : ""}`}>
+                <span>{t(`limit.${metric}`)} <b>{t("limit.of", { used: num(u.used), limit: num(u.limit) })}</b></span>
+                <progress value={Math.min(u.used, u.limit)} max={u.limit} aria-label={t(`limit.${metric}`)} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
       <div className="ws-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         {plans.data.map((p) => {
           const price = period === "monthly" ? p.monthly_ugx : p.yearly_ugx;
@@ -306,7 +320,7 @@ function Billing() {
                 <div className="ws-small ws-muted">{t(`ws.plan_d.${p.plan}`)}</div>
               </div>
               <div className="amt">{price ? ugx(price) : t("ws.st.contact_us")}{price ? <span className="ws-small ws-muted" style={{ fontWeight: 500 }}> / {t(period === "monthly" ? "ws.st.mo" : "ws.st.yr")}</span> : null}</div>
-              <div className="ws-small ws-muted">{t("ws.st.limits", { m: num(p.limits.members), f: num(p.limits.farmers) })}</div>
+              <PlanLimits limits={p.limits} />
               <ul>{FEATURE_ORDER.filter((f) => p.features.includes(f)).map((f) => <li key={f}><CheckIcon size={16} /> {t(`ws.feature.${f}`)}</li>)}</ul>
               <div style={{ marginTop: "auto" }}>
                 {current ? <Button disabled style={{ width: "100%" }}>{t("ws.st.your_plan")}</Button>

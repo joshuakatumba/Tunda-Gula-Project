@@ -1,8 +1,8 @@
 """
 Client for Sunbird AI (api.sunbird.ai), Uganda's speech and translation models.
 
-Used for what Ugandan languages need most: speech recognition and speech
-synthesis in Luganda and Swahili, and Luganda/Swahili text translation.
+TundaGula's standard engine for local languages: translation, speech
+recognition, speech synthesis and, when no Claude key is set, conversation.
 Configured with SUNBIRD_API_KEY; every function raises SunbirdUnavailable when
 the key is missing or the service fails, so callers can degrade cleanly.
 """
@@ -11,11 +11,11 @@ import logging
 
 import requests
 from django.conf import settings
+from django.core.cache import cache
+
+from .languages import ISO3
 
 log = logging.getLogger(__name__)
-
-# App language codes → ISO 639-3 codes Sunbird expects.
-ISO3 = {"en": "eng", "lg": "lug", "sw": "swa"}
 
 TIMEOUT = (5, 60)  # connect, read
 
@@ -88,3 +88,30 @@ def translate(text, target, source=None):
     if not translated:
         raise SunbirdUnavailable("Sunbird returned no translation.")
     return translated
+
+
+def speaks(lang):
+    """Whether Sunbird has a voice for this language. Assumes yes when its list cannot be read."""
+    key = "vici:sunbird-voices"
+    catalog = cache.get(key)
+    if catalog is None:
+        try:
+            resp = requests.get(_url("/tasks/voice/speakers"), headers=_headers(), timeout=(3, 8))
+            catalog = _check(resp, "voice list").text
+            cache.set(key, catalog, 24 * 3600)
+        except (requests.RequestException, SunbirdUnavailable):
+            cache.set(key, "", 300)
+            return True
+    return not catalog or f'"{ISO3[lang]}"' in catalog
+
+
+def converse(messages, max_tokens=700):
+    """One reply from Sunbird's Sunflower model. messages: [{"role", "content"}]."""
+    try:
+        resp = requests.post(
+            _url("/tasks/chat/completions"), headers=_headers(), timeout=TIMEOUT,
+            json={"messages": messages, "temperature": 0.1, "max_tokens": max_tokens},
+        )
+        return (_check(resp, "conversation").json()["choices"][0]["message"]["content"] or "").strip()
+    except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as exc:
+        raise SunbirdUnavailable("Could not reach Sunbird AI.") from exc

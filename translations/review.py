@@ -3,10 +3,11 @@
 Native-speaker review of the app's Luganda and Swahili.
 
   python translations/review.py build <drafts.json>   write translations/review.xlsx
+  python translations/review.py fill <drafts.json>    put the drafts in the app until they are reviewed
   python translations/review.py apply [review.xlsx]   copy reviewed phrases into the app
 
 `apply` takes only rows a reviewer marked "Correct" or wrote a correction for;
-everything else stays in English. It updates frontend/src/i18n/{lg,sw}.json and
+everything else keeps what the app has now. It updates frontend/src/i18n/{lg,sw}.json and
 writes translations/approved.json for `manage.py vici_import_reviewed`.
 Needs openpyxl (pip install openpyxl).
 """
@@ -28,6 +29,7 @@ HEADERS = ["No.", "Where it appears", "English", "Draft", "Is the draft right?",
 WIDTHS = [6, 22, 48, 48, 18, 48, 30, 14]
 OK, FIX = "Correct", "Needs fixing"
 PLACES = {
+    "vici": "Vici, the assistant", "limit": "Plans and limits", "seller": "Seller pages",
     "site": "Public website", "mk": "Marketplace", "ws.st": "Settings", "ws.scm": "Supply chain", "ws.f": "Form field",
     "ws.fin": "Financing", "ws.sv": "Services", "ws.mk": "Marketplace (workspace)", "ws.tr": "Traceability",
     "ws.pr": "Projects", "ws.dash": "Dashboard", "ws.rp": "Reports", "ws.feature": "Plan features",
@@ -63,7 +65,7 @@ def build(drafts_path):
         "4. Keep anything in double curly brackets exactly as it is, for example {{n}} or {{total}}. "
         "The app puts a number or name there. You may move it within the sentence.",
         "5. Use the everyday words a farmer or clerk would use. Keep button text short.",
-        "6. Rows you leave blank stay in English in the app. You can stop and continue later.",
+        "6. The app already shows these drafts. Rows you leave blank keep the draft. You can stop and continue later.",
     ]
     for i, line in enumerate(lines, 1):
         guide.cell(i, 1, line).alignment = Alignment(wrap_text=True, vertical="top")
@@ -123,6 +125,22 @@ def build(drafts_path):
     print(f"{len(rows)} phrases in each language written to {out}")
 
 
+def fill(drafts):
+    """Show unreviewed drafts instead of English. Never replaces wording the app already has."""
+    en = json.loads((I18N / "en.json").read_text(encoding="utf-8"))
+    rows = json.loads(Path(drafts).read_text(encoding="utf-8"))
+    for name, lang in SHEETS.items():
+        file = I18N / f"{lang}.json"
+        current = json.loads(file.read_text(encoding="utf-8"))
+        before = len(current)
+        draft = {row["en"]: row[lang] for row in rows}
+        for key, text in en.items():
+            if key not in current and text in draft:
+                current[key] = draft[text]
+        file.write_text(json.dumps({k: current[k] for k in en if k in current}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"{name}: {len(current) - before} drafts added, {len(en) - len(current)} phrases still in English")
+
+
 def apply(path):
     en = json.loads((I18N / "en.json").read_text(encoding="utf-8"))
     by_text = {}
@@ -164,6 +182,8 @@ def apply(path):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["build"] and len(sys.argv) == 3:
         build(sys.argv[2])
+    elif sys.argv[1:2] == ["fill"] and len(sys.argv) == 3:
+        fill(sys.argv[2])
     elif sys.argv[1:2] == ["apply"] and len(sys.argv) <= 3:
         apply(sys.argv[2] if len(sys.argv) == 3 else HERE / "review.xlsx")
     else:

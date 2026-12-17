@@ -10,9 +10,10 @@ import logging
 import requests
 from django.conf import settings
 
+from .languages import NAMES as LANG_NAMES
+
 log = logging.getLogger(__name__)
 
-LANG_NAMES = {"en": "English", "lg": "Luganda", "sw": "Swahili"}
 TIMEOUT = (3, 60)
 
 
@@ -26,8 +27,8 @@ def is_configured():
 
 def messages_for(text, target, examples=()):
     """The prompt. Training examples are exported in exactly this shape."""
-    out = [{"role": "system", "content": "You translate between English, Luganda and Swahili for people who trade farm "
-                                         "produce in Uganda. Reply with the translation only."}]
+    out = [{"role": "system", "content": "You translate between English and the languages of Uganda for people who trade "
+                                         "farm produce. Reply with the translation only."}]
     for source, translation in examples:
         out += [{"role": "user", "content": f"Translate to {LANG_NAMES[target]}: {source}"},
                 {"role": "assistant", "content": translation}]

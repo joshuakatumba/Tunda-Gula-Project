@@ -17,4 +17,7 @@ export function useViciStatus() {
 }
 
 /** The message to show for a failed Vici request. */
-export const viciError = (err, fallback = "vici.err_unavailable") => (err.status === 429 ? "vici.err_busy" : fallback);
+export const viciError = (err, fallback = "vici.err_unavailable") => {
+  if (err.data?.code === "plan_limit") return "vici.err_limit";
+  return err.status === 429 ? "vici.err_busy" : fallback;
+};

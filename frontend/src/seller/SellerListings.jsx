@@ -1,4 +1,6 @@
+import { Bx } from "../components/Bx";
 import React from "react";
+import { toast } from "sonner";
 import { EMOJI } from "../data/categories";
 import { ugx } from "../utils/helpers";
 import { Head } from "../components/Head";
@@ -7,6 +9,8 @@ import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { Thumb } from "../components/Thumb";
 import { useI18n } from "../context/I18nContext";
+import { formatApiError } from "../utils/errorHandler";
+import { PlanMeter } from "../components/PlanMeter";
 
 export default function SellerListings({ mine, setListings, onCreateListing, onRelist, onOpenPlans }) {
   const { t, tp, tu } = useI18n();
@@ -16,15 +20,19 @@ export default function SellerListings({ mine, setListings, onCreateListing, onR
     const realId = id.replace("L-", "");
     try {
       await api.delete(ENDPOINTS.listing(realId));
-    } catch {}
-    setListings((ls) => ls.filter((x) => x.id !== id));
+      setListings((ls) => ls.filter((x) => x.id !== id));
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
   };
 
   const handleUpdateQuantity = async (id, qty) => {
     const realId = id.replace("L-", "");
     try {
       await api.patch(ENDPOINTS.listing(realId), { quantity: qty });
-    } catch {}
+    } catch (err) {
+      toast.error(formatApiError(err));
+    }
   };
 
   return (
@@ -38,6 +46,7 @@ export default function SellerListings({ mine, setListings, onCreateListing, onR
           </div>
         }
       />
+      <PlanMeter metric="listings" changed={mine.length} />
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))" }}>
         {mine.length === 0 ? (
           <div className="card" style={{ gridColumn: "1 / -1", textAlign: "center", padding: "40px 20px" }}>
@@ -61,27 +70,27 @@ export default function SellerListings({ mine, setListings, onCreateListing, onR
                   <input
                     type="number"
                     value={l.qty}
-                    aria-label="Stock quantity"
-                    style={{ width: 54, padding: 4, fontSize: 12, textAlign: "center", borderRadius: "var(--radius-buttons)", border: "1px solid var(--color-fog)" }}
+                    aria-label={t("seller.stock_qty")}
+                    style={{ width: 54, height: 40, padding: 4, fontSize: 16, textAlign: "center", borderRadius: 10, border: "1px solid var(--color-fog)" }}
                     onChange={(e) => setListings((ls) => ls.map((x) => x.id === l.id ? { ...x, qty: Math.max(0, Number(e.target.value) || 0) } : x))}
                     onBlur={(e) => handleUpdateQuantity(l.id, Number(e.target.value) || 0)}
                   />
-                  <div className="row" style={{ gap: 2 }}>
+                  <div className="row" style={{ gap: 0 }}>
                     {onRelist && (
                       <button
-                        style={{ background: "none", border: "none", color: "var(--color-forest-ink)", cursor: "pointer", padding: 4 }}
+                        style={{ background: "none", border: "none", color: "var(--color-forest-ink)", cursor: "pointer", padding: 0, width: 40, height: 40 }}
                         onClick={() => onRelist(l)}
                         title={t("seller.sell_again")}
                       >
-                        <i className="bx bx-refresh" style={{ fontSize: 19 }} />
+                        <Bx name="bx-refresh" size={19} />
                       </button>
                     )}
                     <button
-                      style={{ background: "none", border: "none", color: "var(--color-alarm-red)", cursor: "pointer", padding: 4 }}
+                      style={{ background: "none", border: "none", color: "var(--color-alarm-red)", cursor: "pointer", padding: 0, width: 40, height: 40 }}
                       onClick={() => handleDelete(l.id)}
                       title={t("common.delete")}
                     >
-                      <i className="bx bx-trash" style={{ fontSize: 17 }} />
+                      <Bx name="bx-trash" size={17} />
                     </button>
                   </div>
                 </div>

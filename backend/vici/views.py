@@ -1,26 +1,37 @@
-from django.conf import settings
 from django.http import HttpResponse
 from rest_framework import mixins, permissions, serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
 
-from organizations.permissions import ADMIN_ROLES, ALL_ROLES, OrgScopedMixin
+from billing import limits
+from organizations.permissions import ADMIN_ROLES, ALL_ROLES, OrgScopedMixin, get_membership
 
-from . import agent, learning, local_model, sunbird
-from .models import OrgLesson, TranslationCorrection
+from . import agent, sunbird, translator
+from .languages import BUILT_IN, CODES, LANGUAGES
+from .models import OrgLesson, Phrase, TranslationCorrection
 
-LANGS = ["en", "lg", "sw"]
+LANGS = CODES
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
 
 
 class ViciThrottle(UserRateThrottle):
     scope = "vici"
-    rate = "30/min"
+    rate = "60/min"
+
+
+class PageThrottle(UserRateThrottle):
+    scope = "vici-page"
+    rate = "40/min"
+
+
+class PageAnonThrottle(AnonRateThrottle):
+    scope = "vici-page-anon"
+    rate = "20/min"
 
 
 def _unavailable(detail):
@@ -33,19 +44,76 @@ class StatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        chat = bool(settings.ANTHROPIC_API_KEY)
-        voice = sunbird.is_configured()
-        return Response({"chat": chat, "translate": chat or voice or local_model.is_configured(), "voice": voice, "languages": LANGS})
+        return Response({"chat": agent.can_converse(), "translate": translator.available(),
+                         "voice": sunbird.is_configured(), "languages": LANGS})
+
+
+class LanguagesView(APIView):
+    """GET /vici/languages/ — the languages a visitor can choose, and whether each can be heard and spoken."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        live, voice = translator.available(), sunbird.is_configured()
+        return Response([
+            {"code": code, "name": row["name"], "native": row["native"], "hears": voice and row["hears"],
+             "speaks": voice and sunbird.speaks(code), "live": live}
+            for code, row in LANGUAGES.items() if live or code in BUILT_IN
+        ])
+
+
+class PhrasesView(APIView):
+    """GET /vici/phrases/<lang>/ — the app's own wording in a language, {English: translation}."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, target):
+        if target not in LANGS:
+            return Response({"detail": "Unknown language."}, status=404)
+        rows = Phrase.objects.filter(target=target, is_interface=True).values_list("source_key", "source_text", "text")
+        fixed = dict(TranslationCorrection.objects.filter(
+            target=target, status=TranslationCorrection.Status.APPROVED).order_by("id").values_list("source_key", "corrected_text"))
+        resp = Response({source: fixed.get(key, text) for key, source, text in rows})
+        resp["Cache-Control"] = "public, max-age=300"
+        return resp
+
+
+class PageSerializer(serializers.Serializer):
+    texts = serializers.ListField(child=serializers.CharField(max_length=1500, trim_whitespace=False), min_length=1, max_length=60)
+    target = serializers.ChoiceField(choices=LANGS)
+    private = serializers.BooleanField(default=False)
+
+
+class PageView(APIView):
+    """
+    POST /vici/page/ — translate the text on a page. Open to visitors, within a shared daily allowance.
+    An item is null when its translation is not ready; the page keeps the original.
+    """
+
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [PageThrottle, PageAnonThrottle]
+
+    def post(self, request):
+        s = PageSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        texts, target = s.validated_data["texts"], s.validated_data["target"]
+        if target == "en":
+            return Response({"translations": texts})
+        done = translator.translate_page(
+            texts, target, s.validated_data["private"], allow=lambda n: limits.take_translation(request.user, n))
+        return Response({"translations": [done.get(t) for t in texts]})
 
 
 class TurnSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=["user", "assistant"])
     content = serializers.CharField(max_length=4000, trim_whitespace=True)
+    english = serializers.CharField(max_length=4000, required=False, allow_blank=True)
 
 
 class ChatSerializer(serializers.Serializer):
     messages = TurnSerializer(many=True, allow_empty=False)
     lang = serializers.ChoiceField(choices=LANGS, default="en")
+    spoken = serializers.BooleanField(default=False)
 
     def validate_messages(self, value):
         value = value[-20:]
@@ -65,12 +133,39 @@ class ChatView(OrgScopedMixin, APIView):
     def post(self, request, org_slug=None):
         s = ChatSerializer(data=request.data)
         s.is_valid(raise_exception=True)
+        limits.take_org(self.org, "ai_questions")
         try:
-            result = agent.chat(s.validated_data["messages"], self.org, self.membership, request.user,
-                                s.validated_data["lang"])
+            return Response(self._answer(**s.validated_data))
         except agent.ViciUnavailable as exc:
+            limits.give_back_org(self.org, "ai_questions")
             return _unavailable(str(exc))
-        return Response(result)
+
+    def _answer(self, messages, lang, spoken):
+        """
+        Claude is strong in English, Luganda and Swahili. For the other languages Sunbird carries the meaning both
+        ways, and the app keeps the English beside each turn so nothing is translated twice.
+        """
+        bridge = lang not in BUILT_IN and agent.is_configured() and sunbird.is_configured()
+        if not bridge:
+            return agent.chat(messages, self.org, self.membership, self.request.user, lang, spoken)
+        last = messages[-1]
+        try:
+            if not last.get("english"):
+                last["english"] = sunbird.translate(last["content"], "en", lang)
+        except sunbird.SunbirdUnavailable as exc:
+            raise agent.ViciUnavailable("Vici can't answer right now. Try again.") from exc
+        english = [{"role": m["role"], "content": m.get("english") or m["content"]} for m in messages]
+        result = agent.chat(english, self.org, self.membership, self.request.user, "en", spoken)
+        result["question_english"] = last["english"]
+        if result["reply"]:
+            result["reply_english"] = result["reply"]
+            try:
+                translated = sunbird.translate(result["reply"], lang, "en")
+                if translator.faithful(result["reply"], translated):
+                    result["reply"] = translated
+            except sunbird.SunbirdUnavailable:
+                pass  # an English answer is better than none
+        return result
 
 
 class TranslateSerializer(serializers.Serializer):
@@ -91,35 +186,21 @@ class TranslateView(APIView):
         texts, target, source = s.validated_data["texts"], s.validated_data["target"], s.validated_data.get("source")
         if source == target:
             return Response({"translations": texts, "engine": "none"})
-        # Anything a reviewer has already approved is reused as it is.
-        known = {t: learning.remembered(t, target) for t in texts}
-        missing = [t for t in known if known[t] is None]
+        done = translator.known(texts, target)
+        missing = [t for t in dict.fromkeys(texts) if t not in done]
         engine = "memory"
         if missing:
-            try:
-                translated, engine = _translate(missing, target, source)
-            except agent.ViciUnavailable as exc:
-                return _unavailable(str(exc))
-            known.update(zip(missing, translated))
-        return Response({"translations": [known[t] for t in texts], "engine": engine})
-
-
-def _translate(texts, target, source):
-    """Our own model first, then Sunbird, then Claude. Returns (translations, engine)."""
-    examples = learning.similar(texts, target)
-    if len(texts) <= 10:
-        if local_model.is_configured():
-            try:
-                return [local_model.translate(t, target, examples) for t in texts], "local"
-            except local_model.LocalModelUnavailable:
-                pass
-        # Sunbird's models are trained on Ugandan languages: prefer them for short batches.
-        if sunbird.is_configured():
-            try:
-                return [sunbird.translate(t, target, source) for t in texts], "sunbird"
-            except sunbird.SunbirdUnavailable:
-                pass
-    return agent.translate(texts, target, source, examples), "claude"
+            if not translator.available():
+                return _unavailable("Translation is not switched on.")
+            if not limits.take_translation(request.user, sum(map(len, missing))):
+                raise limits.plan_limit("translate", limits.TRANSLATE_DAILY[limits.account_plan(request.user)],
+                                        limits.account_plan(request.user))
+            made, engines = translator.engine_translate(missing, target, source)
+            if len(made) < len(missing):
+                return _unavailable("Translation is unavailable right now.")
+            done.update(made)
+            engine = engines[missing[0]]
+        return Response({"translations": [done[t] for t in texts], "engine": engine})
 
 
 class CorrectionSerializer(serializers.ModelSerializer):
@@ -194,8 +275,25 @@ class LessonViewSet(OrgScopedMixin, mixins.ListModelMixin, mixins.CreateModelMix
         return Response(self.get_serializer(lesson).data)
 
 
-class TranscribeView(APIView):
-    """POST /vici/transcribe/ (multipart: audio, lang) — speech to text."""
+class Voice:
+    """Counts voice use against the organization named in the request, or else the person's own daily allowance."""
+
+    def take_voice(self, slug):
+        self.voice_org = get_membership(self.request.user, slug).organization if slug else None
+        if self.voice_org:
+            limits.take_org(self.voice_org, "voice")
+        else:
+            limits.take_voice(self.request.user)
+
+    def return_voice(self):
+        if self.voice_org:
+            limits.give_back_org(self.voice_org, "voice")
+        else:
+            limits.give_back(f"user:{self.request.user.pk}", "voice", limits.today())
+
+
+class TranscribeView(Voice, APIView):
+    """POST /vici/transcribe/ (multipart: audio, lang, org) — speech to text."""
 
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [ViciThrottle]
@@ -204,22 +302,25 @@ class TranscribeView(APIView):
     def post(self, request):
         audio = request.FILES.get("audio")
         lang = request.data.get("lang", "lg")
-        if not audio or lang not in LANGS:
-            return Response({"detail": "Send an audio file and a language (en, lg or sw)."}, status=400)
+        if not audio or lang not in LANGS or not LANGUAGES[lang]["hears"]:
+            return Response({"detail": "Send an audio file and a language."}, status=400)
         if audio.size > MAX_AUDIO_BYTES:
             return Response({"detail": "Recording is too long. Keep it under a minute."}, status=400)
+        self.take_voice(request.data.get("org"))
         try:
             return Response({"text": sunbird.transcribe(audio, lang)})
         except sunbird.SunbirdUnavailable as exc:
+            self.return_voice()
             return _unavailable(str(exc))
 
 
 class SpeakSerializer(serializers.Serializer):
     text = serializers.CharField(max_length=1500)
     lang = serializers.ChoiceField(choices=LANGS)
+    org = serializers.CharField(max_length=64, required=False, allow_blank=True)
 
 
-class SpeakView(APIView):
+class SpeakView(Voice, APIView):
     """POST /vici/speak/ — text to speech; returns audio bytes."""
 
     permission_classes = [permissions.IsAuthenticated]
@@ -228,9 +329,11 @@ class SpeakView(APIView):
     def post(self, request):
         s = SpeakSerializer(data=request.data)
         s.is_valid(raise_exception=True)
+        self.take_voice(s.validated_data.get("org"))
         try:
             audio, ctype = sunbird.speak(s.validated_data["text"], s.validated_data["lang"])
         except sunbird.SunbirdUnavailable as exc:
+            self.return_voice()
             return _unavailable(str(exc))
         resp = HttpResponse(audio, content_type=ctype)
         resp["Cache-Control"] = "no-store"

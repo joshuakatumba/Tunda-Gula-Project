@@ -146,7 +146,7 @@ class FarmerTests(OrgTestBase):
         self.org.max_farmers = 1
         self.org.save()
         res = self.c.post(f"{self.base}/outgrowers/", {"full_name": "New Farmer", "phone": "0772555002"}, format="json")
-        self.assertEqual(res.status_code, 400)
+        self.assertEqual((res.status_code, res.json()["code"]), (403, "plan_limit"))
 
     def test_viewer_reads_but_cannot_register(self):
         _, viewer = self.add_member("viewer")

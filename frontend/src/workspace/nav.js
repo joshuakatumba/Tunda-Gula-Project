@@ -28,7 +28,7 @@ export const NAV = [
       { path: "marketplace/orders", label: "ws.nav.orders", icon: ShoppingCart },
       { path: "marketplace/quotations", label: "ws.nav.quotations", icon: FileText, badge: "requests_to_quote" },
       { path: "marketplace/requests", label: "ws.nav.buyer_requests", icon: Megaphone },
-      { path: "marketplace/analytics", label: "ws.nav.analytics", icon: BarChart3 },
+      { path: "marketplace/analytics", label: "ws.nav.analytics", icon: BarChart3, roles: FINANCE, feature: "analytics" },
     ],
   },
   {
@@ -54,7 +54,7 @@ export const NAV = [
   },
   {
     id: "finance", label: "ws.nav.finance", items: [
-      { path: "finance/applications", label: "ws.nav.applications", icon: Landmark },
+      { path: "finance/applications", label: "ws.nav.applications", icon: Landmark, roles: FINANCE },
       { path: "finance/financiers", label: "ws.nav.financiers", icon: Banknote },
       { path: "finance/products", label: "ws.nav.fin_products", icon: Package, orgTypes: ["financier"] },
       { path: "finance/received", label: "ws.nav.fin_received", icon: Inbox, orgTypes: ["financier"], roles: FINANCE },
@@ -66,7 +66,7 @@ export const NAV = [
       { path: "services/mine", label: "ws.nav.services", icon: Wrench },
       { path: "services/requests", label: "ws.nav.service_requests", icon: Inbox },
       { path: "services/directory", label: "ws.nav.service_directory", icon: Search },
-      { path: "reports", label: "ws.nav.reports", icon: FileBarChart },
+      { path: "reports", label: "ws.nav.reports", icon: FileBarChart, roles: FINANCE, feature: "exports" },
     ],
   },
 ];

@@ -20,7 +20,7 @@ from ..models import (
     ProjectParticipation,
     TraceableBatch,
 )
-from ..permissions import OrgScopedMixin, record_audit
+from ..permissions import FINANCE_ROLES, OrgScopedMixin, record_audit
 from .core import csv_response, safe_cell
 
 REPORTS = ("purchases", "payouts", "batches", "inputs", "sales", "farmers")
@@ -42,11 +42,13 @@ def _date_range(params):
 class OrgReportView(OrgScopedMixin, APIView):
     """GET /org/<slug>/reports/<kind>.csv?from=YYYY-MM-DD&to=YYYY-MM-DD"""
 
+    # Reports carry farmer phone numbers and amounts paid.
+    read_roles = FINANCE_ROLES
+    read_feature = "exports"
+
     def get(self, request, org_slug=None, kind=None):
         if kind not in REPORTS:
             raise ValidationError({"detail": f"Unknown report. Choose one of: {', '.join(REPORTS)}."})
-        if not self.org.has_feature("exports"):
-            raise ValidationError({"detail": "Exports are not included in your plan."})
         start, end = _date_range(request.query_params)
         resp = csv_response(f"{self.org.slug}-{kind}-{start}-to-{end}.csv")
         w = csv.writer(resp)

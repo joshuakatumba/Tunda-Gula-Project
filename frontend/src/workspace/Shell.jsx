@@ -11,6 +11,7 @@ import { NAV, SETTINGS_ITEM, visibleItems } from "./nav";
 import { asList, Button, Skeleton } from "./ui";
 import { PriceRail } from "../components/PriceRail";
 import { AccountMenu } from "../components/AccountMenu";
+import { LanguageMenu } from "../components/LanguageMenu";
 import Vici from "./vici/Vici";
 
 const OrgCtx = createContext(null);
@@ -39,7 +40,7 @@ export function OrgLogo({ org }) {
 
 export default function Shell() {
   const { orgSlug } = useParams();
-  const { t, lang, setLang } = useI18n();
+  const { t } = useI18n();
   const { logout, user } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation();
@@ -140,7 +141,7 @@ export default function Shell() {
             <div className="ws-crumbs ws-desk-only">
               {current?.group && <span>{t(current.group)}</span>}
               {current?.group && <span>/</span>}
-              <b>{current ? t(current.label) : org.name}</b>
+              <b translate={current ? undefined : "no"}>{current ? t(current.label) : org.name}</b>
             </div>
             <div className="topbar-actions">
               <button className="ws-search" onClick={() => setPalette(true)} aria-label={t("ws.search")}>
@@ -153,9 +154,7 @@ export default function Shell() {
                 {quick && <QuickCreate onClose={() => setQuick(false)} />}
               </div>
               <Vici key={org.slug} org={org} />
-              <div className="tb-langs desktop-only">
-                {["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
-              </div>
+              <LanguageMenu />
               <span className="tb-divider desktop-only" />
               <AccountMenu
                 userName={user?.name}
@@ -176,7 +175,7 @@ export default function Shell() {
               <button className="ws-org-btn" onClick={() => setSwitcher((s) => !s)} aria-expanded={switcher}>
                 <OrgLogo org={org} />
                 <div style={{ minWidth: 0 }}>
-                  <div className="ws-org-name">{org.name}</div>
+                  <div className="ws-org-name" translate="no">{org.name}</div>
                   <div className="ws-org-plan">{t(`org.plan_${org.plan}`)} · {t(`org.role_${org.my_role}`)}</div>
                 </div>
                 {!collapsed && <ChevronsUpDown size={16} style={{ marginLeft: "auto", color: "var(--g-400)" }} />}
@@ -261,7 +260,7 @@ function OrgSwitcher({ current, onClose }) {
       <div className="ws-cmd-sec">{t("ws.your_orgs")}</div>
       {!orgs ? <Skeleton rows={2} /> : orgs.map((o) => (
         <Link key={o.slug} to={`/app/${o.slug}/dashboard`} className="ws-cmd-item" onClick={onClose}>
-          <OrgLogo org={o} /><span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{o.name}</span>
+          <OrgLogo org={o} /><span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }} translate="no">{o.name}</span>
           {o.slug === current && <Check size={16} style={{ marginLeft: "auto", color: "var(--brand)" }} />}
         </Link>
       ))}

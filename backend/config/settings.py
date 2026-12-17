@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     "disputes",
     "market_data",
     "organizations",
+    "billing",
     "vici",
     "trade",
     "public_site",
@@ -268,8 +269,8 @@ AIRTEL_MONEY_API_SECRET = os.environ.get("AIRTEL_MONEY_API_SECRET", "")
 # AT_USERNAME = os.environ.get("AT_USERNAME", "sandbox")  # Disabled — using Twilio
 
 # ── Vici assistant ──
-# Claude powers conversation, lookups and translation; Sunbird AI powers
-# Luganda/Swahili speech. Each part switches off cleanly when its key is unset.
+# Sunbird AI translates pages, hears and speaks local languages; Claude holds the
+# conversation, or Sunbird does when only its key is set. Each part switches off cleanly when its key is unset.
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 VICI_MODEL = os.environ.get("VICI_MODEL", "claude-opus-5-5")
 # Our own translation model, on any server that speaks the OpenAI chat format.

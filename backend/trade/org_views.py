@@ -21,7 +21,7 @@ from rest_framework.views import APIView
 from listings.models import Listing
 from orders.models import Order
 from orders.serializers import OrderSerializer
-from organizations.permissions import ALL_ROLES, OrgScopedMixin
+from organizations.permissions import FINANCE_ROLES, OrgScopedMixin, check_plan_quota
 from organizations.views.core import OrgPagination
 
 from .models import Inquiry, ListingLike, QuotationRequest
@@ -51,12 +51,17 @@ class OrgProductViewSet(OrgScopedMixin, viewsets.ModelViewSet):
             qs = qs.filter(is_active=False)
         return qs
 
+    @transaction.atomic
     def perform_create(self, serializer):
+        check_plan_quota(self.org, "products")
         listing = serializer.save(seller=self.request.user, organization=self.org,
                                   district=serializer.validated_data.get("district") or self.org.district)
         self.audit("product.created", listing, f"Listed {listing.name}")
 
+    @transaction.atomic
     def perform_update(self, serializer):
+        if serializer.validated_data.get("is_active") and not serializer.instance.is_active:
+            check_plan_quota(self.org, "products")
         listing = serializer.save()
         self.audit("product.updated", listing, f"Updated {listing.name}")
 
@@ -148,7 +153,8 @@ class OrgQuotationRequestViewSet(OrgScopedMixin, mixins.ListModelMixin, viewsets
 class MarketplaceAnalyticsView(OrgScopedMixin, APIView):
     """GET /org/<slug>/marketplace/analytics/ — views, interest, conversion and sales trend."""
 
-    read_roles = ALL_ROLES
+    read_roles = FINANCE_ROLES
+    read_feature = "analytics"
 
     def get(self, request, org_slug=None):
         org = self.org

@@ -10,9 +10,8 @@ import { useI18n } from "../context/I18nContext";
 import { Button } from "../workspace/ui";
 import { PriceRail } from "../components/PriceRail";
 import { AccountMenu } from "../components/AccountMenu";
+import { LanguageMenu } from "../components/LanguageMenu";
 import "../workspace/workspace.css";
-
-const LANGS = ["en", "lg", "sw"];
 
 const Auth = React.lazy(() => import("../auth/Auth"));
 
@@ -30,7 +29,7 @@ const SiteCtx = createContext(null);
 export const useSite = () => useContext(SiteCtx);
 
 export default function SiteLayout({ children }) {
-  const { t, lang, setLang } = useI18n();
+  const { t } = useI18n();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation();
@@ -93,10 +92,7 @@ export default function SiteLayout({ children }) {
               <NavLink to="/trace" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.trace")}</NavLink>
             </nav>
             <div className="topbar-actions">
-              <button className="tb-ctl tb-lang mobile-only" onClick={() => setLang(LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length])} title={t("nav.language")} aria-label={t("nav.language")}>{lang.toUpperCase()}</button>
-              <div className="tb-langs desktop-only">
-                {LANGS.map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
-              </div>
+              <LanguageMenu />
               <span className="tb-divider desktop-only" />
               {user && (
                 <Link to="/market/cart" className="tb-ctl tb-icon" style={{ position: "relative" }} aria-label={t("site.cart")} title={t("site.cart")}>

@@ -3,6 +3,7 @@ import { LogOut, Loader2 } from "lucide-react";
 import { Modal } from "./Modal";
 import { Field } from "./Field";
 import { Button } from "./ui/Button";
+import { openUpgrade, useAccountPlan } from "./UpgradeSheet";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { formatApiError } from "../utils/errorHandler";
@@ -10,6 +11,7 @@ import { formatApiError } from "../utils/errorHandler";
 export const ProfileModal = ({ user, onClose, onLogout, say }) => {
   const { updateProfile } = useAuth();
   const { t } = useI18n();
+  const plan = useAccountPlan();
   const [name, setName] = useState(user?.name || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -57,6 +59,13 @@ export const ProfileModal = ({ user, onClose, onLogout, say }) => {
       {error && (
         <div style={{ color: "var(--color-alarm-red)", background: "#FCE8E8", padding: "10px 14px", borderRadius: "var(--radius-cards)", fontSize: 13 }}>
           {error}
+        </div>
+      )}
+
+      {plan && !plan.unlimited && (
+        <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
+          <span>{t("limit.your_plan")} <b>{t(`limit.plan_${plan.plan}`)}</b>{plan.plan === "pro" && plan.paid_until ? ` · ${t("limit.until", { date: plan.paid_until })}` : ""}</span>
+          {plan.plan !== "pro" && <Button variant="outline" size="sm" onClick={() => { onClose(); setTimeout(openUpgrade, 60); }}>{t(plan.upgrade_requested ? "limit.waiting" : "limit.get_more")}</Button>}
         </div>
       )}
 

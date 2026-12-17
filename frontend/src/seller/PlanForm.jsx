@@ -7,6 +7,7 @@ import { Button } from "../components/ui/Button";
 import { Select } from "../components/ui/Select";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
+import { formatApiError } from "../utils/errorHandler";
 import { useI18n } from "../context/I18nContext";
 export default function PlanForm({ onClose, onSave }) {
   const { t, tu } = useI18n();
@@ -31,13 +32,7 @@ export default function PlanForm({ onClose, onSave }) {
       onSave(result);
       onClose();
     } catch (err) {
-      const data = err.data;
-      if (data && typeof data === "object") {
-        const firstKey = Object.keys(data)[0];
-        setError(`${firstKey}: ${Array.isArray(data[firstKey]) ? data[firstKey][0] : data[firstKey]}`);
-      } else {
-        setError(err.message || t("err.save_failed"));
-      }
+      setError(formatApiError(err));
     } finally {
       setBusy(false);
     }

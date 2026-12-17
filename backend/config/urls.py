@@ -30,6 +30,7 @@ urlpatterns = [
     path("api/v1/org/", include("organizations.urls")),
     path("api/v1/trade/", include("trade.urls")),
     path("api/v1/public/", include("public_site.urls")),
+    path("api/v1/billing/", include("billing.urls")),
     path("api/v1/vici/", include("vici.urls")),
 
     # DRF browsable API auth (dev only)

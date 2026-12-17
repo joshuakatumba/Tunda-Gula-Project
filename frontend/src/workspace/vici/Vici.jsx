@@ -1,90 +1,56 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { ArrowLeft, GraduationCap, MessageCircleQuestionMark, Mic, RotateCcw, Send, Square, SquarePen, Volume2, X } from "lucide-react";
+import { ArrowLeft, GraduationCap, AudioLines, MessageCircleQuestionMark, Mic, RotateCcw, Send, Square, SquarePen, Volume2, X } from "lucide-react";
 import { toast } from "sonner";
-import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";
 import { FINANCE } from "../nav";
 import { Button } from "../ui";
+import { ActionCard } from "./ActionCard";
 import { Lessons, TeachForm } from "./Lessons";
+import Live from "./Live";
 import { parseReply, plainReply } from "./reply";
-import { useViciStatus, viciError } from "./useVici";
+import { MAX_CHARS, useChat } from "./useChat";
+import { useViciStatus } from "./useVici";
 import { canRecord, useRecorder, useSpeaker } from "./useVoice";
 
-const CODES = ["refused", "empty", "too_long"];
-const MAX_CHARS = 4000;
-
-/** The conversation. Lives above the panel, so an answer still arrives while the panel is closed. */
-function useChat(org) {
-  const { lang } = useI18n();
-  const [turns, setTurns] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const current = useRef(0); // bumped when the conversation is replaced, so late answers are dropped
-
-  const request = async (history) => {
-    const mine = current.current;
-    setBusy(true);
-    setError(null);
-    try {
-      const messages = history.filter((m) => !m.code).slice(-20).map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
-      const res = await api.post(`/vici/org/${org.slug}/chat/`, { messages, lang });
-      if (mine !== current.current) return;
-      const code = res.reply ? undefined : CODES.includes(res.code) ? res.code : "empty";
-      setTurns([...history, { role: "assistant", content: res.reply, code }]);
-    } catch (err) {
-      if (mine === current.current) setError(viciError(err));
-    } finally {
-      if (mine === current.current) setBusy(false);
-    }
-  };
-
-  /** Returns false when the question was not sent. */
-  const ask = (question) => {
-    const content = question.trim();
-    if (!content || busy) return false;
-    const history = [...turns, { role: "user", content }];
-    setTurns(history);
-    request(history);
-    return true;
-  };
-  const retry = () => request(turns);
-  const reset = () => {
-    current.current += 1;
-    setTurns([]);
-    setBusy(false);
-    setError(null);
-  };
-  return { turns, busy, error, ask, retry, reset };
-}
-
 /**
- * Vici, the workspace assistant: the top bar button and its side panel. Renders
- * nothing when the server has no assistant configured. The conversation lives in
- * memory only, so organization records are never left in the browser's storage.
+ * Vici, the workspace assistant: the top bar buttons for talking and typing.
+ * Renders nothing when the server has no assistant configured.
  */
 export default function Vici({ org }) {
-  const { t } = useI18n();
+  const { t, lang, languages } = useI18n();
   const status = useViciStatus();
   const [open, setOpen] = useState(false);
+  const [live, setLive] = useState(false);
   const chat = useChat(org);
   const button = useRef(null);
   const close = useCallback(() => { setOpen(false); button.current?.focus(); }, []);
 
+  const type = useCallback(() => { setLive(false); setOpen(true); }, []);
+  const talk = useCallback(() => { setOpen(false); setLive(true); }, []);
+
   if (!status.chat) return null;
+  const canTalk = status.voice && canRecord() && languages.find((l) => l.code === lang)?.hears;
   return (
-    <>
+    <div className="vici-ctls">
+      {canTalk && (
+        <button type="button" className="tb-ctl tb-icon vici-talk" onClick={() => (live ? setLive(false) : talk())} aria-pressed={live} aria-label={t("vici.live")} title={t("vici.live")}>
+          <AudioLines size={19} />
+        </button>
+      )}
       <button ref={button} type="button" className="tb-ctl vici-btn" onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label={t("vici.open")} title={t("vici.open")}>
         <MessageCircleQuestionMark size={18} /><span className="ws-desk-only">Vici</span>
       </button>
-      {open && createPortal(<Panel org={org} voice={status.voice} chat={chat} onClose={close} />, document.body)}
-    </>
+      {open && createPortal(<Panel org={org} voice={status.voice} chat={chat} onClose={close} onTalk={canTalk ? talk : null} />, document.body)}
+      {live && canTalk && createPortal(<Live key={lang} org={org} chat={chat} onClose={() => setLive(false)} onType={type} />, document.body)}
+    </div>
   );
 }
 
-function Panel({ org, voice, chat, onClose }) {
-  const { t, lang } = useI18n();
+function Panel({ org, voice, chat, onClose, onTalk }) {
+  const { t, lang, languages } = useI18n();
+  const language = languages.find((l) => l.code === lang);
   const { turns, busy, error } = chat;
   const [text, setText] = useState("");
   const [lessons, setLessons] = useState(false);
@@ -95,13 +61,14 @@ function Panel({ org, voice, chat, onClose }) {
   const fail = (key) => toast.error(t(key));
   const recorder = useRecorder({
     lang,
+    org: org.slug,
     onError: fail,
     onText: (heard) => {
       setText((s) => (s.trim() ? `${s.trim()} ${heard}` : heard).slice(0, MAX_CHARS));
       input.current?.focus();
     },
   });
-  const speaker = useSpeaker({ onError: fail });
+  const speaker = useSpeaker({ org: org.slug, onError: fail });
 
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, busy, error]);
@@ -111,7 +78,7 @@ function Panel({ org, voice, chat, onClose }) {
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);
 
-  const submit = (question) => { if (chat.ask(question)) setText(""); };
+  const submit = (question) => { if (chat.ask(question).sent) setText(""); };
   const reset = () => { speaker.stop(); chat.reset(); setTeaching(null); input.current?.focus(); };
 
   const starters = ["vici.ask_overview", FINANCE.includes(org.my_role) && "vici.ask_unpaid", "vici.ask_shipments", "vici.ask_howto"].filter(Boolean);
@@ -124,6 +91,7 @@ function Panel({ org, voice, chat, onClose }) {
         <h2>{lessons ? t("vici.lessons") : "Vici"}</h2>
         <div className="vici-tools">
           {!lessons && <Button variant="ghost" size="sm" icon={GraduationCap} onClick={() => setLessons(true)} aria-label={t("vici.lessons")} title={t("vici.lessons")} />}
+          {!lessons && onTalk && <Button variant="ghost" size="sm" icon={AudioLines} onClick={onTalk} aria-label={t("vici.live")} title={t("vici.live")} />}
           {!lessons && turns.length > 0 && <Button variant="ghost" size="sm" icon={SquarePen} onClick={reset} aria-label={t("vici.new")} title={t("vici.new")} />}
           <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label={t("vici.close")} title={t("vici.close")} />
         </div>
@@ -140,14 +108,15 @@ function Panel({ org, voice, chat, onClose }) {
           </>
         )}
         {turns.map((m, i) => (m.role === "user"
-          ? <div key={i} className="vici-q">{m.content}</div>
+          ? <div key={i} className="vici-q" translate="no">{m.content}</div>
           : (
             <div key={i} className="vici-a">
-              {m.code ? t(`vici.${m.code}`) : parseReply(m.content, t).map((p, j) => (p.to
+              <span translate={m.code ? undefined : "no"}>{m.code ? t(`vici.${m.code}`) : parseReply(m.content, t).map((p, j) => (p.to
                 ? <Link key={j} to={`/app/${org.slug}/${p.to}`} onClick={() => window.matchMedia("(max-width: 900px)").matches && onClose()}>{p.text}</Link>
-                : <React.Fragment key={j}>{p.text}</React.Fragment>))}
+                : <React.Fragment key={j}>{p.text}</React.Fragment>))}</span>
+              {m.action && <ActionCard action={m.action} onConfirm={chat.confirm} onCancel={chat.cancel} />}
               <div className="vici-acts">
-              {voice && !m.code && (
+              {voice && language?.speaks && !m.code && (
                 <button type="button" className="vici-listen" onClick={() => (speaker.playing === i ? speaker.stop() : speaker.play(i, plainReply(m.content, t), lang))}>
                   {speaker.playing === i ? <Square size={14} /> : <Volume2 size={14} />}
                   {t(speaker.playing === i ? "vici.stop_audio" : "vici.listen")}
@@ -180,7 +149,7 @@ function Panel({ org, voice, chat, onClose }) {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(text); }
             }}
           />
-          {voice && canRecord() && (
+          {voice && language?.hears && canRecord() && (
             <Button variant={recording ? "danger" : "secondary"} icon={recording ? Square : Mic} loading={recorder.state === "transcribing"}
               onClick={recording ? recorder.stop : recorder.start} aria-label={t(recording ? "vici.stop" : "vici.record")} title={t(recording ? "vici.stop" : "vici.record")} />
           )}

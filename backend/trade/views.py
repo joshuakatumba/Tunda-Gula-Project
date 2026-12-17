@@ -22,6 +22,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
+from billing.limits import check_account, check_org
 from listings.models import Listing
 from notifications.sms import send_sms
 from orders.models import Order
@@ -438,8 +439,14 @@ class BuyerRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
             qs = qs.filter(product_name__icontains=p["q"][:80])
         return qs
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(buyer=self.request.user, buyer_org=resolve_buyer_org(self.request))
+        org = resolve_buyer_org(self.request)
+        if org:
+            check_org(org, "open_requests")
+        else:
+            check_account(self.request.user, "open_requests")
+        serializer.save(buyer=self.request.user, buyer_org=org)
 
     @action(detail=True, methods=["post"])
     def close(self, request, pk=None):

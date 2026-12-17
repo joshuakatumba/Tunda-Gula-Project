@@ -320,6 +320,7 @@ class CentreViewSet(OrgScopedMixin, viewsets.ModelViewSet):
         return self.org.centres.select_related("manager").order_by("name")
 
     def perform_create(self, serializer):
+        check_plan_quota(self.org, "centres")
         centre = serializer.save(organization=self.org, manager=self.request.user)
         self.audit("centre.created", centre, f"Created centre {centre.name}")
 
@@ -511,6 +512,7 @@ class BatchViewSet(OrgScopedMixin, viewsets.ReadOnlyModelViewSet):
         if qty > batch.remaining_kg:
             raise ValidationError({"quantity": f"Only {batch.remaining_kg:,} kg is left in this batch."})
 
+        check_plan_quota(self.org, "products")
         listing = Listing.objects.create(
             seller=request.user,
             organization=self.org,

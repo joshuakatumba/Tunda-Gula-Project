@@ -5,6 +5,6 @@ export const Sidebar = ({ tabs, activeId, onChange }) => {
       key={tab.id}
       className={`sidebar-nav-item ${isActive ? "active" : ""}`}
       onClick={() => onChange(tab.id)}
-    ><i className={`bx ${tab.icon}`} /><span>{tab.label}</span></button>;
+    ><Bx name={tab.icon} /><span>{tab.label}</span></button>;
   })}</div></div>;
 };

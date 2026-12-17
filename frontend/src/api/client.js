@@ -1,12 +1,24 @@
 const API_URL = import.meta.env.VITE_API_URL || (typeof window !== "undefined" ? "/api/v1" : "http://localhost:8000/api/v1");
 let onUnauthorized = null;
 let onTokenRefresh = null;
+let onPlanLimit = null;
 let isRefreshing = false;
 export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler;
 }
 export function setTokenRefreshHandler(handler) {
   onTokenRefresh = handler;
+}
+/** handler(data) opens the upgrade screen and returns the message to show in its place. */
+export function setPlanLimitHandler(handler) {
+  onPlanLimit = handler;
+}
+function failure(res, data, fallback) {
+  if ((data.code === "plan_limit" || data.code === "plan_feature_required") && onPlanLimit) data.detail = onPlanLimit(data) || data.detail;
+  const err = new Error(data.detail || data.error || firstFieldError(data) || fallback);
+  err.data = data;
+  err.status = res.status;
+  return err;
 }
 const PUBLIC_PATHS = ["/accounts/login/", "/accounts/google/", "/accounts/register/", "/accounts/otp/request/", "/accounts/otp/verify/", "/market/prices/", "/public/", "/org/trace/"];
 async function request(path, options) {
@@ -54,12 +66,7 @@ async function request(path, options) {
       throw err;
     }
   }
-  if (!res.ok) {
-    const err = new Error(data.detail || data.error || firstFieldError(data) || "Request failed");
-    err.data = data;
-    err.status = res.status;
-    throw err;
-  }
+  if (!res.ok) throw failure(res, data, "Request failed");
   return data;
 }
 function firstFieldError(data) {
@@ -84,12 +91,7 @@ export const api = {
       headers: token ? { Authorization: `Token ${token}` } : {}
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(data.detail || firstFieldError(data) || "Upload failed");
-      err.data = data;
-      err.status = res.status;
-      throw err;
-    }
+    if (!res.ok) throw failure(res, data, "Upload failed");
     return data;
   },
   /** POST JSON and get the binary response (e.g. speech audio) as a Blob. */
@@ -100,11 +102,7 @@ export const api = {
       body: JSON.stringify(body),
       headers: { "Content-Type": "application/json", ...token ? { Authorization: `Token ${token}` } : {} }
     });
-    if (!res.ok) {
-      const err = new Error("Request failed");
-      err.status = res.status;
-      throw err;
-    }
+    if (!res.ok) throw failure(res, await res.json().catch(() => ({})), "Request failed");
     return res.blob();
   },
   /** Download an authenticated file (e.g. CSV) and trigger a browser save. */

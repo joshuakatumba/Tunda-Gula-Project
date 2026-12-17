@@ -269,7 +269,7 @@ export function Cart() {
     <section className="site-sec" style={{ paddingTop: 32 }}>
       <h1 className="site-h2" style={{ marginBottom: 24 }}>{t("site.cart")}</h1>
       {!data.count ? <Card><Empty icon={ShoppingCart} title={t("mk.cart_empty")} action={<Link to="/market" className="ws-btn primary sm">{t("ws.browse_market")}</Link>} /></Card> : (
-        <div className="ws-grid" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(260px, 1fr)", alignItems: "start", gap: 24 }}>
+        <div className="ws-grid aside">
           <div className="ws-stack">
             {data.sellers.map((g) => (
               <Card key={g.seller} title={g.seller} pad={false} action={<span className="ws-num ws-muted" style={{ marginLeft: "auto" }}>{ugx(g.subtotal)}</span>}>

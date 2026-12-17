@@ -345,13 +345,15 @@ function FormModalShell({ title, onClose, children }) {
 function Analytics() {
   const { t } = useI18n();
   const { base, has } = useOrg();
-  const { data, loading, error, reload } = useFetch(`${base}/marketplace/analytics/`);
+  const { data, loading, error, reload } = useFetch(has("analytics") ? `${base}/marketplace/analytics/` : null);
+  if (!has("analytics")) {
+    return <><PageHeader title={t("ws.nav.analytics")} description={t("ws.mk.analytics_sub")} /><PlanLock feature="analytics" whole /></>;
+  }
   if (loading && !data) return <Skeleton rows={8} />;
   if (error) return <ErrorNote error={error} onRetry={reload} />;
   return (
     <div className="ws-stack" style={{ gap: 24 }}>
       <PageHeader title={t("ws.nav.analytics")} description={t("ws.mk.analytics_sub")} />
-      {!has("marketplace_selling") && <PlanLock feature="marketplace_selling" />}
       <div className="ws-grid k4">
         <Kpi label={t("ws.mk.k_views")} value={num(data.views_total)} sub={t("ws.mk.k_products", { n: data.products_active })} />
         <Kpi label={t("ws.mk.k_interest")} value={num(data.inquiries_30d + data.quotation_requests_30d)} sub={t("ws.mk.k_interest_sub", { i: data.inquiries_30d, q: data.quotation_requests_30d })} />
