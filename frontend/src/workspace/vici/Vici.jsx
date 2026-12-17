@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { MessageCircleQuestionMark, Mic, RotateCcw, Send, Square, SquarePen, Volume2, X } from "lucide-react";
+import { ArrowLeft, GraduationCap, MessageCircleQuestionMark, Mic, RotateCcw, Send, Square, SquarePen, Volume2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";
 import { FINANCE } from "../nav";
 import { Button } from "../ui";
+import { Lessons, TeachForm } from "./Lessons";
 import { parseReply, plainReply } from "./reply";
 import { useViciStatus, viciError } from "./useVici";
 import { canRecord, useRecorder, useSpeaker } from "./useVoice";
@@ -86,6 +87,8 @@ function Panel({ org, voice, chat, onClose }) {
   const { t, lang } = useI18n();
   const { turns, busy, error } = chat;
   const [text, setText] = useState("");
+  const [lessons, setLessons] = useState(false);
+  const [teaching, setTeaching] = useState(null); // index of the answer being corrected
   const input = useRef(null);
   const end = useRef(null);
 
@@ -109,7 +112,7 @@ function Panel({ org, voice, chat, onClose }) {
   }, [onClose]);
 
   const submit = (question) => { if (chat.ask(question)) setText(""); };
-  const reset = () => { speaker.stop(); chat.reset(); input.current?.focus(); };
+  const reset = () => { speaker.stop(); chat.reset(); setTeaching(null); input.current?.focus(); };
 
   const starters = ["vici.ask_overview", FINANCE.includes(org.my_role) && "vici.ask_unpaid", "vici.ask_shipments", "vici.ask_howto"].filter(Boolean);
   const recording = recorder.state === "recording";
@@ -117,14 +120,17 @@ function Panel({ org, voice, chat, onClose }) {
   return (
     <section className="ws-drawer vici" role="dialog" aria-label="Vici">
       <header className="ws-modal-h">
-        <h2>Vici</h2>
+        {lessons && <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={() => setLessons(false)} aria-label={t("vici.back")} title={t("vici.back")} style={{ marginLeft: 0 }} />}
+        <h2>{lessons ? t("vici.lessons") : "Vici"}</h2>
         <div className="vici-tools">
-          {turns.length > 0 && <Button variant="ghost" size="sm" icon={SquarePen} onClick={reset} aria-label={t("vici.new")} title={t("vici.new")} />}
+          {!lessons && <Button variant="ghost" size="sm" icon={GraduationCap} onClick={() => setLessons(true)} aria-label={t("vici.lessons")} title={t("vici.lessons")} />}
+          {!lessons && turns.length > 0 && <Button variant="ghost" size="sm" icon={SquarePen} onClick={reset} aria-label={t("vici.new")} title={t("vici.new")} />}
           <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label={t("vici.close")} title={t("vici.close")} />
         </div>
       </header>
 
-      <div className="vici-log" role="log" aria-live="polite" aria-busy={busy}>
+      {lessons && <div className="vici-log"><Lessons org={org} /></div>}
+      <div className="vici-log" hidden={lessons} role="log" aria-live="polite" aria-busy={busy}>
         {turns.length === 0 && (
           <>
             <p className="vici-hello">{t("vici.hello", { org: org.name })}</p>
@@ -140,12 +146,18 @@ function Panel({ org, voice, chat, onClose }) {
               {m.code ? t(`vici.${m.code}`) : parseReply(m.content, t).map((p, j) => (p.to
                 ? <Link key={j} to={`/app/${org.slug}/${p.to}`} onClick={() => window.matchMedia("(max-width: 900px)").matches && onClose()}>{p.text}</Link>
                 : <React.Fragment key={j}>{p.text}</React.Fragment>))}
+              <div className="vici-acts">
               {voice && !m.code && (
                 <button type="button" className="vici-listen" onClick={() => (speaker.playing === i ? speaker.stop() : speaker.play(i, plainReply(m.content, t), lang))}>
                   {speaker.playing === i ? <Square size={14} /> : <Volume2 size={14} />}
                   {t(speaker.playing === i ? "vici.stop_audio" : "vici.listen")}
                 </button>
               )}
+              {teaching !== i && (
+                <button type="button" className="vici-listen" onClick={() => setTeaching(i)}><GraduationCap size={14} />{t("vici.teach")}</button>
+              )}
+              </div>
+              {teaching === i && <TeachForm org={org} autoFocus onSaved={() => setTeaching(null)} onCancel={() => setTeaching(null)} />}
             </div>
           )))}
         {busy && <div className="ws-muted">{t("vici.thinking")}</div>}
@@ -158,7 +170,7 @@ function Panel({ org, voice, chat, onClose }) {
         <div ref={end} />
       </div>
 
-      <form className="vici-form" onSubmit={(e) => { e.preventDefault(); submit(text); }}>
+      <form className="vici-form" hidden={lessons} onSubmit={(e) => { e.preventDefault(); submit(text); }}>
         <div className="vici-row">
           <textarea
             ref={input} className="ws-textarea" rows={2} maxLength={MAX_CHARS} value={text}

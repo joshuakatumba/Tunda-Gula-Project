@@ -1,11 +1,17 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
 
 from . import views
+
+router = SimpleRouter()
+router.register(r"org/(?P<org_slug>[-\w]+)/lessons", views.LessonViewSet, basename="vici-lesson")
 
 urlpatterns = [
     path("status/", views.StatusView.as_view(), name="vici-status"),
     path("translate/", views.TranslateView.as_view(), name="vici-translate"),
+    path("translate/correct/", views.CorrectionView.as_view(), name="vici-translate-correct"),
     path("transcribe/", views.TranscribeView.as_view(), name="vici-transcribe"),
     path("speak/", views.SpeakView.as_view(), name="vici-speak"),
     path("org/<slug:org_slug>/chat/", views.ChatView.as_view(), name="vici-chat"),
+    path("", include(router.urls)),
 ]

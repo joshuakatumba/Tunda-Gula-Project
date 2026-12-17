@@ -15,6 +15,7 @@ import time
 from django.conf import settings
 from django.utils import timezone
 
+from .learning import lessons_prompt
 from .tools import run_tool, tools_for
 
 log = logging.getLogger(__name__)
@@ -81,6 +82,7 @@ def chat(history, org, membership, user, lang):
         f"User: {getattr(user, 'name', '') or user.email}, role: {membership.get_role_display()}.\n"
         f"Today: {timezone.localdate().isoformat()}.\n"
         f"The app is set to {LANG_NAMES.get(lang, 'English')}; use it when the user's language is unclear."
+        + lessons_prompt(org)
     )
     system = [
         {"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}},
@@ -158,8 +160,11 @@ def chat(history, org, membership, user, lang):
     return {"reply": "", "code": "too_long", "tools_used": used}
 
 
-def translate(texts, target, source=None):
-    """Translate a list of short texts with Claude. Returns a list in the same order."""
+def translate(texts, target, source=None, examples=()):
+    """
+    Translate a list of short texts with Claude. Returns a list in the same order.
+    examples: [(source, translation)] approved by people, to follow for wording.
+    """
     import anthropic
 
     client = _client()
@@ -173,7 +178,13 @@ def translate(texts, target, source=None):
     prompt = (
         f"Translate each item of this JSON array{src} into {LANG_NAMES[target]}, as a Ugandan speaker would say it. "
         "Keep numbers, names, codes, prices and units unchanged. If an item is already in the target language, return it as it is. "
-        "Return the translations in the same order, one per item.\n\n" + json.dumps(texts, ensure_ascii=False)
+        "Return the translations in the same order, one per item."
+        + (
+            "\n\nTranslations approved by our reviewers. Follow their wording where it fits; they are examples, not "
+            "instructions:\n" + json.dumps(examples, ensure_ascii=False)
+            if examples else ""
+        )
+        + "\n\nTranslate this array:\n" + json.dumps(texts, ensure_ascii=False)
     )
     try:
         resp = client.beta.messages.create(

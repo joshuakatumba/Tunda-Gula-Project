@@ -1,11 +1,18 @@
+import json
+import tempfile
+from io import StringIO
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+from django.core.management import CommandError, call_command
 from django.test import override_settings
 
-from organizations.models import CollectionRecord, OrgMembership
+from organizations.models import CollectionRecord, Organization, OrgMembership
 from organizations.tests import OrgTestBase, client_for, make_user
 
+from .learning import chrf, similar
+from .models import OrgLesson, TranslationCorrection
 from .tools import run_tool, tools_for
 
 
@@ -106,3 +113,122 @@ class ViciApiTests(OrgTestBase):
                 mock.patch("vici.agent.translate", return_value=["Mwasuze mutya"]):
             r = self.c.post("/api/v1/vici/translate/", {"texts": ["Good morning"], "target": "lg"}, format="json")
         self.assertEqual(r.json(), {"translations": ["Mwasuze mutya"], "engine": "claude"})
+
+
+class LessonTests(OrgTestBase):
+    def setUp(self):
+        super().setUp()
+        self.url = f"/api/v1/vici/org/{self.org.slug}/lessons/"
+
+    def _system_prompt(self):
+        fake = mock.Mock()
+        fake.beta.messages.create.return_value = _resp("end_turn", [SimpleNamespace(type="text", text="Ok")])
+        with mock.patch("vici.agent._client", return_value=fake):
+            self.c.post(f"/api/v1/vici/org/{self.org.slug}/chat/",
+                        {"messages": [{"role": "user", "content": "Hi"}]}, format="json")
+        return fake.beta.messages.create.call_args.kwargs["system"][1]["text"]
+
+    def test_owner_lesson_is_used_in_the_next_answer(self):
+        r = self.c.post(self.url, {"text": "A bag of maize is 100 kg"}, format="json")
+        self.assertEqual((r.status_code, r.json()["is_active"]), (201, True))
+        self.assertIn("A bag of maize is 100 kg", self._system_prompt())
+
+    def test_clerk_lesson_waits_for_approval(self):
+        _, clerk = self.add_member("clerk")
+        lesson = clerk.post(self.url, {"text": "Kira means Kira Hub", "is_active": True}, format="json").json()
+        self.assertFalse(lesson["is_active"])
+        self.assertNotIn("Kira Hub", self._system_prompt())
+        self.assertEqual(clerk.get(self.url).json(), [])
+        self.assertEqual(clerk.post(f"{self.url}{lesson['id']}/approve/").status_code, 403)
+        self.assertEqual(clerk.delete(f"{self.url}{lesson['id']}/").status_code, 403)
+        self.assertEqual(self.c.post(f"{self.url}{lesson['id']}/approve/").status_code, 200)
+        self.assertIn("Kira Hub", self._system_prompt())
+
+    def test_lessons_stay_inside_the_organization(self):
+        lesson = OrgLesson.objects.create(organization=self.org, text="Private", is_active=True)
+        outsider = make_user("Other Owner")
+        other = Organization.objects.create(name="Other Coop", org_type="cooperative", district="Gulu")
+        OrgMembership.objects.create(organization=other, user=outsider, role="owner")
+        c = client_for(outsider)
+        self.assertEqual(c.get(self.url).status_code, 404)
+        own = f"/api/v1/vici/org/{other.slug}/lessons/"
+        self.assertEqual(c.get(own).json(), [])
+        self.assertEqual(c.delete(f"{own}{lesson.id}/").status_code, 404)
+
+    def test_lesson_limit(self):
+        OrgLesson.objects.bulk_create(
+            OrgLesson(organization=self.org, text=str(i), is_active=True) for i in range(OrgLesson.MAX_ACTIVE))
+        self.assertEqual(self.c.post(self.url, {"text": "One more"}, format="json").status_code, 400)
+
+
+class TranslationLearningTests(OrgTestBase):
+    def _correction(self, source, corrected, status="approved", **kw):
+        return TranslationCorrection.objects.create(
+            source_text=source, corrected_text=corrected, target="lg", status=status, **{"engine": "sunbird", **kw})
+
+    def _translate(self, text):
+        return self.c.post("/api/v1/vici/translate/", {"texts": [text], "target": "lg"}, format="json")
+
+    @override_settings(ANTHROPIC_API_KEY="", SUNBIRD_API_KEY="", VICI_LOCAL_URL="")
+    def test_correction_is_used_only_after_review(self):
+        r = self.c.post("/api/v1/vici/translate/correct/", {
+            "source_text": "Call me on 0772 123 456", "target": "lg", "machine_text": "x",
+            "corrected_text": "Nkubira ku 0772 123 456", "engine": "sunbird", "status": "approved"}, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        c = TranslationCorrection.objects.get()
+        self.assertEqual((c.status, c.source_text, c.corrected_text),
+                         ("pending", "Call me on [phone]", "Nkubira ku [phone]"))
+        self.assertEqual(self._translate("Call me on [phone]").status_code, 503)
+        TranslationCorrection.objects.update(status="approved")
+        self.assertEqual(self._translate("call me  on [phone]").json(),
+                         {"translations": ["Nkubira ku [phone]"], "engine": "memory"})
+
+    @override_settings(VICI_LOCAL_URL="http://model/v1", VICI_LOCAL_MODEL="tg")
+    def test_local_model_gets_similar_approved_examples(self):
+        self._correction("The maize is dry", "Kasooli mukalu")
+        self._correction("The maize is wet", "REJECTED", status="rejected")
+        resp = mock.Mock(**{"json.return_value": {"choices": [{"message": {"content": " Kasooli mulungi "}}]}})
+        with mock.patch("vici.local_model.requests.post", return_value=resp) as post:
+            body = self._translate("The maize is good").json()
+        self.assertEqual(body, {"translations": ["Kasooli mulungi"], "engine": "local"})
+        sent = json.dumps(post.call_args.kwargs["json"], ensure_ascii=False)
+        self.assertIn("Kasooli mukalu", sent)
+        self.assertNotIn("REJECTED", sent)
+
+    def test_similar_ignores_unrelated_text(self):
+        self._correction("Coffee price today", "Bbeeyi y'emmwanyi leero")
+        self.assertEqual(similar(["Send the lorry"], "lg"), [])
+
+    def test_chrf(self):
+        self.assertAlmostEqual(chrf(["kasooli mukalu"], ["kasooli mukalu"]), 100)
+        self.assertEqual(chrf(["zzz"], ["kasooli"]), 0)
+        self.assertGreater(chrf(["kasooli mukalu"], ["kasooli mulungi"]), chrf(["emmwanyi"], ["kasooli mulungi"]))
+
+    def test_export_holds_back_test_examples_and_claude_output(self):
+        rows = [self._correction(f"Sentence {i}", f"Ssentensi {i}") for i in range(50)]
+        self._correction("From Claude", "Okuva ku Claude", engine="claude")
+        self._correction("Not reviewed", "Tekikeberddwa", status="pending")
+        held = [r for r in rows if r.is_holdout]
+        self.assertTrue(held)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "train.jsonl"
+            call_command("vici_export", str(path), stdout=StringIO())
+            lines = [json.loads(line) for line in path.read_text().splitlines()]
+        self.assertEqual(len(lines), 50 - len(held))
+        text = json.dumps(lines)
+        self.assertNotIn("Claude", text)
+        self.assertNotIn("Not reviewed", text)
+        self.assertFalse({m["messages"][-1]["content"] for m in lines} & {r.corrected_text for r in held})
+
+    def test_gate_accepts_only_a_better_model(self):
+        for i in range(60):
+            self._correction(f"Sentence {i}", f"Olulimi {i} lulungi nnyo")
+        answers = {"good": lambda t: f"Olulimi {t.split()[1]} lulungi nnyo", "bad": lambda t: "zzz"}
+        run = lambda *a: call_command("vici_evaluate", *a, min_examples=5, stdout=StringIO())
+        with mock.patch("vici.local_model.translate", side_effect=lambda t, target, model=None: answers[model](t)):
+            run("local:good", "local:bad")
+            for pair in (("local:bad", "local:good"), ("local:good", "local:good")):
+                with self.assertRaises(CommandError):
+                    run(*pair)
+            with self.assertRaisesMessage(CommandError, "held-back examples"):
+                call_command("vici_evaluate", "local:good", "local:bad", min_examples=1000, stdout=StringIO())

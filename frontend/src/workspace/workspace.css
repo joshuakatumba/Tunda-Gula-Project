@@ -199,6 +199,15 @@
 .vici-a a { color: var(--color-forest-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .vici-listen { display: flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--g-500); cursor: pointer; }
 .vici-listen:hover { color: var(--color-forest-ink); }
+.vici-log[hidden], .vici-form[hidden] { display: none; }
+.vici-acts { display: flex; gap: 16px; }
+.vici-teach { display: flex; flex-direction: column; gap: 8px; white-space: normal; }
+.vici-a .vici-teach { margin-top: 8px; }
+:is(.ws, .ws-drawer) .vici-teach textarea.ws-textarea:not([type="checkbox"]):not([type="radio"]) { min-height: 72px; padding: 8px 12px; }
+.vici-lessons { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.vici-lessons li { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--g-100); color: var(--text-primary); overflow-wrap: anywhere; }
+.vici-lessons li > div { flex: 1; min-width: 0; }
+.vici-lessons .ws-btn { flex: none; }
 .vici-form { padding: 16px 24px; border-top: 1px solid var(--g-100); }
 .vici-row { display: flex; align-items: flex-end; gap: 8px; }
 .vici-row .ws-btn { flex: none; }

@@ -272,6 +272,9 @@ AIRTEL_MONEY_API_SECRET = os.environ.get("AIRTEL_MONEY_API_SECRET", "")
 # Luganda/Swahili speech. Each part switches off cleanly when its key is unset.
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 VICI_MODEL = os.environ.get("VICI_MODEL", "claude-opus-5-5")
+# Our own translation model, on any server that speaks the OpenAI chat format.
+VICI_LOCAL_URL = os.environ.get("VICI_LOCAL_URL", "")
+VICI_LOCAL_MODEL = os.environ.get("VICI_LOCAL_MODEL", "")
 SUNBIRD_API_KEY = os.environ.get("SUNBIRD_API_KEY", "")
 SUNBIRD_API_URL = os.environ.get("SUNBIRD_API_URL", "https://api.sunbird.ai")
 
