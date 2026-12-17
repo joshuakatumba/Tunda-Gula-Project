@@ -8,7 +8,7 @@ export function setUnauthorizedHandler(handler) {
 export function setTokenRefreshHandler(handler) {
   onTokenRefresh = handler;
 }
-const PUBLIC_PATHS = ["/accounts/login/", "/accounts/google/", "/accounts/register/", "/accounts/otp/request/", "/accounts/otp/verify/", "/market/prices/"];
+const PUBLIC_PATHS = ["/accounts/login/", "/accounts/google/", "/accounts/register/", "/accounts/otp/request/", "/accounts/otp/verify/", "/market/prices/", "/public/", "/org/trace/"];
 async function request(path, options) {
   const isPublic = PUBLIC_PATHS.some((p) => path.startsWith(p));
   const token = isPublic ? null : localStorage.getItem("tg_token");
@@ -55,18 +55,58 @@ async function request(path, options) {
     }
   }
   if (!res.ok) {
-    const err = new Error(data.detail || data.error || "Request failed");
+    const err = new Error(data.detail || data.error || firstFieldError(data) || "Request failed");
     err.data = data;
     err.status = res.status;
     throw err;
   }
   return data;
 }
+function firstFieldError(data) {
+  if (!data || typeof data !== "object") return "";
+  for (const value of Object.values(data)) {
+    if (typeof value === "string") return value;
+    if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+  }
+  return "";
+}
 export const api = {
   get: (path) => request(path),
   post: (path, body) => request(path, { method: "POST", body: body ? JSON.stringify(body) : void 0 }),
   patch: (path, body) => request(path, { method: "PATCH", body: body ? JSON.stringify(body) : void 0 }),
   delete: (path) => request(path, { method: "DELETE" }),
+  /** Multipart upload (files). Lets the browser set the multipart boundary. */
+  upload: async (path, formData, method = "POST") => {
+    const token = localStorage.getItem("tg_token");
+    const res = await fetch(`${API_URL}${path}`, {
+      method,
+      body: formData,
+      headers: token ? { Authorization: `Token ${token}` } : {}
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.detail || firstFieldError(data) || "Upload failed");
+      err.data = data;
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  },
+  /** POST JSON and get the binary response (e.g. speech audio) as a Blob. */
+  blob: async (path, body) => {
+    const token = localStorage.getItem("tg_token");
+    const res = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json", ...token ? { Authorization: `Token ${token}` } : {} }
+    });
+    if (!res.ok) {
+      const err = new Error("Request failed");
+      err.status = res.status;
+      throw err;
+    }
+    return res.blob();
+  },
   /** Download an authenticated file (e.g. CSV) and trigger a browser save. */
   download: async (path, filename) => {
     const token = localStorage.getItem("tg_token");

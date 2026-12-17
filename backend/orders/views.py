@@ -134,7 +134,8 @@ class OrderViewSet(viewsets.ModelViewSet):
             payment.save(update_fields=["status"])
 
             settings_obj = PlatformSettings.load()
-            commission_rate = settings_obj.commission_rate
+            # Anti-bypass B2B tier: 2% fee on recurring B2B contracts, standard commission otherwise
+            commission_rate = 2.0 if order.is_repeat_b2b else settings_obj.commission_rate
             gross_amount = payment.amount
             commission_amount = int(gross_amount * (commission_rate / 100))
             net_amount = gross_amount - commission_amount

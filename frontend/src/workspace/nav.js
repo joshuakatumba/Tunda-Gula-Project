@@ -1,0 +1,82 @@
+import {
+  LayoutDashboard, MessageSquare, Package, ShoppingCart, FileText, Megaphone, BarChart3, Users, Scale, ClipboardList,
+  Wallet, Warehouse, Building2, Truck, ShieldCheck, Sprout, CreditCard, Map, Boxes, Route, Landmark, Banknote, Inbox,
+  FolderKanban, Wrench, Search, FileBarChart, Settings,
+} from "lucide-react";
+
+export const ALL = ["owner", "manager", "clerk", "field_officer", "accountant", "viewer"];
+export const ADMIN = ["owner", "manager"];
+export const FIELD = ["owner", "manager", "clerk", "field_officer"];
+export const FINANCE = ["owner", "manager", "accountant"];
+export const SELLER = ["owner", "manager", "clerk"];
+export const PROJECT = ["owner", "manager", "field_officer"];
+
+/**
+ * Sidebar groups. `feature` marks plan-gated write features (shown with a lock
+ * when missing); `orgTypes` hides items that only apply to some organizations.
+ */
+export const NAV = [
+  {
+    id: "home", items: [
+      { path: "dashboard", label: "ws.nav.dashboard", icon: LayoutDashboard },
+      { path: "messages", label: "ws.nav.messages", icon: MessageSquare, badge: "unread_messages" },
+    ],
+  },
+  {
+    id: "marketplace", label: "ws.nav.marketplace", items: [
+      { path: "marketplace/products", label: "ws.nav.products", icon: Package, feature: "marketplace_selling" },
+      { path: "marketplace/orders", label: "ws.nav.orders", icon: ShoppingCart },
+      { path: "marketplace/quotations", label: "ws.nav.quotations", icon: FileText, badge: "requests_to_quote" },
+      { path: "marketplace/requests", label: "ws.nav.buyer_requests", icon: Megaphone },
+      { path: "marketplace/analytics", label: "ws.nav.analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    id: "scm", label: "ws.nav.scm", items: [
+      { path: "scm/farmers", label: "ws.nav.farmers", icon: Users },
+      { path: "scm/collections", label: "ws.nav.collections", icon: Scale },
+      { path: "scm/procurement", label: "ws.nav.procurement", icon: ClipboardList },
+      { path: "scm/payouts", label: "ws.nav.payouts", icon: Wallet, roles: FINANCE.concat("clerk") },
+      { path: "scm/centres", label: "ws.nav.centres", icon: Warehouse },
+      { path: "scm/customers", label: "ws.nav.customers", icon: Building2 },
+      { path: "scm/transporters", label: "ws.nav.transporters", icon: Truck },
+      { path: "scm/inspections", label: "ws.nav.inspections", icon: ShieldCheck },
+      { path: "scm/inputs", label: "ws.nav.inputs", icon: Sprout },
+      { path: "scm/input-credit", label: "ws.nav.input_credit", icon: CreditCard },
+      { path: "scm/map", label: "ws.nav.map", icon: Map },
+    ],
+  },
+  {
+    id: "trace", label: "ws.nav.trace", items: [
+      { path: "trace/batches", label: "ws.nav.batches", icon: Boxes },
+      { path: "trace/shipments", label: "ws.nav.shipments", icon: Route },
+    ],
+  },
+  {
+    id: "finance", label: "ws.nav.finance", items: [
+      { path: "finance/applications", label: "ws.nav.applications", icon: Landmark },
+      { path: "finance/financiers", label: "ws.nav.financiers", icon: Banknote },
+      { path: "finance/products", label: "ws.nav.fin_products", icon: Package, orgTypes: ["financier"] },
+      { path: "finance/received", label: "ws.nav.fin_received", icon: Inbox, orgTypes: ["financier"], roles: FINANCE },
+    ],
+  },
+  {
+    id: "more", label: "ws.nav.more", items: [
+      { path: "projects", label: "ws.nav.projects", icon: FolderKanban },
+      { path: "services/mine", label: "ws.nav.services", icon: Wrench },
+      { path: "services/requests", label: "ws.nav.service_requests", icon: Inbox },
+      { path: "services/directory", label: "ws.nav.service_directory", icon: Search },
+      { path: "reports", label: "ws.nav.reports", icon: FileBarChart },
+    ],
+  },
+];
+
+export const SETTINGS_ITEM = { path: "settings/general", label: "ws.nav.settings", icon: Settings };
+
+export function visibleItems(org) {
+  const role = org?.my_role;
+  return NAV.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => (!i.roles || i.roles.includes(role)) && (!i.orgTypes || i.orgTypes.includes(org?.org_type))),
+  })).filter((g) => g.items.length);
+}

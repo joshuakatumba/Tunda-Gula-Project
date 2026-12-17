@@ -65,6 +65,10 @@ INSTALLED_APPS = [
     "payments",
     "disputes",
     "market_data",
+    "organizations",
+    "vici",
+    "trade",
+    "public_site",
 ]
 
 
@@ -262,6 +266,14 @@ AIRTEL_MONEY_API_SECRET = os.environ.get("AIRTEL_MONEY_API_SECRET", "")
 # ---------------------------------------------------------------------------
 # AT_API_KEY = os.environ.get("AT_API_KEY", "")  # Disabled — using Twilio
 # AT_USERNAME = os.environ.get("AT_USERNAME", "sandbox")  # Disabled — using Twilio
+
+# ── Vici assistant ──
+# Claude powers conversation, lookups and translation; Sunbird AI powers
+# Luganda/Swahili speech. Each part switches off cleanly when its key is unset.
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+VICI_MODEL = os.environ.get("VICI_MODEL", "claude-opus-5-5")
+SUNBIRD_API_KEY = os.environ.get("SUNBIRD_API_KEY", "")
+SUNBIRD_API_URL = os.environ.get("SUNBIRD_API_URL", "https://api.sunbird.ai")
 
 TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")

@@ -10,7 +10,10 @@ import { PriceRail } from "./components/PriceRail";
 import { MobileNav } from "./components/MobileNav";
 import { BottomNav } from "./components/BottomNav";
 import { ProfileModal } from "./components/ProfileModal";
-import { User } from "lucide-react";
+import { User, LayoutGrid, Store } from "lucide-react";
+import { AccountMenu } from "./components/AccountMenu";
+import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import SiteLayout, { useSite } from "./public/SiteLayout";
 const Landing = React.lazy(() => import("./landing/Landing"));
 const Auth = React.lazy(() => import("./auth/Auth"));
 const BuyerApp = React.lazy(() => import("./buyer/BuyerApp"));
@@ -33,7 +36,8 @@ const LazyFallback = () => (
   </div>
 );
 import { Button } from "./components/ui/Button";
-export default function App() {
+function LegacyApp() {
+  const navigate = useNavigate();
   const { user, logout, loading: authLoading } = useAuth();
   const { lang, setLang, t } = useI18n();
   const [screen, setScreen] = useState("landing");
@@ -303,17 +307,20 @@ export default function App() {
       </div>
     );
   }
-  return <div className="tg"><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}</nav>}<div className="topbar-actions"><button
+  return <div className="tg"><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><button
     className="tb-ctl tb-lang mobile-only"
     onClick={() => setLang(nextLang)}
     title={t("nav.language")}
     aria-label={t("nav.language")}
-  >{lang.toUpperCase()}</button><div className="tb-langs desktop-only">{["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><button
-    className="tb-ctl tb-icon"
-    onClick={() => setProfileOpen(true)}
-    aria-label={t("nav.profile")}
-    title={t("nav.profile")}
-  ><User size={19} /></button><MobileNav
+  >{lang.toUpperCase()}</button><div className="tb-langs desktop-only">{["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link><Link to="/market" className="tb-ctl desktop-only" style={{ display: "inline-flex", alignItems: "center", padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }}>{t("site.marketplace")}</Link><AccountMenu
+    userName={session.name}
+    onLogout={signOut}
+    items={[
+      { id: "profile", label: t("nav.profile"), icon: User, onSelect: () => setProfileOpen(true) },
+      { id: "workspace", label: t("site.workspace"), icon: LayoutGrid, onSelect: () => navigate("/app") },
+      { id: "market", label: t("site.marketplace"), icon: Store, onSelect: () => navigate("/market") },
+    ]}
+  /><MobileNav
     tabs={SIDEBAR_NAV[session.role]}
     activeTab={tab}
     onTabChange={handleTabChange}
@@ -322,16 +329,73 @@ export default function App() {
     moreTabs={BOTTOM_NAV[session.role].moreTabs}
     activeId={tab}
     onChange={handleTabChange}
-  />}</div>}<Suspense fallback={null}>{auth && <Auth init={auth} onClose={() => setAuth(null)} onDone={signIn} say={say} />}</Suspense>{profileOpen && session && <ProfileModal user={session} onClose={() => setProfileOpen(false)} onLogout={signOut} say={say} />}<Toaster
-    position="top-center"
-    duration={2500}
-    visibleToasts={1}
-    toastOptions={{
-      unstyled: true,
-      classNames: {
-        toast: "tg-toast",
-        title: "tg-toast-title"
-      }
-    }}
-  /></div>;
+  />}</div>}<Suspense fallback={null}>{auth && <Auth init={auth} onClose={() => setAuth(null)} onDone={signIn} say={say} />}</Suspense>{profileOpen && session && <ProfileModal user={session} onClose={() => setProfileOpen(false)} onLogout={signOut} say={say} />}</div>;
+}
+
+const PublicPages = {
+  Platform: React.lazy(() => import("./public/Home")),
+  Pricing: React.lazy(() => import("./public/Pages").then((m) => ({ default: m.Pricing }))),
+  Solution: React.lazy(() => import("./public/Pages").then((m) => ({ default: m.Solution }))),
+  Trace: React.lazy(() => import("./public/Pages").then((m) => ({ default: m.TracePage }))),
+  National: React.lazy(() => import("./public/Pages").then((m) => ({ default: m.National }))),
+  MarketHome: React.lazy(() => import("./public/Market").then((m) => ({ default: m.MarketHome }))),
+  Product: React.lazy(() => import("./public/Market").then((m) => ({ default: m.ProductPage }))),
+  Cart: React.lazy(() => import("./public/Market").then((m) => ({ default: m.Cart }))),
+  Requests: React.lazy(() => import("./public/Market").then((m) => ({ default: m.PublicRequests }))),
+};
+const OrgPicker = React.lazy(() => import("./workspace/OrgPicker"));
+const Shell = React.lazy(() => import("./workspace/Shell"));
+
+const Public = ({ children }) => <SiteLayout><Suspense fallback={<LazyFallback />}>{children}</Suspense></SiteLayout>;
+
+function SignInGate() {
+  const { requireAuth } = useSite();
+  const { t } = useI18n();
+  useEffect(() => { requireAuth(() => {}); }, []);
+  return (
+    <section className="site-sec">
+      <h1 className="site-h2">{t("site.signin_title")}</h1>
+      <p className="site-lead">{t("site.signin_lead")}</p>
+      <div className="ws-row" style={{ marginTop: 24 }}><button className="ws-btn primary" onClick={() => requireAuth(() => {})}>{t("nav.login")}</button></div>
+    </section>
+  );
+}
+
+/** Workspace routes need a signed-in user; visitors get the sign-in dialog on the public layout. */
+function RequireAuth({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <LazyFallback />;
+  if (!user) return <Public><SignInGate /></Public>;
+  return <Suspense fallback={<LazyFallback />}>{children}</Suspense>;
+}
+
+
+
+export default function App() {
+  return (
+    <>
+      <Routes>
+        <Route path="/app" element={<RequireAuth><Public><OrgPicker /></Public></RequireAuth>} />
+        <Route path="/app/:orgSlug/*" element={<RequireAuth><Shell /></RequireAuth>} />
+        <Route path="/platform" element={<Public><PublicPages.Platform /></Public>} />
+        <Route path="/pricing" element={<Public><PublicPages.Pricing /></Public>} />
+        <Route path="/solutions/:slug" element={<Public><PublicPages.Solution /></Public>} />
+        <Route path="/trace" element={<Public><PublicPages.Trace /></Public>} />
+        <Route path="/trace/:code" element={<Public><PublicPages.Trace /></Public>} />
+        <Route path="/market" element={<Public><PublicPages.MarketHome /></Public>} />
+        <Route path="/market/p/:slug" element={<Public><PublicPages.Product /></Public>} />
+        <Route path="/market/cart" element={<Public><PublicPages.Cart /></Public>} />
+        <Route path="/market/requests" element={<Public><PublicPages.Requests /></Public>} />
+        <Route path="/national" element={<Public><PublicPages.National /></Public>} />
+        <Route path="/" element={<LegacyApp />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <Toaster
+        position="top-center"
+        duration={2500}
+        visibleToasts={1}
+        toastOptions={{ unstyled: true, classNames: { toast: "tg-toast", title: "tg-toast-title" } }}
+      />
+    </>
+  );
 }
