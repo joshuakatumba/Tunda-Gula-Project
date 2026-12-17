@@ -10,8 +10,9 @@ import { PriceRail } from "./components/PriceRail";
 import { MobileNav } from "./components/MobileNav";
 import { BottomNav } from "./components/BottomNav";
 import { ProfileModal } from "./components/ProfileModal";
-import { User, LayoutGrid } from "lucide-react";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { User, LayoutGrid, Store } from "lucide-react";
+import { AccountMenu } from "./components/AccountMenu";
+import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import SiteLayout, { useSite } from "./public/SiteLayout";
 const Landing = React.lazy(() => import("./landing/Landing"));
 const Auth = React.lazy(() => import("./auth/Auth"));
@@ -36,6 +37,7 @@ const LazyFallback = () => (
 );
 import { Button } from "./components/ui/Button";
 function LegacyApp() {
+  const navigate = useNavigate();
   const { user, logout, loading: authLoading } = useAuth();
   const { lang, setLang, t } = useI18n();
   const [screen, setScreen] = useState("landing");
@@ -310,12 +312,15 @@ function LegacyApp() {
     onClick={() => setLang(nextLang)}
     title={t("nav.language")}
     aria-label={t("nav.language")}
-  >{lang.toUpperCase()}</button><div className="tb-langs desktop-only">{["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link><Link to="/market" className="tb-ctl desktop-only" style={{ display: "inline-flex", alignItems: "center", padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }}>{t("site.marketplace")}</Link><button
-    className="tb-ctl tb-icon"
-    onClick={() => setProfileOpen(true)}
-    aria-label={t("nav.profile")}
-    title={t("nav.profile")}
-  ><User size={19} /></button><MobileNav
+  >{lang.toUpperCase()}</button><div className="tb-langs desktop-only">{["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link><Link to="/market" className="tb-ctl desktop-only" style={{ display: "inline-flex", alignItems: "center", padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }}>{t("site.marketplace")}</Link><AccountMenu
+    userName={session.name}
+    onLogout={signOut}
+    items={[
+      { id: "profile", label: t("nav.profile"), icon: User, onSelect: () => setProfileOpen(true) },
+      { id: "workspace", label: t("site.workspace"), icon: LayoutGrid, onSelect: () => navigate("/app") },
+      { id: "market", label: t("site.marketplace"), icon: Store, onSelect: () => navigate("/market") },
+    ]}
+  /><MobileNav
     tabs={SIDEBAR_NAV[session.role]}
     activeTab={tab}
     onTabChange={handleTabChange}

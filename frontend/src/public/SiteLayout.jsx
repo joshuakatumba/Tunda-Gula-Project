@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { Button } from "../workspace/ui";
 import { PriceRail } from "../components/PriceRail";
+import { AccountMenu } from "../components/AccountMenu";
 import "../workspace/workspace.css";
 
 const LANGS = ["en", "lg", "sw"];
@@ -30,7 +31,7 @@ export const useSite = () => useContext(SiteCtx);
 
 export default function SiteLayout({ children }) {
   const { t, lang, setLang } = useI18n();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation();
   const [mega, setMega] = useState(false);
@@ -104,7 +105,14 @@ export default function SiteLayout({ children }) {
               )}
               {user ? (
                 <>
-                  <Link to="/" className="tb-ctl tb-icon hide-sm" aria-label={t("site.my_account")} title={t("site.my_account")}><User size={19} /></Link>
+                  <AccountMenu
+                    userName={user.name}
+                    onLogout={() => { logout(); navigate("/"); }}
+                    items={[
+                      { id: "account", label: t("site.my_account"), icon: User, onSelect: () => navigate("/") },
+                      { id: "cart", label: t("site.cart"), icon: ShoppingCart, onSelect: () => navigate("/market/cart") },
+                    ]}
+                  />
                   <Link to="/app" className="ws-btn accent sm"><LayoutGrid size={16} /> <span className="hide-sm">{t("site.workspace")}</span></Link>
                 </>
               ) : (

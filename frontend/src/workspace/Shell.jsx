@@ -1,8 +1,8 @@
 import React, { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
-  ChevronDown, ChevronsUpDown, Lock, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Store, Check, LogOut,
-  Scale, UserPlus, Package, Megaphone, Route as RouteIcon, ArrowRight,
+  ChevronDown, ChevronsUpDown, Lock, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Store, Check,
+  Scale, User, UserPlus, Package, Megaphone, Route as RouteIcon, ArrowRight,
 } from "lucide-react";
 import { api } from "../api/client";
 import { useI18n } from "../context/I18nContext";
@@ -10,6 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import { NAV, SETTINGS_ITEM, visibleItems } from "./nav";
 import { asList, Button, Skeleton } from "./ui";
 import { PriceRail } from "../components/PriceRail";
+import { AccountMenu } from "../components/AccountMenu";
 
 const OrgCtx = createContext(null);
 export const useOrg = () => useContext(OrgCtx);
@@ -38,7 +39,7 @@ export function OrgLogo({ org }) {
 export default function Shell() {
   const { orgSlug } = useParams();
   const { t, lang, setLang } = useI18n();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation();
   const [org, setOrg] = useState(null);
@@ -154,7 +155,15 @@ export default function Shell() {
                 {["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
               </div>
               <span className="tb-divider desktop-only" />
-              <button className="tb-ctl tb-icon" onClick={() => { logout(); navigate("/"); }} aria-label={t("nav.logout")} title={t("nav.logout")}><LogOut size={19} /></button>
+              <AccountMenu
+                userName={user?.name}
+                onLogout={() => { logout(); navigate("/"); }}
+                items={[
+                  { id: "account", label: t("site.my_account"), icon: User, onSelect: () => navigate("/") },
+                  { id: "settings", label: t(SETTINGS_ITEM.label), icon: SETTINGS_ITEM.icon, onSelect: () => navigate(`/app/${org.slug}/settings`) },
+                  { id: "market", label: t("site.marketplace"), icon: Store, onSelect: () => navigate("/market") },
+                ]}
+              />
             </div>
           </div>
         </header>

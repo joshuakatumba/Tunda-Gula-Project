@@ -1496,6 +1496,24 @@ input::placeholder, textarea::placeholder {
   color: var(--color-forest-ink);
   font-weight: 600;
 }
+.fold-menu-item svg { flex: none; }
+.fold-menu-item span { white-space: nowrap; }
+.fold-menu-head {
+  padding: 8px 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-slate);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fold-menu-sep {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border-subtle);
+}
+.fold-menu-item.danger { color: var(--color-alarm-red); }
+.fold-menu-item.danger:hover { background: #fbe9ea; }
 
 /* Reduced motion: the price ticker holds still (it scrolls by hand) and transitions collapse. */
 @media (prefers-reduced-motion: reduce) {
