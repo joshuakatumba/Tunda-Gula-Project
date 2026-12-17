@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";
 import { asList, Button, Card, Empty, ErrorNote, PageHeader, Skeleton, dateTime, useFetch } from "../ui";
+import Translatable from "../vici/Translatable";
+import { useViciStatus } from "../vici/useVici";
 
 export default function Messages() {
   const { t } = useI18n();
@@ -43,6 +45,7 @@ export default function Messages() {
 function Thread({ id, onSent }) {
   const { t } = useI18n();
   const { data, loading, error, reload } = useFetch(`/trade/conversations/${id}/messages/`);
+  const { translate } = useViciStatus();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef(null);
@@ -75,7 +78,7 @@ function Thread({ id, onSent }) {
       <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8, maxHeight: "55dvh", overflowY: "auto" }}>
         {data.messages.map((m) => (
           <div key={m.id} style={{ alignSelf: m.is_mine ? "flex-end" : "flex-start", maxWidth: "78%" }}>
-            <div style={{ background: m.is_mine ? "var(--brand)" : "var(--g-100)", color: m.is_mine ? "#fff" : "var(--g-900)", padding: "8px 12px", borderRadius: 12, whiteSpace: "pre-wrap" }}>{m.body}</div>
+            <Translatable text={m.body} enabled={translate && !m.is_mine} style={{ background: m.is_mine ? "var(--brand)" : "var(--g-100)", color: m.is_mine ? "#fff" : "var(--g-900)", padding: "8px 12px", borderRadius: 12, whiteSpace: "pre-wrap" }} />
             <div className="ws-small ws-muted" style={{ textAlign: m.is_mine ? "right" : "left", marginTop: 4 }}>{m.is_mine ? t("ws.msg.you") : m.sender_name} · {dateTime(m.created_at)}</div>
           </div>
         ))}

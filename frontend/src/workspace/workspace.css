@@ -184,6 +184,35 @@
 .ws-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100%); background: var(--surface-card); z-index: 101; border-radius: var(--r-xl) 0 0 var(--r-xl); box-shadow: var(--sh-2); display: flex; flex-direction: column; overscroll-behavior: contain; }
 .ws-drawer .ws-modal-b { flex: 1; }
 
+/* ── Vici assistant: a side panel that leaves the page usable ── */
+.vici-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; padding: 0 12px; font-weight: 600; font-size: 13px; }
+.ws-drawer.vici { z-index: 95; width: min(420px, 100%); border-left: 1px solid var(--border-subtle); line-height: 1.5; }
+.ws-drawer.vici * { box-sizing: border-box; }
+.vici-tools { margin-left: auto; display: flex; gap: 4px; }
+.vici-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px; display: flex; flex-direction: column; gap: 16px; font-size: 15px; }
+.vici-hello { margin: 0; color: var(--text-primary); }
+.vici-starters { display: flex; flex-direction: column; gap: 8px; }
+.vici-starters button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--border-subtle); border-radius: var(--r-lg); background: none; font: inherit; font-size: 14px; color: var(--color-forest-ink); text-align: left; cursor: pointer; }
+.vici-starters button:hover { background: var(--accent-soft); }
+.vici-q { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--brand); color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vici-a { color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.vici-a a { color: var(--color-forest-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.vici-listen { display: flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--g-500); cursor: pointer; }
+.vici-listen:hover { color: var(--color-forest-ink); }
+.vici-form { padding: 16px 24px; border-top: 1px solid var(--g-100); }
+.vici-row { display: flex; align-items: flex-end; gap: 8px; }
+.vici-row .ws-btn { flex: none; }
+.ws-drawer.vici .vici-row textarea.ws-textarea:not([type="checkbox"]):not([type="radio"]) { flex: 1; min-width: 0; min-height: 64px; max-height: 160px; padding: 8px 12px; resize: none; }
+.vici-note { margin: 8px 0 0; font-size: 12px; color: var(--g-500); }
+@media (max-width: 900px) { .ws-drawer.vici { border-radius: 0; border-left: 0; } }
+@media (min-width: 901px) {
+  /* Docked under the top bar, so Create and the account menu stay in reach */
+  .ws-drawer.vici { top: 73px; z-index: 55; border-radius: 0; box-shadow: none; }
+}
+@media (min-width: 1200px) {
+  body:has(> .ws-drawer.vici) .ws-body { padding-right: 420px; }
+}
+
 /* ── empty, skeleton, misc ─────────────────────────────── */
 .ws-empty { text-align: left; padding: 32px 24px; display: flex; gap: 16px; align-items: flex-start; }
 .ws-empty .ic { width: 44px; height: 44px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--brand); display: grid; place-items: center; flex: none; }

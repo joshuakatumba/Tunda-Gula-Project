@@ -92,6 +92,21 @@ export const api = {
     }
     return data;
   },
+  /** POST JSON and get the binary response (e.g. speech audio) as a Blob. */
+  blob: async (path, body) => {
+    const token = localStorage.getItem("tg_token");
+    const res = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json", ...token ? { Authorization: `Token ${token}` } : {} }
+    });
+    if (!res.ok) {
+      const err = new Error("Request failed");
+      err.status = res.status;
+      throw err;
+    }
+    return res.blob();
+  },
   /** Download an authenticated file (e.g. CSV) and trigger a browser save. */
   download: async (path, filename) => {
     const token = localStorage.getItem("tg_token");

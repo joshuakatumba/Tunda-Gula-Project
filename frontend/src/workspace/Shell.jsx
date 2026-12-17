@@ -11,6 +11,7 @@ import { NAV, SETTINGS_ITEM, visibleItems } from "./nav";
 import { asList, Button, Skeleton } from "./ui";
 import { PriceRail } from "../components/PriceRail";
 import { AccountMenu } from "../components/AccountMenu";
+import Vici from "./vici/Vici";
 
 const OrgCtx = createContext(null);
 export const useOrg = () => useContext(OrgCtx);
@@ -151,6 +152,7 @@ export default function Shell() {
                 </Button>
                 {quick && <QuickCreate onClose={() => setQuick(false)} />}
               </div>
+              <Vici key={org.slug} org={org} />
               <div className="tb-langs desktop-only">
                 {["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
               </div>
