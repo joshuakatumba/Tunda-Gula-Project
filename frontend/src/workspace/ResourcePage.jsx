@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Pencil, Trash2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../api/client";
@@ -107,14 +107,14 @@ export function FormModal({ title, fields, initial, onSubmit, onClose, submitLab
   );
 }
 
-export function PlanLock({ feature }) {
+export function PlanLock({ feature, whole }) {
   const { t } = useI18n();
   const { to } = useOrg();
   return (
     <div className="ws-alert warn" style={{ marginBottom: 16 }}>
       <Lock size={16} style={{ marginTop: 2 }} />
-      <span>{t("ws.plan_locked", { feature: t(`ws.feature.${feature}`) })}</span>
-      <a className="ws-btn secondary sm" href={to("settings/billing")}>{t("ws.see_plans")}</a>
+      <span>{t(whole ? "limit.feature" : "ws.plan_locked", { feature: t(`ws.feature.${feature}`) })}</span>
+      <Link className="ws-btn secondary sm" to={to("settings/billing")}>{t("ws.see_plans")}</Link>
     </div>
   );
 }

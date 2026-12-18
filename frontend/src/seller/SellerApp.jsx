@@ -26,28 +26,19 @@ export default function SellerApp(props) {
   const paidOut = useMemo(() => myOrders.filter((o) => o.status === "delivered").reduce((s, o) => s + o.qty * o.price * (1 - commission / 100), 0), [myOrders, commission]);
   const advance = useCallback(async (o) => {
     const orderId = String(o.id).replace("ORD-", "").replace("PRE-", "");
-    let nextStatus = "delivered";
     try {
       if (o.status === "placed") {
         await api.post(ENDPOINTS.orderAccept(orderId));
-        nextStatus = "accepted";
         pushSms("Buyer \xB7 " + o.buyer, `${o.id}: accepted by ${session?.name || "Farmer"}. Produce is being prepared.`);
         say(t("toast.order_accepted"), "success");
       } else if (o.status === "accepted") {
         await api.post(ENDPOINTS.orderDispatch(orderId), { delivery_mode: o.mode || "Motorcycle" });
-        nextStatus = "out_for_delivery";
         pushSms("Buyer \xB7 " + o.buyer, `${o.id}: on the way by ${o.mode || "Motorcycle"}.`);
         say(t("toast.order_dispatched"), "success");
-      } else {
-        await api.post(ENDPOINTS.orderDeliver(orderId));
-        nextStatus = "delivered";
-        pushSms("Buyer \xB7 " + o.buyer, `${o.id}: marked delivered. Please confirm receipt in the app.`);
-        say(t("toast.order_delivered"), "success");
       }
       if (fetchData) fetchData();
     } catch (err) {
       say(formatApiError(err), "error");
-      setOrders((os) => os.map((x) => x.id === o.id ? { ...x, status: nextStatus } : x));
     }
   }, [setOrders, fetchData, pushSms, say, session, t]);
   const handleCreateListing = useCallback(async (_saved) => {

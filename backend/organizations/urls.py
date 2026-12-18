@@ -59,6 +59,7 @@ urlpatterns = [
     # Workspace views that are not plain resources.
     path("<slug:org_slug>/marketplace/analytics/", market.MarketplaceAnalyticsView.as_view(), name="org-market-analytics"),
     path("<slug:org_slug>/dashboard/", workspace.DashboardView.as_view(), name="org-dashboard"),
+    path("<slug:org_slug>/usage/", workspace.UsageView.as_view(), name="org-usage"),
     path("<slug:org_slug>/search/", workspace.SearchView.as_view(), name="org-search"),
     path("<slug:org_slug>/wallet/", workspace.WalletView.as_view(), name="org-wallet"),
     path("<slug:org_slug>/map/", supply.MapView.as_view(), name="org-map"),

@@ -1,6 +1,6 @@
 import os
 import requests
-from django.core.cache import cache
+from public_site.caching import clear_cached_pages
 from django.core.management.base import BaseCommand
 from django.db.models import Avg
 from market_data.models import ReferencePrice, PriceHistory
@@ -77,5 +77,5 @@ class Command(BaseCommand):
             action = "Created" if created else "Updated"
             self.stdout.write(self.style.SUCCESS(f"{action} {ref_price.name}: UGX {ref_price.price:,}/{ref_price.unit} ({week_change:+}%)"))
 
-        cache.clear()
+        clear_cached_pages()
         self.stdout.write(self.style.SUCCESS("Market prices & history updated."))

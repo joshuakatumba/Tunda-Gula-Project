@@ -12,8 +12,11 @@ from django.conf.urls.static import static
 
 from accounts import views as accounts_views
 
+from .throttles import admin_login
+
 urlpatterns = [
     # Django Admin panel
+    path("admin/login/", admin_login),
     path("admin/", admin.site.urls),
 
     # Direct root OTP verification endpoints
@@ -30,12 +33,11 @@ urlpatterns = [
     path("api/v1/org/", include("organizations.urls")),
     path("api/v1/trade/", include("trade.urls")),
     path("api/v1/public/", include("public_site.urls")),
+    path("api/v1/billing/", include("billing.urls")),
     path("api/v1/vici/", include("vici.urls")),
-
-    # DRF browsable API auth (dev only)
-    path("api-auth/", include("rest_framework.urls")),
 ]
 
-# Serve media files in development
+# Development only
 if settings.DEBUG:
+    urlpatterns += [path("api-auth/", include("rest_framework.urls"))]  # sign-in for the browsable API
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

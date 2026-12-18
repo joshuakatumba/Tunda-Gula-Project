@@ -12,6 +12,8 @@ import { BottomNav } from "./components/BottomNav";
 import { ProfileModal } from "./components/ProfileModal";
 import { User, LayoutGrid, Store } from "lucide-react";
 import { AccountMenu } from "./components/AccountMenu";
+import { LanguageMenu } from "./components/LanguageMenu";
+import { UpgradeSheet } from "./components/UpgradeSheet";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import SiteLayout, { useSite } from "./public/SiteLayout";
 const Landing = React.lazy(() => import("./landing/Landing"));
@@ -39,7 +41,7 @@ import { Button } from "./components/ui/Button";
 function LegacyApp() {
   const navigate = useNavigate();
   const { user, logout, loading: authLoading } = useAuth();
-  const { lang, setLang, t } = useI18n();
+  const { t } = useI18n();
   const [screen, setScreen] = useState("landing");
   const [auth, setAuth] = useState(null);
   const [tab, setTab] = useState("browse");
@@ -298,7 +300,6 @@ function LegacyApp() {
     }),
     [listings, plans, orders, pending, disputes, commission, depositDefault, sms, t, session, fetchData, dataLoading]
   );
-  const nextLang = lang === "en" ? "lg" : lang === "lg" ? "sw" : "en";
   const roleLabel = session ? (session.role === "admin" ? t("nav.role.admin") : session.role === "seller" ? t("nav.role.seller") : t("nav.role.buyer")) : "";
   if (authLoading) {
     return (
@@ -307,12 +308,7 @@ function LegacyApp() {
       </div>
     );
   }
-  return <div className="tg"><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><button
-    className="tb-ctl tb-lang mobile-only"
-    onClick={() => setLang(nextLang)}
-    title={t("nav.language")}
-    aria-label={t("nav.language")}
-  >{lang.toUpperCase()}</button><div className="tb-langs desktop-only">{["en", "lg", "sw"].map((l) => <button key={l} className={`tb-ctl tb-lang${lang === l ? " on" : ""}`} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link><Link to="/market" className="tb-ctl desktop-only" style={{ display: "inline-flex", alignItems: "center", padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }}>{t("site.marketplace")}</Link><AccountMenu
+  return <div className="tg"><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><LanguageMenu /><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link><Link to="/market" className="tb-ctl tb-text desktop-only">{t("site.marketplace")}</Link><AccountMenu
     userName={session.name}
     onLogout={signOut}
     items={[
@@ -390,6 +386,7 @@ export default function App() {
         <Route path="/" element={<LegacyApp />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <UpgradeSheet />
       <Toaster
         position="top-center"
         duration={2500}

@@ -1,3 +1,4 @@
+import { Bx } from "./Bx";
 import React, { useState } from "react";
 import { MoreSheet } from "./MoreSheet";
 import { useI18n } from "../context/I18nContext";
@@ -9,7 +10,7 @@ export const BottomNav = ({ tabs, moreTabs, activeId, onChange }) => {
 
   return (
     <>
-      <nav className="bottom-nav" aria-label="Bottom Navigation">
+      <nav className="bottom-nav" aria-label={t("site.nav")}>
         {tabs.map((tab) => {
           const isActive = activeId === tab.id;
           return (
@@ -20,7 +21,7 @@ export const BottomNav = ({ tabs, moreTabs, activeId, onChange }) => {
               onClick={() => onChange(tab.id)}
               aria-label={tab.label}
             >
-              <i className={`bx ${tab.icon}`} />
+              <Bx name={tab.icon} />
               <span>{tab.label}</span>
             </button>
           );
@@ -32,7 +33,7 @@ export const BottomNav = ({ tabs, moreTabs, activeId, onChange }) => {
             onClick={() => setShowMore(true)}
             aria-label={t("nav.more")}
           >
-            <i className={`bx ${isMoreActive ? "bxs-grid-alt" : "bx-grid-alt"}`} />
+            <Bx name="bx-grid-alt" />
             <span>{t("nav.more")}</span>
           </button>
         )}

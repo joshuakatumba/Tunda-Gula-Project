@@ -11,19 +11,15 @@ from django.db import IntegrityError
 from django.db.models import Count, Sum
 from rest_framework import permissions, serializers, status
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from config import throttles
 from listings.models import Listing
 from organizations.models import PLAN_LIMITS, PLAN_ORDER, CollectionRecord, Organization, Outgrower, features_for
 
 from .models import DemoRequest, NewsletterSubscriber, PlanPrice
 
 STATS_KEY = "public:impact-stats"
-
-
-class FormThrottle(AnonRateThrottle):
-    rate = "10/hour"
 
 
 class PlansView(APIView):
@@ -83,7 +79,7 @@ class DemoRequestSerializer(serializers.ModelSerializer):
 
 class DemoRequestView(APIView):
     permission_classes = [permissions.AllowAny]
-    throttle_classes = [FormThrottle]
+    throttle_classes = [throttles.PublicForm]
 
     def post(self, request):
         s = DemoRequestSerializer(data=request.data)
@@ -95,7 +91,7 @@ class DemoRequestView(APIView):
 
 class NewsletterView(APIView):
     permission_classes = [permissions.AllowAny]
-    throttle_classes = [FormThrottle]
+    throttle_classes = [throttles.PublicForm]
 
     def post(self, request):
         email = serializers.EmailField().run_validation(request.data.get("email"))

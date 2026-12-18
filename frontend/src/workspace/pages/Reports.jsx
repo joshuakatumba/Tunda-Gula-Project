@@ -29,7 +29,7 @@ export default function Reports() {
   return (
     <div className="ws-stack" style={{ gap: 24 }}>
       <PageHeader title={t("ws.nav.reports")} description={t("ws.rp.sub")} />
-      {locked && <PlanLock feature="exports" />}
+      {locked && <PlanLock feature="exports" whole />}
       <Card title={t("ws.rp.period")}>
         <div className="ws-row" style={{ gap: 16, alignItems: "flex-end" }}>
           <Field label={t("ws.rp.from")}><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>

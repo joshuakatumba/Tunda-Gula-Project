@@ -4,10 +4,12 @@ import { api } from "../../api/client";
 const MAX_MS = 60000;
 const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
+export const recordingType = () => TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+
 export const canRecord = () => typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && !!window.MediaRecorder;
 
 /** Record up to a minute of speech and turn it into text. state: idle | recording | transcribing */
-export function useRecorder({ lang, onText, onError }) {
+export function useRecorder({ lang, org, onText, onError }) {
   const [state, setState] = useState("idle");
   const rec = useRef(null);
   const alive = useRef(true);
@@ -37,7 +39,7 @@ export function useRecorder({ lang, onText, onError }) {
     const release = () => stream.getTracks().forEach((track) => track.stop());
     if (!alive.current) { release(); return; }
 
-    const mimeType = TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+    const mimeType = recordingType();
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     const chunks = [];
     const timer = setTimeout(stop, MAX_MS);
@@ -52,6 +54,7 @@ export function useRecorder({ lang, onText, onError }) {
         const form = new FormData();
         form.append("audio", new File(chunks, `speech.${type.split("/")[1]}`, { type }));
         form.append("lang", lang);
+        form.append("org", org);
         const { text } = await api.upload("/vici/transcribe/", form);
         if (!alive.current) return;
         if (text) onText(text);
@@ -71,7 +74,7 @@ export function useRecorder({ lang, onText, onError }) {
 }
 
 /** Read one answer aloud at a time. `playing` is the id being loaded or played. */
-export function useSpeaker({ onError }) {
+export function useSpeaker({ org, onError }) {
   const [playing, setPlaying] = useState(null);
   const audio = useRef(null);
   const turn = useRef(0);
@@ -92,7 +95,7 @@ export function useSpeaker({ onError }) {
     const mine = turn.current;
     setPlaying(id);
     try {
-      const blob = await api.blob("/vici/speak/", { text: text.slice(0, 1500), lang });
+      const blob = await api.blob("/vici/speak/", { text: text.slice(0, 1500), lang, org });
       if (mine !== turn.current) return;
       const el = new Audio(URL.createObjectURL(blob));
       audio.current = el;

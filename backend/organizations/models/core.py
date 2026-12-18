@@ -9,8 +9,8 @@ PLAN_ORDER = ["starter", "growth", "prime", "enterprise"]
 
 # Features unlocked by each plan. Higher plans include everything below them.
 PLAN_FEATURES = {
-    "starter": ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports"],
-    "growth": ["marketplace_selling", "projects_create"],
+    "starter": ["supply_chain", "traceability", "financing", "projects_join"],
+    "growth": ["marketplace_selling", "projects_create", "analytics", "exports"],
     "prime": ["featured_products"],
     "enterprise": ["trace_branding"],
 }
@@ -24,10 +24,15 @@ def features_for(plan):
 
 
 PLAN_LIMITS = {
-    "starter": {"members": 3, "farmers": 50},
-    "growth": {"members": 15, "farmers": 500},
-    "prime": {"members": 50, "farmers": 5000},
-    "enterprise": {"members": 500, "farmers": 100000},
+    # ai_questions and voice count per calendar month; the rest are how many can exist at one time.
+    "starter": {"members": 3, "farmers": 50, "centres": 2, "products": 0, "open_requests": 3,
+                "ai_questions": 60, "voice": 60},
+    "growth": {"members": 15, "farmers": 500, "centres": 10, "products": 50, "open_requests": 25,
+               "ai_questions": 1500, "voice": 1500},
+    "prime": {"members": 50, "farmers": 5000, "centres": 50, "products": 500, "open_requests": 200,
+              "ai_questions": 10000, "voice": 10000},
+    "enterprise": {"members": 500, "farmers": 100000, "centres": 1000, "products": 10000, "open_requests": 2000,
+                   "ai_questions": 100000, "voice": 100000},
 }
 
 

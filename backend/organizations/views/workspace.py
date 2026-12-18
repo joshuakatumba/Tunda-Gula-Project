@@ -10,6 +10,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from billing.limits import org_usage
 from listings.models import Listing
 from payments.models import Payout
 from ..models import CollectionRecord, OrgDocument, SettlementAccount, Shipment
@@ -224,3 +225,10 @@ class WalletView(OrgScopedMixin, APIView):
             ],
         })
 
+
+
+class UsageView(OrgScopedMixin, APIView):
+    """GET /org/<slug>/usage/ — how much of each plan limit this organization has used."""
+
+    def get(self, request, org_slug=None):
+        return Response({"plan": self.org.plan, "usage": org_usage(self.org)})

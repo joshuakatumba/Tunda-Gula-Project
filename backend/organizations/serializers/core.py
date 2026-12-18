@@ -124,7 +124,21 @@ class SubscribeSerializer(serializers.Serializer):
 # ── Supply chain ─────────────────────────────────────────────────────
 
 
-class OutgrowerSerializer(serializers.ModelSerializer):
+class HidesContactDetails:
+    """Blank personal contact details for roles that do not work with farmers or pay them."""
+
+    private_fields = ()
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if self.context.get("role") == OrgMembership.Role.VIEWER:
+            data.update({f: "" for f in self.private_fields if f in data})
+        return data
+
+
+class OutgrowerSerializer(HidesContactDetails, serializers.ModelSerializer):
+    private_fields = ("phone", "nin", "gps_lat", "gps_lng")
+
     class Meta:
         model = Outgrower
         fields = [
@@ -205,7 +219,9 @@ class TraceableBatchSerializer(serializers.ModelSerializer):
         return obj.collections.values("outgrower").distinct().count()
 
 
-class CollectionRecordSerializer(serializers.ModelSerializer):
+class CollectionRecordSerializer(HidesContactDetails, serializers.ModelSerializer):
+    private_fields = ("outgrower_phone",)
+
     centre = OrgRelatedField(queryset=CollectionCentre.objects.all())
     outgrower = OrgRelatedField(queryset=Outgrower.objects.filter(is_active=True))
     procurement_order = OrgRelatedField(queryset=ProcurementOrder.objects.filter(status="open"), required=False, allow_null=True)

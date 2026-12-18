@@ -18,7 +18,7 @@ export default function Messages() {
   return (
     <>
       <PageHeader title={t("ws.nav.messages")} description={t("ws.msg.sub")} />
-      <div className="ws-grid" style={{ gridTemplateColumns: "minmax(240px, 320px) 1fr", alignItems: "start" }}>
+      <div className="ws-grid chat">
         <Card pad={false}>
           {list.loading && !convos.length ? <Skeleton /> : list.error ? <ErrorNote error={list.error} onRetry={list.reload} /> : convos.length ? (
             <div className="ws-list">

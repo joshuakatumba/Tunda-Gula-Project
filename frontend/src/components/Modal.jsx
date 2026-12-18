@@ -1,5 +1,6 @@
 import React from "react";
 import { X } from "lucide-react";
+import { useI18n } from "../context/I18nContext";
 export const Modal = ({
   title,
   onClose,
@@ -7,6 +8,7 @@ export const Modal = ({
   wide,
   footer
 }) => {
+  const { t } = useI18n();
   const onCloseRef = React.useRef(onClose);
   React.useEffect(() => {
     onCloseRef.current = onClose;
@@ -76,7 +78,7 @@ export const Modal = ({
     color: "var(--color-obsidian)"
   }}>{title}</h2><button
     onClick={onClose}
-    aria-label="Close"
+    aria-label={t("common.close")}
     style={{
       display: "inline-flex",
       alignItems: "center",

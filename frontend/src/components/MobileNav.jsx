@@ -1,3 +1,4 @@
+import { Bx } from "./Bx";
 import { useState, useRef, useEffect } from "react";
 import { Menu, X } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
@@ -67,7 +68,7 @@ export const MobileNav = ({
                   closeMenu();
                 }}
               >
-                <i className={`bx ${tabItem.icon}`} style={{ fontSize: "17px" }} />
+                <Bx name={tabItem.icon} size={17} />
                 <span>{tabItem.label}</span>
               </button>
             );

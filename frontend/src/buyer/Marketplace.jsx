@@ -1,3 +1,4 @@
+import { Bx } from "../components/Bx";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { CATEGORIES, EMOJI } from "../data/categories";
 import { ugx } from "../utils/helpers";
@@ -85,7 +86,7 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     action={cart.length > 0 ? <Button variant="primary" onClick={onCheckout}>
               {t("buyer.basket")} · {ugx(cartTotal)} ({cart.length})
             </Button> : void 0}
-  /><div style={{ position: "sticky", top: 64, zIndex: 30, background: "var(--color-paper)", padding: "8px 0 12px" }}><div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><div style={{ flex: 1, position: "relative" }}><i className="bx bx-search" style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: "var(--color-slate)", fontSize: 20 }} /><input
+  /><div style={{ position: "sticky", top: 56, zIndex: 30, background: "var(--color-paper)", padding: "8px 0 12px" }}><div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><div style={{ flex: 1, position: "relative" }}><Bx name="bx-search" style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: "var(--color-slate)" }} /><input
     value={f.q}
     placeholder={t("common.search")}
     onChange={(e) => setF({ ...f, q: e.target.value })}
@@ -95,7 +96,7 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     style={{ width: 44, height: 44, padding: 0, borderRadius: 9999, flexShrink: 0 }}
     onClick={() => setShowFilters(true)}
     aria-label={t("common.filter")}
-  ><i className="bx bx-slider-alt" style={{ fontSize: 20 }} /></button></div><div style={{ marginTop: 12 }}><FilterChips
+  ><Bx name="bx-slider-alt" size={20} /></button></div><div style={{ marginTop: 12 }}><FilterChips
     options={[{ id: "All", label: t("cat.All") }, ...CATEGORIES.map((c) => ({ id: c, label: t(`cat.${c}`) }))]}
     activeId={f.cat}
     onChange={(id) => setF({ ...f, cat: id })}

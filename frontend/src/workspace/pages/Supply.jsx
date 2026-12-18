@@ -464,10 +464,10 @@ function FarmerMap() {
     <div className="ws-stack" style={{ gap: 24 }}>
       <PageHeader title={t("ws.nav.map")} description={t("ws.scm.map_sub")} />
       {loading && !data ? <Skeleton /> : error ? <ErrorNote error={error} onRetry={reload} /> : (
-        <div className="ws-grid" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(240px, 1fr)", alignItems: "start" }}>
+        <div className="ws-grid aside">
           <Card pad={false}>
             {data.farmers.length ? (
-              <MapContainer center={[1.3733, 32.2903]} zoom={7} scrollWheelZoom={false} style={{ height: 480, width: "100%", zIndex: 0 }}>
+              <MapContainer center={[1.3733, 32.2903]} zoom={7} scrollWheelZoom={false} style={{ height: "min(480px, 60dvh)", width: "100%", zIndex: 0 }}>
                 <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 {data.farmers.map((f) => (
                   <Marker key={f.id} position={[f.lat, f.lng]}>

@@ -20,10 +20,10 @@ from rest_framework.decorators import action, api_view, permission_classes, thro
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from accounts.models import User
+from config import throttles
 from accounts.utils import clean_phone
 from listings.models import Listing
 from notifications.sms import send_sms
@@ -320,6 +320,7 @@ class CentreViewSet(OrgScopedMixin, viewsets.ModelViewSet):
         return self.org.centres.select_related("manager").order_by("name")
 
     def perform_create(self, serializer):
+        check_plan_quota(self.org, "centres")
         centre = serializer.save(organization=self.org, manager=self.request.user)
         self.audit("centre.created", centre, f"Created centre {centre.name}")
 
@@ -511,6 +512,7 @@ class BatchViewSet(OrgScopedMixin, viewsets.ReadOnlyModelViewSet):
         if qty > batch.remaining_kg:
             raise ValidationError({"quantity": f"Only {batch.remaining_kg:,} kg is left in this batch."})
 
+        check_plan_quota(self.org, "products")
         listing = Listing.objects.create(
             seller=request.user,
             organization=self.org,
@@ -538,13 +540,9 @@ class BatchViewSet(OrgScopedMixin, viewsets.ReadOnlyModelViewSet):
         )
 
 
-class TraceThrottle(AnonRateThrottle):
-    rate = "60/min"
-
-
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([TraceThrottle])
+@throttle_classes([throttles.Trace])
 def trace_batch_public(request, batch_code):
     """Public traceability record. Contains no farmer names, phones or exact locations."""
     batch = (

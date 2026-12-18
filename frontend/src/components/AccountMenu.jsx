@@ -59,7 +59,7 @@ export const AccountMenu = ({ items = [], onLogout, userName }) => {
 
       {open && (
         <div className={`fold-menu ${closing ? "closing" : ""}`} role="menu">
-          {userName && <div className="fold-menu-head">{userName}</div>}
+          {userName && <div className="fold-menu-head" translate="no">{userName}</div>}
           {items.map((item) => (
             <button
               key={item.id}

@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Check, ArrowRight, ShieldCheck, Truck, ClipboardCheck, Search } from "lucide-react";
 import { toast } from "sonner";
 import QRCode from "qrcode";
+import { PlanLimits } from "../components/PlanLimits";
 import { useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api/client";
@@ -36,7 +37,8 @@ export function Pricing() {
                 </div>
                 <div className="ws-muted">{t(`ws.plan_d.${p.plan}`)}</div>
                 <div className="amt">{price ? ugx(price) : t("ws.st.contact_us")}{price ? <span className="ws-small ws-muted" style={{ fontWeight: 500 }}> / {t(period === "monthly" ? "ws.st.mo" : "ws.st.yr")}</span> : null}</div>
-                <div className="ws-small ws-muted">{t("ws.st.limits", { m: num(p.limits.members), f: num(p.limits.farmers) })}{p.trial_days ? ` · ${t("site.trial", { n: p.trial_days })}` : ""}</div>
+                {p.trial_days ? <div className="ws-small ws-muted">{t("site.trial", { n: p.trial_days })}</div> : null}
+                <PlanLimits limits={p.limits} />
                 <ul>{FEATURE_ORDER.filter((f) => p.features.includes(f)).map((f) => <li key={f}><Check size={16} /> {t(`ws.feature.${f}`)}</li>)}</ul>
                 <div style={{ marginTop: "auto" }}>
                   {price ? <Button variant={p.plan === "growth" ? "primary" : "secondary"} style={{ width: "100%" }} onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.start_with", { plan: t(`org.plan_${p.plan}`) })}</Button>

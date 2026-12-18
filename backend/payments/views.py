@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import generics, permissions, status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from accounts.permissions import IsPlatformAdmin
@@ -109,6 +109,7 @@ class InitiatePaymentView(generics.CreateAPIView):
 
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
+@throttle_classes([])  # the provider must always get through; the secret guards it
 def payment_webhook(request):
     """POST /api/v1/payments/webhook/ — Mobile Money provider callback."""
     webhook_secret = getattr(settings, "PAYMENT_WEBHOOK_SECRET", "")

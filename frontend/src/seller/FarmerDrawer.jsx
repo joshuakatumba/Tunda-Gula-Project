@@ -1,3 +1,4 @@
+import { Bx } from "../components/Bx";
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
@@ -89,12 +90,6 @@ export const FarmerDrawer = ({
         textAlign: "left",
         transition: "all 0.15s ease"
       }}
-    ><i
-      className={`bx ${t.icon}`}
-      style={{
-        fontSize: "19px",
-        color: isCurrent ? "var(--color-forest-ink)" : "var(--color-slate)"
-      }}
-    /><span>{t.label}</span></button>;
+    ><Bx name={t.icon} size={19} style={{ color: isCurrent ? "var(--color-forest-ink)" : "var(--color-slate)" }} /><span>{t.label}</span></button>;
   })}</div></div></div></div>;
 };

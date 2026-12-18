@@ -12,7 +12,7 @@ through OrgScopedMixin, which:
 
 from django.http import Http404
 from rest_framework import permissions
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import PermissionDenied
 
 from accounts.utils import get_client_ip
 from .models import AuditEvent, OrgMembership
@@ -57,6 +57,7 @@ class OrgScopedMixin:
     write_roles = ADMIN_ROLES
     action_roles = {}
     required_feature = None  # plan feature needed for writes, e.g. "marketplace_selling"
+    read_feature = None  # plan feature needed even to look, e.g. "analytics"
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
@@ -65,14 +66,11 @@ class OrgScopedMixin:
         allowed = self.roles_for_request(request)
         if self.membership.role not in allowed:
             raise PermissionDenied("Your role in this organization cannot perform this action.")
-        if (
-            self.required_feature
-            and request.method not in permissions.SAFE_METHODS
-            and not self.org.has_feature(self.required_feature)
-        ):
+        feature = self.read_feature if request.method in permissions.SAFE_METHODS else self.required_feature
+        if feature and not self.org.has_feature(feature):
             raise PermissionDenied(
                 {"detail": "Your plan does not include this feature. Upgrade in Settings → Billing.",
-                 "code": "plan_feature_required", "feature": self.required_feature}
+                 "code": "plan_feature_required", "feature": feature}
             )
 
     def roles_for_request(self, request):
@@ -86,6 +84,7 @@ class OrgScopedMixin:
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
         ctx["org"] = getattr(self, "org", None)
+        ctx["role"] = getattr(getattr(self, "membership", None), "role", None)
         return ctx
 
     def audit(self, action, obj=None, summary="", data=None):
@@ -106,15 +105,7 @@ def record_audit(request, org, action, obj=None, summary="", data=None):
 
 
 def check_plan_quota(org, resource):
-    if resource == "members":
-        count = org.memberships.filter(is_active=True).count()
-        if count >= org.max_members:
-            raise ValidationError(
-                {"detail": f"Your plan allows {org.max_members} team members. Upgrade to add more."}
-            )
-    elif resource == "farmers":
-        count = org.outgrowers.filter(is_active=True).count()
-        if count >= org.max_farmers:
-            raise ValidationError(
-                {"detail": f"Your plan allows {org.max_farmers} farmers. Upgrade to add more."}
-            )
+    """Refuse when the organization already has as many as its plan allows."""
+    from billing.limits import check_org
+
+    check_org(org, resource)

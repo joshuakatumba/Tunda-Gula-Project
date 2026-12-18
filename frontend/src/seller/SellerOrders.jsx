@@ -76,9 +76,11 @@ export default function SellerOrders({ myOrders, commission, setOrders, advance 
                       grid={false}
                     />
                   </div>
-                  <Button variant="primary" size="sm" disabled={busyId === o.id} onClick={() => handleAdvance(o)}>
-                    {busyId === o.id ? <Loader2 size={14} className="spin" /> : (o.status === "placed" ? t("seller.accept_order") : o.status === "accepted" ? t("seller.start_delivery") : t("seller.confirm_delivered"))}
-                  </Button>
+                  {o.status === "out_for_delivery" ? <span style={{ fontSize: 13, color: "var(--color-slate)" }}>{t("seller.wait_confirm")}</span> : (
+                    <Button variant="primary" size="sm" disabled={busyId === o.id} onClick={() => handleAdvance(o)}>
+                      {busyId === o.id ? <Loader2 size={14} className="spin" /> : t(o.status === "placed" ? "seller.accept_order" : "seller.start_delivery")}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>

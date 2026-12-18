@@ -103,9 +103,9 @@ export default function SellerHome({ session, mine, myOrders, gross, advance, on
                   <div style={{ fontSize: 14, fontWeight: 600, color: "var(--color-obsidian)" }}>{o.qty} {tu(o.unit)} {tp(o.item)}</div>
                   <div style={{ fontSize: 12, color: "var(--color-slate)" }}>{o.id} · {o.buyer}</div>
                 </div>
-                {o.type === "order" && (
+                {o.type === "order" && o.status !== "out_for_delivery" && (
                   <button className="btn-sm" onClick={() => advance(o)}>
-                    {o.status === "placed" ? t("seller.accept_order") : o.status === "accepted" ? t("seller.start_delivery") : t("seller.confirm_delivered")}
+                    {t(o.status === "placed" ? "seller.accept_order" : "seller.start_delivery")}
                   </button>
                 )}
               </div>

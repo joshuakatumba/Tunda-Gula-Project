@@ -5,6 +5,8 @@ from rest_framework.response import Response
 from django.db import transaction
 from django.db.models import Sum, Avg, Count
 from django.utils import timezone
+from billing.limits import check_account
+
 from .models import Listing, PreHarvestPlan, FarmExpense, InputCreditRequest
 from .serializers import (
     ListingSerializer,
@@ -115,7 +117,9 @@ class ListingViewSet(viewsets.ModelViewSet):
             return ListingCreateSerializer
         return ListingSerializer
 
+    @transaction.atomic
     def perform_create(self, serializer):
+        check_account(self.request.user, "listings")
         # District chosen in ListingForm is kept; serializer falls back to the seller's profile district.
         serializer.save(seller=self.request.user)
         self._bust_listing_cache()
@@ -130,8 +134,8 @@ class ListingViewSet(viewsets.ModelViewSet):
 
     @staticmethod
     def _bust_listing_cache():
-        from django.core.cache import cache
-        cache.clear()  # Simple invalidation — bust all cached pages
+        from public_site.caching import clear_cached_pages
+        clear_cached_pages()
 
 
 class PreHarvestPlanViewSet(viewsets.ModelViewSet):
@@ -147,7 +151,9 @@ class PreHarvestPlanViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return PreHarvestPlan.objects.filter(is_active=True).select_related("seller")
 
+    @transaction.atomic
     def perform_create(self, serializer):
+        check_account(self.request.user, "harvest_plans")
         serializer.save(seller=self.request.user)
 
     @action(detail=True, methods=["post"])

@@ -6,7 +6,8 @@ import { Field } from "../components/Field";
 import { Button } from "../components/ui/Button";
 import { Select } from "../components/ui/Select";
 import { useI18n } from "../context/I18nContext";
-const API_URL = import.meta.env.VITE_API_URL || (typeof window !== "undefined" ? "/api/v1" : "http://localhost:8000/api/v1");
+import { api } from "../api/client";
+import { formatApiError } from "../utils/errorHandler";
 const DISTRICTS = ["Wakiso", "Kampala", "Mukono", "Mpigi", "Luweero", "Nakaseke", "Buikwe", "Mityana"];
 export default function ListingForm({ onClose, onSave, initial = null }) {
   const { t, tu } = useI18n();
@@ -93,7 +94,6 @@ export default function ListingForm({ onClose, onSave, initial = null }) {
     setBusy(true);
     setError("");
     try {
-      const token = localStorage.getItem("tg_token");
       const form = new FormData();
       form.append("name", d.name);
       form.append("category", d.cat);
@@ -110,20 +110,11 @@ export default function ListingForm({ onClose, onSave, initial = null }) {
       if (thumbnail) form.append("thumbnail", thumbnail);
       photos.forEach((photo) => form.append("photo_files", photo));
       if (voiceBlob) form.append("voice_file", voiceBlob, "voice_note.webm");
-      const res = await fetch(`${API_URL}/listings/`, {
-        method: "POST",
-        headers: token ? { Authorization: `Token ${token}` } : {},
-        body: form
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        const firstKey = Object.keys(data)[0];
-        throw new Error(`${firstKey}: ${Array.isArray(data[firstKey]) ? data[firstKey][0] : data[firstKey]}`);
-      }
+      const data = await api.upload("/listings/", form);
       onSave(data);
       onClose();
     } catch (err) {
-      setError(err.message || t("err.save_failed"));
+      setError(formatApiError(err));
     } finally {
       setBusy(false);
     }

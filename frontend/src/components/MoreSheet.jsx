@@ -1,3 +1,4 @@
+import { Bx } from "./Bx";
 import React, { useEffect } from "react";
 import { useI18n } from "../context/I18nContext";
 
@@ -43,7 +44,7 @@ export const MoreSheet = ({ tabs, activeId, onChange, onClose }) => {
               cursor: "pointer",
             }}
           >
-            <i className="bx bx-x" style={{ fontSize: 20 }} />
+            <Bx name="bx-x" size={20} />
           </button>
         </div>
         <div className="modal-b" style={{ padding: "8px 20px calc(24px + env(safe-area-inset-bottom, 0px))" }}>
@@ -60,7 +61,7 @@ export const MoreSheet = ({ tabs, activeId, onChange, onClose }) => {
                     onClose();
                   }}
                 >
-                  <i className={`bx ${tab.icon}`} />
+                  <Bx name={tab.icon} />
                   <span>{tab.label}</span>
                 </button>
               );

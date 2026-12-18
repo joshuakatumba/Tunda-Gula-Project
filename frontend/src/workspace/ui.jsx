@@ -26,6 +26,9 @@ export function toneFor(status) {
 }
 
 /* ── data hooks ─────────────────────────────────────────── */
+/** Sent on window when Vici saves a record, so the page on screen shows it. */
+export const DATA_CHANGED = "tg-data-changed";
+
 export function useFetch(path, deps = []) {
   const [state, setState] = useState({ data: null, loading: !!path, error: null });
   const seq = useRef(0);
@@ -42,6 +45,10 @@ export function useFetch(path, deps = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, ...deps]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    window.addEventListener(DATA_CHANGED, load);
+    return () => window.removeEventListener(DATA_CHANGED, load);
+  }, [load]);
   return { ...state, reload: load };
 }
 
@@ -178,6 +185,7 @@ export const Check = ({ label, ...p }) => (
 );
 
 export function Modal({ title, onClose, children, footer, wide }) {
+  const { t } = useI18n();
   useLockScroll();
   useEsc(onClose);
   return (
@@ -185,7 +193,7 @@ export function Modal({ title, onClose, children, footer, wide }) {
       <div className={`ws-modal ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="ws-modal-h">
           <h2>{title}</h2>
-          <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label="Close" />
+          <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label={t("ws.close")} />
         </div>
         <div className="ws-modal-b">{children}</div>
         {footer && <div className="ws-modal-f">{footer}</div>}
@@ -195,6 +203,7 @@ export function Modal({ title, onClose, children, footer, wide }) {
 }
 
 export function Drawer({ title, onClose, children, footer }) {
+  const { t } = useI18n();
   useLockScroll();
   useEsc(onClose);
   return (
@@ -203,7 +212,7 @@ export function Drawer({ title, onClose, children, footer }) {
       <aside className="ws-drawer" role="dialog" aria-modal="true" aria-label={title}>
         <div className="ws-modal-h">
           <h2>{title}</h2>
-          <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label="Close" />
+          <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label={t("ws.close")} />
         </div>
         <div className="ws-modal-b">{children}</div>
         {footer && <div className="ws-modal-f">{footer}</div>}
@@ -312,8 +321,14 @@ export function Seg({ value, onChange, options }) {
 }
 
 export function Tabs({ value, onChange, options }) {
+  const row = useRef(null);
+  // On a phone the chosen tab can be past the edge; bring it into view without moving the page.
+  useEffect(() => {
+    const tab = row.current?.querySelector(".on");
+    if (tab) row.current.scrollLeft = tab.offsetLeft - row.current.offsetLeft - 24;
+  }, [value]);
   return (
-    <div className="ws-tabs" role="tablist">
+    <div ref={row} className="ws-tabs" role="tablist">
       {options.map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={value === v} className={value === v ? "on" : ""} onClick={() => onChange(v)}>{l}</button>)}
     </div>
   );
