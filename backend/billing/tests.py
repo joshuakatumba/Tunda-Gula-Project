@@ -81,4 +81,4 @@ class StaffTests(OrgTestBase):
     def test_staff_are_not_capped(self):
         with mock.patch.object(User, "is_staff_member", True):
             self.assertIsNone(limits.check_account(self.owner, "listings"))
-            self.assertTrue(limits.take_translation(self.owner, 10**9))
+            self.assertTrue(limits.take_translation(self.owner, limits.TRANSLATE_DAILY["pro"] + 1))

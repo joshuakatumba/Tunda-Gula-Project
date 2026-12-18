@@ -1,21 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { ArrowLeft, GraduationCap, AudioLines, MessageCircleQuestionMark, Mic, RotateCcw, Send, Square, SquarePen, Volume2, X } from "lucide-react";
+import { ArrowLeft, GraduationCap, AudioLines, Mic, RotateCcw, Send, Square, SquarePen, Volume2, X } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";
 import { FINANCE } from "../nav";
 import { Button } from "../ui";
 import { ActionCard } from "./ActionCard";
 import { Lessons, TeachForm } from "./Lessons";
 import Live from "./Live";
+import { ViciMark } from "./Mark";
 import { parseReply, plainReply } from "./reply";
 import { MAX_CHARS, useChat } from "./useChat";
 import { useViciStatus } from "./useVici";
 import { canRecord, useRecorder, useSpeaker } from "./useVoice";
 
 /**
- * Vici, the workspace assistant: the top bar buttons for talking and typing.
+ * Vici, the workspace assistant: the buttons for talking and typing, kept in the corner of every page.
  * Renders nothing when the server has no assistant configured.
  */
 export default function Vici({ org }) {
@@ -25,7 +27,14 @@ export default function Vici({ org }) {
   const [live, setLive] = useState(false);
   const chat = useChat(org);
   const button = useRef(null);
-  const close = useCallback(() => { setOpen(false); button.current?.focus(); }, []);
+  const close = useCallback(() => setOpen(false), []);
+  const wasOpen = useRef(false);
+  useEffect(() => { // after the button is visible again
+    if (wasOpen.current && !open) button.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+
+  useEffect(() => { if (open || live) api.post("/vici/wake/").catch(() => {}); }, [open, live]);
 
   const type = useCallback(() => { setLive(false); setOpen(true); }, []);
   const talk = useCallback(() => { setOpen(false); setLive(true); }, []);
@@ -40,7 +49,7 @@ export default function Vici({ org }) {
         </button>
       )}
       <button ref={button} type="button" className="tb-ctl vici-btn" onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label={t("vici.open")} title={t("vici.open")}>
-        <MessageCircleQuestionMark size={18} /><span className="ws-desk-only">Vici</span>
+        <ViciMark size={22} /><span>{t("vici.open")}</span>
       </button>
       {open && createPortal(<Panel org={org} voice={status.voice} chat={chat} onClose={close} onTalk={canTalk ? talk : null} />, document.body)}
       {live && canTalk && createPortal(<Live key={lang} org={org} chat={chat} onClose={() => setLive(false)} onType={type} />, document.body)}
@@ -88,7 +97,7 @@ function Panel({ org, voice, chat, onClose, onTalk }) {
     <section className="ws-drawer vici" role="dialog" aria-label="Vici">
       <header className="ws-modal-h">
         {lessons && <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={() => setLessons(false)} aria-label={t("vici.back")} title={t("vici.back")} style={{ marginLeft: 0 }} />}
-        <h2>{lessons ? t("vici.lessons") : "Vici"}</h2>
+        <h2>{lessons ? t("vici.lessons") : <><ViciMark size={24} />Vici</>}</h2>
         <div className="vici-tools">
           {!lessons && <Button variant="ghost" size="sm" icon={GraduationCap} onClick={() => setLessons(true)} aria-label={t("vici.lessons")} title={t("vici.lessons")} />}
           {!lessons && onTalk && <Button variant="ghost" size="sm" icon={AudioLines} onClick={onTalk} aria-label={t("vici.live")} title={t("vici.live")} />}

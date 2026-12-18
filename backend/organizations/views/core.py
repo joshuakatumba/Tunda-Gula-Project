@@ -20,10 +20,10 @@ from rest_framework.decorators import action, api_view, permission_classes, thro
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from accounts.models import User
+from config import throttles
 from accounts.utils import clean_phone
 from listings.models import Listing
 from notifications.sms import send_sms
@@ -540,13 +540,9 @@ class BatchViewSet(OrgScopedMixin, viewsets.ReadOnlyModelViewSet):
         )
 
 
-class TraceThrottle(AnonRateThrottle):
-    rate = "60/min"
-
-
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([TraceThrottle])
+@throttle_classes([throttles.Trace])
 def trace_batch_public(request, batch_code):
     """Public traceability record. Contains no farmer names, phones or exact locations."""
     batch = (

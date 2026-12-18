@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.core.cache import cache
 from django.core.management import CommandError, call_command
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
 from organizations.models import PLAN_LIMITS, CollectionRecord, Organization, OrgMembership
@@ -368,28 +368,73 @@ class ActionTests(OrgTestBase):
 class SunbirdConversationTests(OrgTestBase):
     """Vici with only a Sunbird key."""
 
-    def _ask(self, *replies, text="Record 200 kg of maize", lang="lg"):
+    def _ask(self, *replies, text="Record 200 kg of maize", lang="en"):
         with mock.patch("vici.sunbird.converse", side_effect=list(replies)) as brain:
             r = self.c.post(f"/api/v1/vici/org/{self.org.slug}/chat/",
                             {"messages": [{"role": "user", "content": text}], "lang": lang, "spoken": True}, format="json")
         return r, brain
 
-    def test_it_looks_up_then_prepares_then_answers(self):
-        call = {"tool": "prepare_purchase", "args": {"farmer": self.farmer.full_name, "crop": "maize", "weight_kg": 200, "price_per_kg": 1200}}
-        r, _ = self._ask("Sure! " + json.dumps(call), '{"answer": "Kakasa okugula kuno."}')
-        self.assertEqual((r.json()["reply"], r.json()["action"]["what"]), ("Kakasa okugula kuno.", "purchase"))
+    def _purchase(self, **args):
+        return json.dumps({"tool": "prepare_purchase", "args": {"farmer": self.farmer.full_name, "crop": "maize", **args}})
+
+    def test_the_code_says_what_was_prepared(self):
+        r, brain = self._ask("Sure! " + self._purchase(weight_kg=200, price_per_kg=1200), text="Record 200 kg of maize at 1,200")
+        self.assertEqual((r.json()["reply"], r.json()["action"]["what"]), ("Please check the details and confirm.", "purchase"))
+        self.assertEqual(brain.call_count, 1)
+
+    def test_a_price_the_user_never_said_is_asked_for(self):
+        r, _ = self._ask(self._purchase(weight_kg=200, price_per_kg=4200))
+        self.assertEqual((r.json()["reply"], r.json()["action"]), ("Please tell me the price per kilogram.", None))
+
+    def test_a_false_claim_or_invented_figure_is_never_shown(self):
+        none = '{"tool": "none", "args": {}}'
+        for lie in ("I have recorded the purchase.", "You have 41 farmers."):
+            r, _ = self._ask(none, lie, lie)
+            self.assertEqual((r.json()["reply"], r.json()["code"]), ("", "empty"))
+        r, _ = self._ask(none, "I've saved it.", "Tell me the farmer and the price.")
+        self.assertEqual(r.json()["reply"], "Tell me the farmer and the price.")
+
+    def test_what_the_records_say_is_not_a_claim(self):
+        from . import small_brain
+
+        records = '{"unpaid_total_ugx": 0, "farmers": 3}'
+        for fine in ("We have paid all farmers.", "There are no farmers we are not paying.", "You have 3 farmers."):
+            self.assertTrue(small_brain.trustworthy(fine, records), fine)
+        for lie in ("I have paid Nakato.", "I've saved it.", "We have just recorded it.", "It is now saved.", "You have 4 farmers."):
+            self.assertFalse(small_brain.trustworthy(lie, records), lie)
 
     def test_unknown_tools_are_refused(self):
-        r, brain = self._ask('{"tool": "delete_everything", "args": {}}', '{"tool": "drop", "args": {}}')
-        self.assertEqual((r.json()["code"], r.json()["tools_used"], brain.call_count), ("too_long", [], 2))
+        r, _ = self._ask('{"tool": "delete_everything", "args": {}}', "I can help with purchases.")
+        self.assertEqual((r.json()["reply"], r.json()["tools_used"]), ("I can help with purchases.", []))
+
+    def test_luganda_is_translated_both_ways(self):
+        with mock.patch("vici.sunbird.translate", side_effect=["How many farmers?", "Temuli balimi."]):
+            r, brain = self._ask('{"tool": "find_farmers", "args": {}}', "There are no farmers yet.", text="Abalimi bameka?", lang="lg")
+        self.assertEqual((r.json()["reply"], r.json()["question_english"]), ("Temuli balimi.", "How many farmers?"))
+        self.assertIn("How many farmers?", brain.call_args_list[0].args[0][-1]["content"])
+
+    @override_settings(ANTHROPIC_API_KEY="test-key")
+    def test_sunbird_takes_over_when_claude_has_no_credit(self):
+        import anthropic
+
+        cache.clear()
+        refused = anthropic.BadRequestError("Your credit balance is too low", response=mock.Mock(status_code=400, headers={}), body=None)
+        claude = mock.Mock()
+        claude.beta.messages.create.side_effect = refused
+        with mock.patch("vici.agent._client", return_value=claude):
+            for _ in range(2):
+                r, _ = self._ask('{"tool": "none", "args": {}}', "Hello.", text="Hi")
+                self.assertEqual(r.json()["reply"], "Hello.")
+        self.assertEqual(claude.beta.messages.create.call_count, 1)  # then Claude rests for a while
+        cache.clear()
 
     def test_monthly_cap_and_refund(self):
         with mock.patch.dict("organizations.models.core.PLAN_LIMITS", {"starter": {**PLAN_LIMITS["starter"], "ai_questions": 1}}):
             with mock.patch("vici.sunbird.converse", side_effect=sunbird.SunbirdUnavailable("down")):
                 r = self.c.post(f"/api/v1/vici/org/{self.org.slug}/chat/", {"messages": [{"role": "user", "content": "Hi"}]}, format="json")
                 self.assertEqual(r.status_code, 503)  # a failure is not counted
-            self.assertEqual(self._ask('{"answer": "Ok"}')[0].status_code, 200)
-            r = self._ask('{"answer": "Ok"}')[0]
+            self.assertEqual(self._ask('{"tool": "none"}', "Ok")[0].status_code, 200)
+            r = self._ask('{"tool": "none"}', "Ok")[0]
         self.assertEqual((r.status_code, r.json()["code"], r.json()["metric"]), (403, "plan_limit", "ai_questions"))
 
     @override_settings(ANTHROPIC_API_KEY="test-key")
@@ -408,3 +453,32 @@ class SunbirdConversationTests(OrgTestBase):
         c = client_for(make_user("Stranger"))
         r = c.post("/api/v1/vici/speak/", {"text": "Hi", "lang": "lg", "org": self.org.slug}, format="json")
         self.assertEqual(r.status_code, 404)
+
+
+@override_settings(SUNBIRD_API_KEY="secret-key")
+class SunbirdSpeechTests(SimpleTestCase):
+    def _speak(self, content, kind="audio/wav"):
+        resp = mock.Mock(status_code=200, content=content, headers={"Content-Type": kind})
+        with mock.patch("vici.sunbird.requests.post", return_value=resp):
+            return sunbird.speak("Oli otya", "lg")
+
+    def test_streamed_audio_gets_its_real_length(self):
+        head = b"RIFF\xff\xff\xff\xffWAVEfmt \x10\0\0\0" + bytes(16) + b"data\xff\xff\xff\xff"
+        audio, kind = self._speak(head + bytes(100))
+        self.assertEqual(kind, "audio/wav")
+        self.assertEqual((audio[4:8], audio[40:44]), ((136).to_bytes(4, "little"), (100).to_bytes(4, "little")))
+
+    def test_anything_but_audio_is_refused(self):
+        for content, kind in ((b"{}", "application/json"), (b"", "audio/wav")):
+            with self.assertRaises(sunbird.SunbirdUnavailable):
+                self._speak(content, kind)
+
+    def test_waking_happens_once_for_everyone(self):
+        cache.clear()
+        with mock.patch("vici.sunbird.threading.Thread") as thread:
+            sunbird.wake(chat=False)
+            sunbird.wake(chat=False)
+            self.assertEqual(thread.call_count, 2)
+            sunbird.wake(chat=True)
+            self.assertEqual(thread.call_count, 3)
+        cache.clear()

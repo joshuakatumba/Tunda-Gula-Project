@@ -2,6 +2,7 @@ const API_URL = import.meta.env.VITE_API_URL || (typeof window !== "undefined" ?
 let onUnauthorized = null;
 let onTokenRefresh = null;
 let onPlanLimit = null;
+let onTooFast = null;
 let isRefreshing = false;
 export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler;
@@ -13,7 +14,13 @@ export function setTokenRefreshHandler(handler) {
 export function setPlanLimitHandler(handler) {
   onPlanLimit = handler;
 }
+/** handler(seconds) returns the message for a person who must wait before trying again. */
+export function setTooFastHandler(handler) {
+  onTooFast = handler;
+}
 function failure(res, data, fallback) {
+  const wait = Number(res.headers.get("retry-after"));
+  if (res.status === 429 && wait && onTooFast) data.detail = onTooFast(wait);
   if ((data.code === "plan_limit" || data.code === "plan_feature_required") && onPlanLimit) data.detail = onPlanLimit(data) || data.detail;
   const err = new Error(data.detail || data.error || firstFieldError(data) || fallback);
   err.data = data;

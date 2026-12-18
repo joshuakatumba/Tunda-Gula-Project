@@ -58,11 +58,13 @@
 .ws-link svg { flex: none; }
 .ws-link .lock { margin-left: auto; color: var(--g-400); }
 .ws-link .count { margin-left: auto; font-size: 12px; font-weight: 600; background: var(--brand); color: var(--accent); border-radius: var(--r-pill); padding: 0 8px; }
-.ws.collapsed .ws-org-name, .ws.collapsed .ws-org-plan, .ws.collapsed .ws-group-h span,
-.ws.collapsed .ws-group-h .chev, .ws.collapsed .ws-link span, .ws.collapsed .ws-link .lock, .ws.collapsed .ws-link .count, .ws.collapsed .ws-side-foot span { display: none; }
-.ws.collapsed .ws-org-btn { justify-content: center; padding: 8px; border-color: transparent; }
-.ws.collapsed .ws-link { justify-content: center; padding: 12px; }
-.ws.collapsed .ws-group-h { justify-content: center; }
+@media (min-width: 901px) { /* a desktop choice: the phone menu always shows names */
+  .ws.collapsed .ws-org-name, .ws.collapsed .ws-org-plan, .ws.collapsed .ws-group-h span,
+  .ws.collapsed .ws-group-h .chev, .ws.collapsed .ws-link span, .ws.collapsed .ws-link .lock, .ws.collapsed .ws-link .count, .ws.collapsed .ws-side-foot span { display: none; }
+  .ws.collapsed .ws-org-btn { justify-content: center; padding: 8px; border-color: transparent; }
+  .ws.collapsed .ws-link { justify-content: center; padding: 12px; }
+  .ws.collapsed .ws-group-h { justify-content: center; }
+}
 .ws-side-foot { border-top: 1px solid var(--border-subtle); padding: 12px; display: flex; flex-direction: column; gap: 2px; }
 
 .ws-content { padding: 32px; max-width: 1280px; width: 100%; min-width: 0; }
@@ -194,7 +196,7 @@
 .ws-drawer .ws-modal-b { flex: 1; }
 
 /* ── Vici assistant: a side panel that leaves the page usable ── */
-.vici-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; padding: 0 12px; font-weight: 600; font-size: 13px; }
+.vici-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; }
 .ws-drawer.vici { z-index: 95; width: min(420px, 100%); border-left: 1px solid var(--border-subtle); line-height: 1.5; }
 .ws-drawer.vici * { box-sizing: border-box; }
 .vici-tools { margin-left: auto; display: flex; gap: 4px; }
@@ -237,35 +239,45 @@
 .vici-card-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .vici-done { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--color-forest-ink); }
 
-/* talking with Vici: a sheet beside the page on desktop, along the bottom on phones */
-.live { position: fixed; right: 24px; bottom: 24px; z-index: 95; width: 380px; max-height: calc(100dvh - 120px); display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: var(--color-forest-ink); color: #fff; box-shadow: var(--sh-2); font-family: var(--font-inter); font-size: 16px; line-height: 1.5; }
+/* talking with Vici: a small bar in the corner, along the bottom on phones */
+.live { position: fixed; right: 24px; bottom: 24px; z-index: 95; width: 340px; max-height: calc(100dvh - 120px); display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 20px; background: var(--color-forest-ink); color: #fff; box-shadow: var(--sh-2); font-family: var(--font-inter); font-size: 15px; line-height: 1.45; }
+.live.small { width: 260px; border-radius: 36px; }
 .live, .live * { box-sizing: border-box; }
-.live header { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-.live header span, .live .live-hint { color: rgba(255, 255, 255, .72); }
-.live-curve { display: block; width: 100%; height: 96px; flex: none; }
-.live-words { min-height: 48px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; }
+.live-bar { display: flex; align-items: center; gap: 4px; }
+.live-bar button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 22px; background: transparent; color: #fff; cursor: pointer; }
+.live-bar button:hover { background: rgba(255, 255, 255, .14); }
+.live-bar .main { background: var(--color-lime-voltage); color: var(--color-forest-ink); }
+.live-bar .main:hover { background: #b4f18d; }
+.live-curve { display: block; flex: 1; min-width: 0; height: 40px; }
+.live-words { max-height: 30dvh; padding: 0 8px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; }
 .live-words p { margin: 0; overflow-wrap: anywhere; }
-.live-words .live-hint { font-size: 14px; }
+.live-words .live-state, .live-words .live-hint { color: rgba(255, 255, 255, .72); font-size: 13px; }
 .live-words .live-heard { color: #cdeebb; }
-.live .vici-card { margin: 0; flex: none; max-height: 46dvh; overflow-y: auto; }
-.live footer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.live footer button { min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .1); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
-.live footer button:hover { background: rgba(255, 255, 255, .18); }
-.live footer .main { background: var(--color-lime-voltage); color: var(--color-forest-ink); font-weight: 600; }
-.live footer .main:hover { background: #b4f18d; }
-.live button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.vici-ctls { display: flex; gap: 8px; }
-.vici-talk[aria-pressed="true"] { background: var(--color-lime-voltage); color: var(--color-forest-ink); }
+.live-words .live-error { color: #ffd37a; }
+.live .vici-card { margin: 0; flex: none; max-height: 40dvh; overflow-y: auto; }
+.live footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 8px; font-size: 13px; }
+.live footer label { display: flex; align-items: center; gap: 8px; min-width: 0; color: rgba(255, 255, 255, .72); }
+.live footer label span { flex: none; }
+.live footer select { min-width: 0; height: 40px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 12px; background: var(--color-forest-ink); color: #fff; font: inherit; font-size: 14px; }
+.live footer button { flex: none; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+.live footer button:hover { background: rgba(255, 255, 255, .14); }
+.live button:focus-visible, .live select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ws-top .vici-ctls { position: fixed; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 65; display: flex; gap: 4px; padding: 4px; border-radius: 32px; background: var(--color-forest-ink); box-shadow: var(--sh-2); }
+.ws-top .vici-ctls .tb-ctl { min-width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: transparent; color: #fff; }
+.ws-top .vici-ctls .vici-btn { padding: 0 20px 0 16px; font-size: 15px; white-space: nowrap; }
+.ws-top .vici-ctls .vici-btn svg { color: var(--color-lime-voltage); }
+.ws-top .vici-ctls .tb-ctl:hover { background: rgba(255, 255, 255, .12); }
+.ws-top .vici-ctls .vici-talk { background: var(--color-lime-voltage); color: var(--color-forest-ink); }
+.ws-top .vici-ctls .vici-talk:hover { background: #fff; }
+body:has(> .live) .ws-top .vici-ctls, body:has(> .ws-drawer.vici) .ws-top .vici-ctls { display: none; }
+.ws-content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.ws-drawer.vici h2 { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 900px) {
-  .live { right: 0; left: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 20px 20px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
-  .live-curve { height: 72px; }
-  /* the two Vici buttons move to the thumb corner, so the top bar keeps its space */
-  .ws-top .vici-ctls { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 65; gap: 4px; padding: 4px; border-radius: 30px; background: var(--color-forest-ink); box-shadow: var(--sh-2); }
-  .ws-top .vici-ctls .tb-ctl { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: transparent; color: #fff; }
-  .ws-top .vici-ctls .vici-talk { background: var(--color-lime-voltage); color: var(--color-forest-ink); }
-  body:has(> .live) .ws-top .vici-ctls { display: none; }
-  .ws-content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-  body:has(> .live) .ws-content { padding-bottom: 60dvh; }
+  .live, .live.small { right: 12px; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: 70dvh; }
+  .live.small { left: auto; width: 250px; }
+  .live footer select { font-size: 16px; } /* iOS zooms in on smaller ones */
+  .ws-top .vici-ctls { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  body:has(> .live:not(.small)) .ws-content { padding-bottom: 50dvh; }
   .vici-form { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 900px) { .ws-drawer.vici { border-radius: 0; border-left: 0; } }

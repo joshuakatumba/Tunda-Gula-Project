@@ -8,6 +8,21 @@ const MIN_SPEECH = 250; // shorter sounds are ignored
 const MAX_TURN = 45000;
 const FRESH = 8000; // without speech, start a new recording this often so it never carries long silence
 const BARGE_IN = 350; // talking this long over an answer stops it
+const QUIETEST = 0.006; // speech is never softer than this
+const NO_SOUND = 0.0008; // a working microphone is always above this
+const MAX_PARTS = 3;
+const VOICE_WAIT = 20000; // the answer is on screen; do not hold the conversation for its sound
+
+/** An answer in up to three parts, so the first words are heard while the rest is still being made. */
+export function parts(text) {
+  const out = [];
+  for (const sentence of text.slice(0, 1500).match(/[^.!?]+(?:[.!?]+(?=\s|$)|[.!?](?=\S)|$)+/g) || [text]) {
+    const last = out.length - 1;
+    if (last >= 0 && (out[last].length < 25 || out.length === MAX_PARTS || /\d[.]$/.test(out[last]))) out[last] += sentence;
+    else out.push(sentence);
+  }
+  return out.map((p) => p.trim()).filter(Boolean);
+}
 
 const YES = {
   en: ["yes", "yeah", "yep", "confirm", "confirmed", "okay", "ok", "correct", "save"],
@@ -31,16 +46,17 @@ export function verdict(text, lang) {
 
 /**
  * A hands-free conversation: listen → write down → answer → speak → listen.
- * onHeard(text) returns the words to say back, or "" for none.
+ * onHeard(text) returns the words to say back, or "" for none. onMissed(silent) is called when nothing was
+ * understood; silent is true when the microphone gives no sound at all.
  * state: starting | listening | hearing | thinking | speaking | paused
  */
-export function useLive({ lang, org, speaks, onHeard, onError }) {
+export function useLive({ lang, org, speaks, onHeard, onMissed, onError }) {
   const [state, setStateValue] = useState("starting");
   const level = useRef(0); // 0–1, read by the curve on every frame
   const at = useRef("starting");
   const io = useRef({});
   const handlers = useRef({});
-  handlers.current = { lang, speaks, onHeard, onError };
+  handlers.current = { lang, speaks, onHeard, onMissed, onError };
 
   const setState = useCallback((s) => { at.current = s; setStateValue(s); }, []);
 
@@ -80,23 +96,36 @@ export function useLive({ lang, org, speaks, onHeard, onError }) {
     const turn = (x.turn = (x.turn || 0) + 1);
     const current = () => x.stream && x.turn === turn && at.current !== "paused";
     try {
-      const blob = await api.blob("/vici/speak/", { text: text.slice(0, 1500), lang: language, org });
-      if (!current()) return;
-      const audio = new Audio(URL.createObjectURL(blob));
-      x.audio = audio;
-      x.out = x.ctx.createAnalyser();
-      x.ctx.createMediaElementSource(audio).connect(x.out);
-      x.out.connect(x.ctx.destination);
-      audio.onended = () => current() && listen();
-      x.over = 0;
-      setState("speaking");
-      await audio.play();
+      const made = parts(text).map((part) => api.blob("/vici/speak/", { text: part, lang: language, org }));
+      made.forEach((m) => m.catch(() => {})); // a later part is awaited below, or never
+      for (const part of made) {
+        const late = new Promise((resolve) => { setTimeout(resolve, VOICE_WAIT); });
+        const blob = await Promise.race([part, late]);
+        if (!current()) return;
+        if (!blob) { fail("vici.err_speak"); break; }
+        hush();
+        const audio = new Audio(URL.createObjectURL(blob));
+        x.audio = audio;
+        x.out = x.ctx.createAnalyser();
+        x.ctx.createMediaElementSource(audio).connect(x.out);
+        x.out.connect(x.ctx.destination);
+        x.over = 0;
+        setState("speaking");
+        await new Promise((resolve, reject) => {
+          audio.onended = resolve;
+          audio.onpause = resolve; // interrupted
+          audio.onerror = () => reject(new Error("audio"));
+          audio.play().catch(reject);
+        });
+        if (!current()) return;
+      }
+      listen();
     } catch (err) {
       if (!current()) return;
       if (err.status !== 403) fail("vici.err_speak"); // a plan limit shows its own screen
       listen();
     }
-  }, [listen, org, setState]);
+  }, [hush, listen, org, setState]);
 
   useEffect(() => {
     const x = io.current;
@@ -113,7 +142,7 @@ export function useLive({ lang, org, speaks, onHeard, onError }) {
         form.append("org", org);
         const { text } = await api.upload("/vici/transcribe/", form);
         if (!alive || at.current === "paused") return;
-        if (!text) { listen(); return; }
+        if (!text) { handlers.current.onMissed(false); listen(); return; }
         const answer = await heard(text);
         if (alive && at.current !== "paused") speak(answer);
       } catch (err) {
@@ -131,10 +160,13 @@ export function useLive({ lang, org, speaks, onHeard, onError }) {
       for (const v of samples) sum += v * v;
       return Math.sqrt(sum / samples.length);
     };
-    let floor = 0.01;
+    let floor = 0.002; // the room without speech
+    let peak = 0;
     const tick = () => {
       const mic = loudness(x.mic);
-      const threshold = Math.max(0.012, floor * 3);
+      const threshold = Math.max(QUIETEST, floor * 3);
+      floor += (mic - floor) * (mic < floor ? 0.2 : mic > threshold ? 0.002 : 0.02); // a fan that starts up is learned slowly
+      peak = Math.max(peak, mic);
       const loud = mic > threshold;
       if (at.current === "speaking" && x.out) {
         level.current = Math.min(1, loudness(x.out) * 5);
@@ -149,7 +181,6 @@ export function useLive({ lang, org, speaks, onHeard, onError }) {
         x.quiet = 0;
         if (at.current === "listening" && x.speech >= MIN_SPEECH) setState("hearing");
       } else {
-        floor = floor * 0.95 + mic * 0.05;
         x.quiet += TICK;
       }
       const length = Date.now() - x.since;
@@ -158,22 +189,25 @@ export function useLive({ lang, org, speaks, onHeard, onError }) {
         x.recorder?.stop();
         x.recorder = null;
       } else if (at.current === "listening" && x.quiet >= END_SILENCE && (x.speech > 0 || length > FRESH)) {
+        if (length > FRESH && peak < NO_SOUND) handlers.current.onMissed(true);
         listen();
       }
     };
 
     (async () => {
       let stream;
+      const ctx = new (window.AudioContext || window.webkitAudioContext)(); // before waiting, while the tap still counts
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       } catch {
+        ctx.close();
         if (alive) { handlers.current.onError("vici.err_mic"); setState("paused"); }
         return;
       }
-      if (!alive) { stream.getTracks().forEach((track) => track.stop()); return; }
+      if (!alive) { stream.getTracks().forEach((track) => track.stop()); ctx.close(); return; }
       x.stream = stream;
-      x.ctx = new (window.AudioContext || window.webkitAudioContext)();
-      x.ctx.resume?.();
+      x.ctx = ctx;
+      ctx.resume?.();
       x.mic = x.ctx.createAnalyser();
       x.ctx.createMediaStreamSource(stream).connect(x.mic);
       listen();
@@ -193,6 +227,6 @@ export function useLive({ lang, org, speaks, onHeard, onError }) {
   }, [dropRecording, hush, listen, org, setState, speak]);
 
   const pause = useCallback(() => { io.current.turn = (io.current.turn || 0) + 1; hush(); dropRecording(); setState("paused"); }, [dropRecording, hush, setState]);
-  const resume = useCallback(() => (io.current.stream ? listen() : null), [listen]);
+  const resume = useCallback(() => { if (io.current.stream) { io.current.ctx?.resume?.(); listen(); } }, [listen]);
   return { state, level, pause, resume, speak, interrupt: listen };
 }

@@ -2,17 +2,22 @@
 Every cap on the platform, and the one place that enforces them.
 
 Organizations are capped by their plan (PLAN_LIMITS in organizations.models),
-individual sellers and buyers by ACCOUNT_LIMITS below. Platform staff are never
-capped. A refused request always carries code "plan_limit", so the app can show
+individual sellers and buyers by ACCOUNT_LIMITS below. Platform staff have no
+plan, but their use of AI counts toward PLATFORM_DAILY like everyone's. A refused request always carries code "plan_limit", so the app can show
 the upgrade screen instead of a bare error.
 """
 
+import logging
+
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import APIException, PermissionDenied
 
 from .models import AccountPlan, UsageCounter
+
+log = logging.getLogger(__name__)
 
 # Things a person can have at one time.
 ACCOUNT_LIMITS = {
@@ -35,6 +40,15 @@ VOICE_DAILY = {"free": 20, "pro": 300}  # voice requests made outside an organiz
 class PlanLimitReached(PermissionDenied):
     def __init__(self, **detail):
         self.detail = detail  # set directly: DRF would turn the numbers into text
+
+
+class PlatformLimitReached(APIException):
+    """The whole platform has used today's AI allowance (PLATFORM_DAILY). Upgrading does not help."""
+
+    status_code = 503
+
+    def __init__(self):
+        self.detail = {"detail": "Vici has reached today's limit. Try again tomorrow.", "code": "platform_limit"}
 
 
 def plan_limit(metric, limit, plan, scope="account"):
@@ -155,28 +169,51 @@ def give_back(owner, metric, period, amount=1):
     UsageCounter.objects.filter(owner=owner, metric=metric, period=period, count__gte=amount).update(count=F("count") - amount)
 
 
+def take_platform(metric, amount=1):
+    """Count toward the platform's daily ceiling, or return False when it is used up."""
+    if take("platform", metric, today(), settings.PLATFORM_DAILY[metric], amount):
+        return True
+    log.error("Daily platform ceiling reached for %s", metric)
+    return False
+
+
 def take_org(org, metric):
     limit = org_limit(org, metric)
     if not take(f"org:{org.pk}", metric, month(), limit):
         raise plan_limit(metric, limit, org.plan, "organization")
+    if not take_platform(metric):
+        give_back(f"org:{org.pk}", metric, month())
+        raise PlatformLimitReached()
 
 
 def give_back_org(org, metric):
     give_back(f"org:{org.pk}", metric, month())
+    give_back("platform", metric, today())
 
 
 def take_voice(user):
-    if user.is_staff_member:
-        return
     plan = account_plan(user)
-    if not take(f"user:{user.pk}", "voice", today(), VOICE_DAILY[plan]):
+    if not user.is_staff_member and not take(f"user:{user.pk}", "voice", today(), VOICE_DAILY[plan]):
         raise plan_limit("voice", VOICE_DAILY[plan], plan)
+    if not take_platform("voice"):
+        give_back(f"user:{user.pk}", "voice", today())
+        raise PlatformLimitReached()
+
+
+def give_back_voice(user):
+    give_back(f"user:{user.pk}", "voice", today())
+    give_back("platform", "voice", today())
 
 
 def take_translation(user, characters):
     """False when today's translation allowance is used up; the page then stays in its original language."""
+    owner, limit = "anon", TRANSLATE_DAILY_ANONYMOUS  # shared by every visitor
     if user and user.is_authenticated:
-        if user.is_staff_member:
-            return True
-        return take(f"user:{user.pk}", "translate", today(), TRANSLATE_DAILY[account_plan(user)], characters)
-    return take("anon", "translate", today(), TRANSLATE_DAILY_ANONYMOUS, characters)
+        owner, limit = f"user:{user.pk}", None if user.is_staff_member else TRANSLATE_DAILY[account_plan(user)]
+    if limit is not None and not take(owner, "translate", today(), limit, characters):
+        return False
+    if take_platform("translate", characters):
+        return True
+    if limit is not None:
+        give_back(owner, "translate", today(), characters)
+    return False

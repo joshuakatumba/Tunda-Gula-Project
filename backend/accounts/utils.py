@@ -24,13 +24,10 @@ def clean_phone(phone):
 
 
 def get_client_ip(request):
-    """Extracts client IP address safely from request metadata."""
-    if not request:
-        return ""
-    x_forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if x_forwarded:
-        return x_forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "")
+    """The caller's address as our own proxy saw it; a faked X-Forwarded-For is ignored."""
+    from config.throttles import client_ip
+
+    return client_ip(request) if request else ""
 
 
 def generate_secure_otp():

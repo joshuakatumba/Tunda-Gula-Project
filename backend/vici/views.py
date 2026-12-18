@@ -4,34 +4,19 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
 
 from billing import limits
+from config import throttles
 from organizations.permissions import ADMIN_ROLES, ALL_ROLES, OrgScopedMixin, get_membership
 
-from . import agent, sunbird, translator
+from . import agent, local_model, sunbird, translator
 from .languages import BUILT_IN, CODES, LANGUAGES
 from .models import OrgLesson, Phrase, TranslationCorrection
 
 LANGS = CODES
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
-
-
-class ViciThrottle(UserRateThrottle):
-    scope = "vici"
-    rate = "60/min"
-
-
-class PageThrottle(UserRateThrottle):
-    scope = "vici-page"
-    rate = "40/min"
-
-
-class PageAnonThrottle(AnonRateThrottle):
-    scope = "vici-page-anon"
-    rate = "20/min"
 
 
 def _unavailable(detail):
@@ -46,6 +31,17 @@ class StatusView(APIView):
     def get(self, request):
         return Response({"chat": agent.can_converse(), "translate": translator.available(),
                          "voice": sunbird.is_configured(), "languages": LANGS})
+
+
+class WakeView(APIView):
+    """POST /vici/wake/ — somebody opened Vici: start Sunbird's sleeping models before the first question."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [throttles.Vici]
+
+    def post(self, request):
+        sunbird.wake(chat=not agent.is_ready() and not local_model.is_configured())
+        return Response(status=204)
 
 
 class LanguagesView(APIView):
@@ -91,7 +87,7 @@ class PageView(APIView):
     """
 
     permission_classes = [permissions.AllowAny]
-    throttle_classes = [PageThrottle, PageAnonThrottle]
+    throttle_classes = [throttles.ViciPage]
 
     def post(self, request):
         s = PageSerializer(data=request.data)
@@ -127,7 +123,7 @@ class ChatSerializer(serializers.Serializer):
 class ChatView(OrgScopedMixin, APIView):
     """POST /vici/org/<slug>/chat/ — ask Vici about this organization."""
 
-    throttle_classes = [ViciThrottle]
+    throttle_classes = [throttles.ViciChat]
     write_roles = ALL_ROLES  # asking is read-only; every member may ask
 
     def post(self, request, org_slug=None):
@@ -178,7 +174,7 @@ class TranslateView(APIView):
     """POST /vici/translate/ — translate text between English, Luganda and Swahili."""
 
     permission_classes = [permissions.IsAuthenticated]
-    throttle_classes = [ViciThrottle]
+    throttle_classes = [throttles.Vici]
 
     def post(self, request):
         s = TranslateSerializer(data=request.data)
@@ -213,7 +209,7 @@ class CorrectionView(APIView):
     """POST /vici/translate/correct/ — suggest a better translation; staff review it before it is used."""
 
     permission_classes = [permissions.IsAuthenticated]
-    throttle_classes = [ViciThrottle]
+    throttle_classes = [throttles.Vici]
 
     def post(self, request):
         s = CorrectionSerializer(data=request.data)
@@ -242,7 +238,7 @@ class LessonViewSet(OrgScopedMixin, mixins.ListModelMixin, mixins.CreateModelMix
 
     serializer_class = LessonSerializer
     pagination_class = None
-    throttle_classes = [ViciThrottle]
+    throttle_classes = [throttles.Vici]
     action_roles = {"create": ALL_ROLES}
 
     def get_queryset(self):
@@ -289,14 +285,14 @@ class Voice:
         if self.voice_org:
             limits.give_back_org(self.voice_org, "voice")
         else:
-            limits.give_back(f"user:{self.request.user.pk}", "voice", limits.today())
+            limits.give_back_voice(self.request.user)
 
 
 class TranscribeView(Voice, APIView):
     """POST /vici/transcribe/ (multipart: audio, lang, org) — speech to text."""
 
     permission_classes = [permissions.IsAuthenticated]
-    throttle_classes = [ViciThrottle]
+    throttle_classes = [throttles.Vici]
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request):
@@ -324,7 +320,7 @@ class SpeakView(Voice, APIView):
     """POST /vici/speak/ — text to speech; returns audio bytes."""
 
     permission_classes = [permissions.IsAuthenticated]
-    throttle_classes = [ViciThrottle]
+    throttle_classes = [throttles.Vici]
 
     def post(self, request):
         s = SpeakSerializer(data=request.data)

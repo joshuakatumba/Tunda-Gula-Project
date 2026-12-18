@@ -13,6 +13,7 @@ import logging
 import time
 
 from django.conf import settings
+from django.core.cache import cache
 from django.utils import timezone
 
 from . import actions, small_brain
@@ -25,6 +26,9 @@ log = logging.getLogger(__name__)
 MAX_STEPS = 6
 # Whole-answer budget in seconds. Must stay under the proxy timeout for /api/v1/vici/ (120s).
 MAX_SECONDS = 90
+# After Claude refuses our account (no credit, bad key), Sunbird answers for this long before Claude is tried again.
+RESTING = "vici:claude-resting"
+REST_SECONDS = 300
 
 SYSTEM = """You are Vici, the assistant inside TundaGula, an agricultural operating platform used in Uganda and East Africa by cooperatives, aggregators, processors, exporters, NGOs and financiers. You help members of one organization run their work: buying produce from farmers, paying them, tracing batches, shipping, procurement, farm inputs on credit, projects and the marketplace.
 
@@ -65,6 +69,11 @@ class ViciUnavailable(Exception):
 
 def is_configured():
     return bool(settings.ANTHROPIC_API_KEY)
+
+
+def is_ready():
+    """Claude has a key and has not just refused our account."""
+    return is_configured() and not cache.get(RESTING)
 
 
 def can_converse():
@@ -122,9 +131,24 @@ def chat(history, org, membership, user, lang, spoken=False):
         + lessons_prompt(org)
         + (SPOKEN if spoken else "")
     )
-    if not is_configured():
-        return small_brain.chat(history, context, definitions_for(role), lambda n, a: use_tool(n, a, org, role), lang)
 
+    def small():
+        return small_brain.chat(history, context, definitions_for(role), lambda n, a: use_tool(n, a, org, role), lang,
+                                timezone.localdate().isoformat())
+
+    if not is_ready() and small_brain.is_configured():
+        return small()
+    started = time.monotonic()
+    try:
+        return _claude(history, context, org, role, spoken)
+    except ViciUnavailable:
+        if not small_brain.is_configured() or time.monotonic() - started > 20:
+            raise
+        log.warning("Vici: Claude did not answer, Sunbird takes over")
+        return small()
+
+
+def _claude(history, context, org, role, spoken):
     import anthropic
 
     client = _client()
@@ -158,11 +182,16 @@ def chat(history, org, membership, user, lang, spoken=False):
             raise ViciUnavailable("Vici is busy right now. Try again in a minute.") from exc
         except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
             log.error("Vici: Anthropic credentials rejected")
+            cache.set(RESTING, 1, REST_SECONDS)
             raise ViciUnavailable("Vici is not configured correctly on this server.") from exc
         except anthropic.APIConnectionError as exc:
             raise ViciUnavailable("Vici could not be reached. Check the connection and try again.") from exc
         except anthropic.APIStatusError as exc:
-            log.error("Vici: API error %s", exc.status_code)
+            if "credit balance" in str(exc):
+                log.error("Vici: the Anthropic account has no credit. Add credit at platform.claude.com, Plans & Billing")
+                cache.set(RESTING, 1, REST_SECONDS)
+            else:
+                log.error("Vici: API error %s", exc.status_code)
             raise ViciUnavailable("Vici had a problem answering. Try again.") from exc
 
         u = resp.usage

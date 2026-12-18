@@ -9,6 +9,7 @@ See .env.example for the full list.
 """
 
 import os
+import sys
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -99,6 +100,7 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 CORS_ALLOW_CREDENTIALS = True
+CORS_EXPOSE_HEADERS = ["Retry-After"]
 
 # CSRF Trusted Origins (required for POST/auth requests on custom domains)
 CSRF_TRUSTED_ORIGINS = [
@@ -216,6 +218,50 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+    "DEFAULT_THROTTLE_CLASSES": ["config.throttles.Visitors", "config.throttles.Members"],
+    # How many of our own proxies a request passes before it gets here. Addresses further back in
+    # X-Forwarded-For were written by the caller. Set 2 when a CDN or load balancer sits before nginx.
+    "NUM_PROXIES": int(os.environ.get("TRUSTED_PROXIES", "1")),
+}
+
+# ---------------------------------------------------------------------------
+# Request limits (config/throttles.py). Change one with RATE_LIMITS="login=20/15m,visitor=900/1m".
+# An address can stand for many people here: mobile networks share one between their customers.
+# ---------------------------------------------------------------------------
+TESTING = "test" in sys.argv[1:2]
+RATE_LIMITS = {
+    "visitor": "600/1m",
+    "member": "300/1m",
+    "login": "10/15m",
+    "login-account": "60/1h",
+    "login-address": "150/15m",
+    "register": "40/1h",
+    "google": "100/1h",
+    "admin-login": "10/15m",
+    "code-phone-hour": "5/1h",
+    "code-phone-day": "10/1d",
+    "code-address": "30/1h",
+    "code-total": "3000/1d",
+    "code-check": "15/15m",
+    "code-check-address": "150/15m",
+    "vici-chat": "20/1m",
+    "vici": "60/1m",
+    "vici-page": "60/1m",
+    "trade": "120/1h",
+    "public-form": "10/1h",
+    "trace": "60/1m",
+}
+for _pair in filter(None, os.environ.get("RATE_LIMITS", "").split(",")):
+    _name, _rate = _pair.split("=")
+    RATE_LIMITS[_name.strip()] = _rate.strip()
+if TESTING:
+    RATE_LIMITS = {}  # the tests of the limits switch them on
+
+# The most the whole platform may send to the AI services in a day, staff included. Protects the bill.
+PLATFORM_DAILY = {
+    "ai_questions": int(os.environ.get("AI_DAILY_QUESTIONS", "2000")),
+    "voice": int(os.environ.get("AI_DAILY_VOICE", "10000")),
+    "translate": int(os.environ.get("AI_DAILY_TRANSLATED_CHARACTERS", "3000000")),
 }
 
 # Session token lifetime — tokens older than this are rejected (default: 7 days)
@@ -316,9 +362,15 @@ CACHES = {
         "LOCATION": os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/1"),
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            "IGNORE_EXCEPTIONS": True,  # the site works without its cache, only slower
+            "SOCKET_CONNECT_TIMEOUT": 1,
+            "SOCKET_TIMEOUT": 2,
         }
     }
 }
+DJANGO_REDIS_LOG_IGNORED_EXCEPTIONS = True
+if TESTING:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 # ---------------------------------------------------------------------------
 # Security Headers

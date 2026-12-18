@@ -8,6 +8,7 @@ router.register(r"org/(?P<org_slug>[-\w]+)/lessons", views.LessonViewSet, basena
 
 urlpatterns = [
     path("status/", views.StatusView.as_view(), name="vici-status"),
+    path("wake/", views.WakeView.as_view()),
     path("languages/", views.LanguagesView.as_view(), name="vici-languages"),
     path("phrases/<slug:target>/", views.PhrasesView.as_view(), name="vici-phrases"),
     path("page/", views.PageView.as_view(), name="vici-page"),

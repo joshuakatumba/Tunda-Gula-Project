@@ -7,13 +7,14 @@ from django.utils import timezone
 # pyrefly: ignore [missing-import]
 from rest_framework import generics, permissions, status
 # pyrefly: ignore [missing-import]
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 # pyrefly: ignore [missing-import]
 from rest_framework.response import Response
 # pyrefly: ignore [missing-import]
 from rest_framework.authtoken.models import Token
 # pyrefly: ignore [missing-import]
 from django.conf import settings as django_settings
+from config import throttles
 from notifications.sms import send_sms
 from .permissions import IsPlatformAdmin
 
@@ -46,6 +47,11 @@ from .serializers import (
 )
 
 
+def _body(request):
+    """The request's fields. A body that is not an object has none."""
+    return request.data if hasattr(request.data, "get") else {}
+
+
 class RegisterView(generics.CreateAPIView):
     """
     POST /api/v1/accounts/register/
@@ -54,6 +60,7 @@ class RegisterView(generics.CreateAPIView):
     """
     serializer_class = UserRegistrationSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [throttles.Register]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -71,14 +78,15 @@ class RegisterView(generics.CreateAPIView):
 
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
+@throttle_classes(throttles.LOGIN)
 def login_view(request):
     """
     POST /api/v1/accounts/login/
     Standard email and password login flow.
     Supports email or phone lookup.
     """
-    identifier = request.data.get("email") or request.data.get("phone") or request.data.get("username")
-    password = request.data.get("password")
+    identifier = _body(request).get("email") or _body(request).get("phone") or _body(request).get("username")
+    password = _body(request).get("password")
 
     if not identifier:
         return Response({"error": "Email address is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -110,6 +118,7 @@ def login_view(request):
 
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
+@throttle_classes([throttles.GoogleLogin])
 def google_auth_view(request):
     """
     POST /api/v1/accounts/google/
@@ -120,7 +129,7 @@ def google_auth_view(request):
     import urllib.request
     import urllib.parse
 
-    credential = request.data.get("credential")
+    credential = _body(request).get("credential")
     if not credential:
         return Response({"error": "Google credential is required."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -151,7 +160,7 @@ def google_auth_view(request):
             return Response({"error": "Account is disabled. Please contact support."}, status=status.HTTP_403_FORBIDDEN)
     else:
         name = (info.get("name") or email.split("@")[0])[:200]
-        buyer_type = request.data.get("buyer_type") or User.BuyerType.HOUSEHOLD
+        buyer_type = _body(request).get("buyer_type") or User.BuyerType.HOUSEHOLD
         if buyer_type not in [c[0] for c in User.BuyerType.choices]:
             buyer_type = User.BuyerType.HOUSEHOLD
         user = User.objects.create_user(
@@ -159,7 +168,7 @@ def google_auth_view(request):
             name=name,
             role=User.Role.BUYER,
             buyer_type=buyer_type,
-            district=request.data.get("district", "Kampala")[:100],
+            district=_body(request).get("district", "Kampala")[:100],
             otp_verified=True,
         )
 
@@ -178,6 +187,7 @@ from . import otp_service
 
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
+@throttle_classes(throttles.SEND_CODE)
 def send_otp_view(request):
     """
     POST /send-otp/ and POST /api/v1/accounts/otp/request/
@@ -188,7 +198,7 @@ def send_otp_view(request):
     5. Send the SMS through Twilio Programmable Messaging.
     6. Return a success response without exposing OTP or printing to console.
     """
-    raw_phone = request.data.get("phone")
+    raw_phone = _body(request).get("phone")
     if not raw_phone:
         return Response({"error": "Phone number is required."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -205,6 +215,7 @@ request_otp = send_otp_view
 
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
+@throttle_classes(throttles.CHECK_CODE)
 def verify_otp_view(request):
     """
     POST /verify-otp/ and POST /api/v1/accounts/otp/verify/
@@ -215,8 +226,8 @@ def verify_otp_view(request):
     5. Delete the OTP after successful verification so it cannot be reused.
     6. Authenticate user if account exists, or return verification proof for registration.
     """
-    raw_phone = request.data.get("phone")
-    raw_code = request.data.get("code")
+    raw_phone = _body(request).get("phone")
+    raw_code = _body(request).get("code")
 
     if not raw_phone:
         return Response({"error": "Phone number is required."}, status=status.HTTP_400_BAD_REQUEST)

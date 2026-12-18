@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
-import { api, setPlanLimitHandler } from "../api/client";
+import { api, setPlanLimitHandler, setTooFastHandler } from "../api/client";
 import { translate, useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
 import { Modal } from "./Modal";
@@ -19,6 +19,10 @@ const reason = ({ code, metric, limit, feature }) => {
 
 // The server refuses anything past a plan's limit. Say so in the person's language and open the upgrade screen.
 setPlanLimitHandler((data) => { openUpgrade(data); return reason(data); });
+
+setTooFastHandler((seconds) => (seconds < 60
+  ? translate("limit.wait_seconds", { n: seconds })
+  : translate("limit.wait_minutes", { n: Math.ceil(seconds / 60) })));
 
 /** My own plan as a seller or buyer. `changed` asks again, for example after a listing is added. */
 export function useAccountPlan(changed) {
