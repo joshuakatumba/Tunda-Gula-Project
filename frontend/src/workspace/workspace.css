@@ -423,7 +423,7 @@ body:has(> .live) .ws-top .vici-ctls, body:has(> .ws-drawer.vici) .ws-top .vici-
 :is(.ws, .site, .ws-overlay, .ws-drawer) :is(input, select, textarea):is(.ws-input, .ws-select, .ws-textarea):not([type="checkbox"]):not([type="radio"]) {
   height: 44px; padding: 0 16px; font-size: 15px; line-height: 1.4; border-radius: var(--r); border: 1px solid var(--color-pebble);
 }
-:is(.ws, .site, .ws-overlay, .ws-drawer) select.ws-select:not([type="checkbox"]) { padding-right: 40px; background-position: right 14px center; background-size: 16px; }
+:is(.ws, .site, .ws-overlay, .ws-drawer) select.ws-select:not([type="checkbox"]) { padding-right: 40px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; background-position: right 14px center; background-size: 16px; }
 :is(.ws, .site, .ws-overlay, .ws-drawer) textarea.ws-textarea:not([type="checkbox"]) { height: auto; min-height: 96px; padding: 12px 16px; }
 :is(.ws, .site, .ws-overlay, .ws-drawer) input.ws-input.search:not([type="checkbox"]) { padding-left: 40px; border-radius: var(--r-pill); }
 :is(.ws, .site, .ws-overlay, .ws-drawer) :is(input, select, textarea):is(.ws-input, .ws-select, .ws-textarea):focus { border-color: var(--color-forest-ink); box-shadow: none; }

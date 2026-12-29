@@ -286,7 +286,7 @@ function QuickCreate({ onClose }) {
   const navigate = useNavigate();
   useOutside(ref, onClose);
   return (
-    <div ref={ref} style={{ ...menuStyle, right: 0 }}>
+    <div ref={ref} className="ws-quick" style={{ ...menuStyle, right: 0 }}>
       {QUICK.filter((q) => !q.feature || has(q.feature)).map((q) => (
         <button key={q.label} className="ws-cmd-item" style={{ width: "100%", border: 0, background: "none", font: "inherit", textAlign: "left" }}
           onClick={() => { onClose(); navigate(to(q.to)); }}>

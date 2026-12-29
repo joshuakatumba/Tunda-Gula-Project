@@ -67,8 +67,8 @@ export function MarketHome() {
       </form>
       <div className="ws-row" style={{ marginBottom: 24 }}>
         <Seg value={filters.category || ""} onChange={(v) => set("category", v)} options={[["", t("ws.all")], ...CATEGORIES.map((c) => [c, t(`cat.${c}`)])]} />
-        <div style={{ width: 140 }}><Select value={filters.incoterm || ""} placeholder={t("mk.any_incoterm")} options={INCOTERMS} onChange={(e) => set("incoterm", e.target.value)} aria-label="Incoterm" /></div>
-        <div style={{ width: 160 }}><Select value={filters.month || ""} placeholder={t("mk.any_month")} options={MONTHS.map((m, i) => [String(i + 1), m])} onChange={(e) => set("month", e.target.value)} aria-label={t("mk.available_in")} /></div>
+        <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={filters.incoterm || ""} placeholder={t("mk.any_incoterm")} options={INCOTERMS} onChange={(e) => set("incoterm", e.target.value)} aria-label="Incoterm" /></div>
+        <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={filters.month || ""} placeholder={t("mk.any_month")} options={MONTHS.map((m, i) => [String(i + 1), m])} onChange={(e) => set("month", e.target.value)} aria-label={t("mk.available_in")} /></div>
         <label className="ws-check"><input type="checkbox" checked={filters.certified === "1"} onChange={(e) => set("certified", e.target.checked ? "1" : "")} /> {t("mk.certified")}</label>
         <label className="ws-check"><input type="checkbox" checked={filters.verified === "1"} onChange={(e) => set("verified", e.target.checked ? "1" : "")} /> {t("mk.verified")}</label>
       </div>
