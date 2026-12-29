@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Check as CheckIcon, FileUp, ShieldCheck, UserPlus, Wallet as WalletIcon, History, Landmark, Trash2, Upload } from "lucide-react";
+import { Check as CheckIcon, FileUp, ShieldCheck, UserPlus, Wallet as WalletIcon, History, Landmark, Trash2, Upload } from "../../icons";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { PlanLimits } from "../../components/PlanLimits";

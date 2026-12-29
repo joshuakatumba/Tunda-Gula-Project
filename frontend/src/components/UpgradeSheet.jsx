@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Check } from "../icons";
 import { toast } from "sonner";
 import { api, setPlanLimitHandler, setTooFastHandler } from "../api/client";
 import { translate, useI18n } from "../context/I18nContext";

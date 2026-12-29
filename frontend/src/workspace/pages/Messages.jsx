@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { MessageSquare, Send } from "lucide-react";
+import { MessageSquare, Send } from "../../icons";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";

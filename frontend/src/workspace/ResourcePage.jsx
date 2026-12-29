@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Plus, Pencil, Trash2, Lock } from "lucide-react";
+import { Plus, Pencil, Trash2, Lock } from "../icons";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { useI18n } from "../context/I18nContext";

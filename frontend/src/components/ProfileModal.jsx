@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LogOut, Loader2 } from "lucide-react";
+import { LogOut, Loader2 } from "../icons";
 import { Modal } from "./Modal";
 import { Field } from "./Field";
 import { Button } from "./ui/Button";

@@ -36,7 +36,7 @@ export default function PreOrders({ plans, onPreorder }) {
                     {p.district} · {dshort(p.harvest)}
                   </div>
                   <div style={{ fontSize: 17, fontWeight: 700, color: "var(--color-forest-ink)" }}>
-                    {ugx(p.price)} <span style={{ fontSize: 12, fontWeight: 400, color: "var(--color-pebble)" }}>/{tu(p.unit)}</span>
+                    {ugx(p.price)} <span style={{ fontSize: 12, fontWeight: 400, color: "var(--color-pebble)" }}> {t("per", { unit: tu(p.unit) })}</span>
                   </div>
                   <div>
                     <div style={{ height: 5, backgroundColor: "var(--color-fog)", borderRadius: "var(--radius-full)", overflow: "hidden", marginBottom: 4 }}>

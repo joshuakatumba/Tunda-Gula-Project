@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Loader2, TrendingUp, Download, Trash2, ShieldCheck } from "lucide-react";
+import { Loader2, TrendingUp, Download, Trash2, ShieldCheck } from "../icons";
 import { ugx } from "../utils/helpers";
 import { Head } from "../components/Head";
 import { Stat } from "../components/Stat";

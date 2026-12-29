@@ -336,8 +336,7 @@ input::placeholder, textarea::placeholder {
 .veil {
   position: fixed;
   inset: 0;
-  background: rgba(22, 51, 0, 0.6); /* forest ink semi-transparent */
-  backdrop-filter: blur(8px);
+  background: rgba(14, 24, 8, 0.62);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1427,8 +1426,6 @@ input::placeholder, textarea::placeholder {
 .tb-lang { min-width: 40px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: var(--color-fog); }
 .tb-lang { gap: 6px; white-space: nowrap; }
 .lang-menu { position: relative; }
-.lang-menu .fold-menu { max-height: min(60dvh, 440px); overflow-y: auto; overscroll-behavior: contain; }
-.lang-menu .fold-menu-item { min-height: 44px; }
 .lang-mic { color: var(--color-slate); }
 .lang-on { margin-left: auto; }
 .tb-user { text-align: right; line-height: 1.25; padding: 0 4px; }

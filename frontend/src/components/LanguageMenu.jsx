@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Globe, Mic } from "lucide-react";
+import { Check, Globe } from "../icons";
 import { useI18n } from "../context/I18nContext";
 
-/** The language button in every top bar, on every screen size. A microphone marks languages Vici can hear. */
+/** The language button in every top bar, on every screen size. */
 export const LanguageMenu = () => {
   const { t, lang, setLang, languages } = useI18n();
   const [open, setOpen] = useState(false);
@@ -29,7 +29,6 @@ export const LanguageMenu = () => {
             <button key={l.code} type="button" role="menuitemradio" aria-checked={l.code === lang}
               className={`fold-menu-item ${l.code === lang ? "active" : ""}`} onClick={() => { setLang(l.code); setOpen(false); }}>
               <span>{l.native}</span>
-              {l.hears && <Mic size={14} className="lang-mic" />}
               {l.code === lang && <Check size={16} className="lang-on" />}
             </button>
           ))}

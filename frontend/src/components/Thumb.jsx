@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Package } from "lucide-react";
+import { Package } from "../icons";
 import { resolveMediaUrl } from "../utils/media";
 export const Thumb = ({ src, alt, size = 48, fallback = <Package size="50%" />, className = "" }) => {
   const [error, setError] = useState(false);

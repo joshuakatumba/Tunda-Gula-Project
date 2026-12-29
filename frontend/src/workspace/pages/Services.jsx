@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useParams } from "react-router-dom";
-import { Wrench, Inbox, Search } from "lucide-react";
+import { Wrench, Inbox, Search } from "../../icons";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";

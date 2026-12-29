@@ -1,4 +1,4 @@
-import { Apple, Leaf, Wheat, Nut, Carrot } from "lucide-react";
+import { Apple, Leaf, Wheat, Nut, Carrot } from "../icons";
 export const CATEGORIES = ["Fruits", "Vegetables", "Cereals", "Legumes", "Tubers"];
 export const EMOJI = {
   Fruits: <Apple size="1em" />,

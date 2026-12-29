@@ -7,7 +7,7 @@ import { Badge } from "../components/Badge";
 import { Field } from "../components/Field";
 import { Button } from "../components/ui/Button";
 import { ENDPOINTS } from "../api/endpoints";
-import { Mic, Loader2 } from "lucide-react";
+import { Mic, Loader2, ShieldCheck } from "../icons";
 import { SkeletonGrid } from "../components/ui/Skeleton";
 import { getCached } from "../utils/apiCache";
 import { useDebounce } from "../utils/debounce";
@@ -114,7 +114,7 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     fallback={EMOJI[l.cat]}
     size="100%"
     className="listing-thumb"
-  /></div><div style={{ padding: "12px", display: "flex", flexDirection: "column", gap: "4px", flex: 1 }}><h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "var(--color-obsidian)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tp(l.name)}</h3><div style={{ fontSize: "12px", color: "var(--color-slate)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.district}{l.verified ? " · ✓" : ""}</div><div style={{ fontSize: "15px", fontWeight: 700, color: "var(--color-forest-ink)", marginTop: 4 }}>{ugx(l.price)} <span style={{ fontSize: "11px", fontWeight: 400, color: "var(--color-pebble)" }}>/{tu(l.unit)}</span></div></div></button>)}</div>}{showFilters && <Modal
+  /></div><div style={{ padding: "12px", display: "flex", flexDirection: "column", gap: "4px", flex: 1 }}><h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "var(--color-obsidian)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tp(l.name)}</h3><div style={{ fontSize: "12px", color: "var(--color-slate)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.district}{l.verified && <ShieldCheck size={13} style={{ marginLeft: 4, verticalAlign: "-2px", color: "#2f7d32" }} />}</div><div style={{ fontSize: "15px", fontWeight: 700, color: "var(--color-forest-ink)", marginTop: 4 }}>{ugx(l.price)} <span style={{ fontSize: "11px", fontWeight: 400, color: "var(--color-pebble)" }}> {t("per", { unit: tu(l.unit) })}</span></div></div></button>)}</div>}{showFilters && <Modal
     title={t("common.filter")}
     onClose={() => setShowFilters(false)}
     footer={<Button block variant="primary" onClick={() => setShowFilters(false)}>

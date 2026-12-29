@@ -3,7 +3,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, usePa
 import {
   ChevronDown, ChevronsUpDown, Lock, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Store, Check,
   Scale, User, UserPlus, Package, Megaphone, Route as RouteIcon, ArrowRight,
-} from "lucide-react";
+} from "../icons";
 import { api } from "../api/client";
 import { useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
@@ -172,7 +172,7 @@ export default function Shell() {
         <div className="ws-body">
           <aside className="ws-side" aria-label={t("ws.nav.label")}>
             <div className="ws-side-top" style={{ position: "relative" }}>
-              <button className="ws-org-btn" onClick={() => setSwitcher((s) => !s)} aria-expanded={switcher}>
+              <button className="ws-org-btn" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSwitcher((s) => (s ? false : collapsed && window.innerWidth > 900 ? r : true)); }} aria-expanded={!!switcher}>
                 <OrgLogo org={org} />
                 <div style={{ minWidth: 0 }}>
                   <div className="ws-org-name" translate="no">{org.name}</div>
@@ -180,7 +180,8 @@ export default function Shell() {
                 </div>
                 {!collapsed && <ChevronsUpDown size={16} style={{ marginLeft: "auto", color: "var(--g-400)" }} />}
               </button>
-              {switcher && <OrgSwitcher current={org.slug} onClose={() => setSwitcher(false)} />}
+              <button className="ws-fold ws-desk-only" onClick={toggleCollapse} aria-label={t(collapsed ? "ws.expand" : "ws.collapse")} title={t(collapsed ? "ws.expand" : "ws.collapse")} aria-pressed={collapsed}>{collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}</button>
+              {switcher && <OrgSwitcher current={org.slug} anchor={typeof switcher === "object" ? switcher : null} onClose={() => setSwitcher(false)} />}
             </div>
             <nav className="ws-nav">
               {groups.map((g) => {
@@ -200,13 +201,10 @@ export default function Shell() {
             <div className="ws-side-foot">
               <NavItem item={SETTINGS_ITEM} />
               <Link to="/market" className="ws-link"><Store size={18} /><span>{t("ws.nav.public_market")}</span></Link>
-              <button className="ws-link ws-desk-only" style={{ border: 0, background: "none", cursor: "pointer", font: "inherit" }} onClick={toggleCollapse}>
-                {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>{t("ws.collapse")}</span>
-              </button>
             </div>
           </aside>
 
-            <main className="ws-content">
+            <main className="ws-content page-fade" key={loc.pathname}>
               {org.plan_status === "pending_payment" && (
                 <div className="ws-alert warn" style={{ marginBottom: 16 }}>
                   <span>{t("org.plan_pending", { plan: t(`org.plan_${org.requested_plan}`) })}</span>
@@ -249,14 +247,14 @@ function useOutside(ref, onClose) {
 
 const menuStyle = { position: "absolute", top: "calc(100% + 4px)", zIndex: 70, background: "var(--surface-card)", color: "var(--text-secondary)", border: "1px solid var(--border-subtle)", borderRadius: "var(--r-lg)", boxShadow: "var(--sh-2)", padding: 8, minWidth: 260 };
 
-function OrgSwitcher({ current, onClose }) {
+function OrgSwitcher({ current, onClose, anchor }) {
   const { t } = useI18n();
   const ref = useRef(null);
   const [orgs, setOrgs] = useState(null);
   useOutside(ref, onClose);
   useEffect(() => { api.get("/org/").then((r) => setOrgs(asList(r))).catch(() => setOrgs([])); }, []);
   return (
-    <div ref={ref} style={{ ...menuStyle, left: 8, right: 8, minWidth: 0 }}>
+    <div ref={ref} style={anchor ? { ...menuStyle, position: "fixed", top: anchor.top, left: anchor.right + 8, right: "auto", width: 280, maxHeight: `calc(100dvh - ${anchor.top + 16}px)`, overflowY: "auto" } : { ...menuStyle, left: 8, right: 8, minWidth: 0 }}>
       <div className="ws-cmd-sec">{t("ws.your_orgs")}</div>
       {!orgs ? <Skeleton rows={2} /> : orgs.map((o) => (
         <Link key={o.slug} to={`/app/${o.slug}/dashboard`} className="ws-cmd-item" onClick={onClose}>

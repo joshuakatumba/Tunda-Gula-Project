@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { Boxes, Route, QrCode, Printer, Lock as LockIcon, Store, ExternalLink } from "lucide-react";
+import { Boxes, Route, QrCode, Printer, Lock as LockIcon, Store, ExternalLink } from "../../icons";
 import { toast } from "sonner";
 import QRCode from "qrcode";
 import { api } from "../../api/client";
