@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "../icons";
 import { ugx, STATUS_TONE } from "../utils/helpers";
 import { Head } from "../components/Head";
 import { Badge } from "../components/Badge";

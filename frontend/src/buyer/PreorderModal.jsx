@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Smartphone } from "lucide-react";
+import { Smartphone } from "../icons";
 import { ugx, dshort } from "../utils/helpers";
 import { Modal } from "../components/Modal";
 import { Field } from "../components/Field";

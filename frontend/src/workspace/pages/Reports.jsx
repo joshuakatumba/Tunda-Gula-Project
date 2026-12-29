@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FileDown, ShoppingBasket, Banknote, Boxes, Sprout, ShoppingCart, Users, Receipt } from "lucide-react";
+import { FileDown, ShoppingBasket, Banknote, Boxes, Sprout, ShoppingCart, Users, Receipt } from "../../icons";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";

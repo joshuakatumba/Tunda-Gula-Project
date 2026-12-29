@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { TrendingUp, Repeat } from "lucide-react";
+import { TrendingUp, Repeat, TrendingDown } from "../icons";
 import { ugx } from "../utils/helpers";
 import { Head } from "../components/Head";
 import { Badge } from "../components/Badge";
@@ -50,9 +50,9 @@ export default function SellerHome({ session, mine, myOrders, gross, advance, on
           <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
             {pulse.map((p) => (
               <div key={p.crop} style={{ fontSize: 12 }}>
-                <strong>{tp(p.crop)}</strong>: {ugx(p.current_price)}/{tu(p.unit)}{" "}
+                <strong>{tp(p.crop)}</strong>: {ugx(p.current_price)} {t("per", { unit: tu(p.unit) })}{" "}
                 <span style={{ fontWeight: 700, color: p.signal === "rise" ? "var(--color-forest-ink)" : p.signal === "dip" ? "var(--color-alarm-red)" : "var(--color-slate)" }}>
-                  {p.signal === "rise" ? "▲" : p.signal === "dip" ? "▼" : "–"}
+                  {p.signal === "rise" ? <TrendingUp size={14} /> : p.signal === "dip" ? <TrendingDown size={14} /> : null}
                 </span>
               </div>
             ))}

@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, X } from "lucide-react";
+import { Check, X } from "../../icons";
 import { useI18n } from "../../context/I18nContext";
 import { Button } from "../ui";
 

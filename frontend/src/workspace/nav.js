@@ -2,7 +2,7 @@ import {
   LayoutDashboard, MessageSquare, Package, ShoppingCart, FileText, Megaphone, BarChart3, Users, Scale, ClipboardList,
   Wallet, Warehouse, Building2, Truck, ShieldCheck, Sprout, CreditCard, Map, Boxes, Route, Landmark, Banknote, Inbox,
   FolderKanban, Wrench, Search, FileBarChart, Settings,
-} from "lucide-react";
+} from "../icons";
 
 export const ALL = ["owner", "manager", "clerk", "field_officer", "accountant", "viewer"];
 export const ADMIN = ["owner", "manager"];

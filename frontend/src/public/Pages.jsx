@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { Check, ArrowRight, ShieldCheck, Truck, ClipboardCheck, Search } from "lucide-react";
+import { Check, ArrowRight, ShieldCheck, Truck, ClipboardCheck, Search } from "../icons";
 import { toast } from "sonner";
 import QRCode from "qrcode";
 import { PlanLimits } from "../components/PlanLimits";
 import { useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api/client";
-import { useSite, SOLUTIONS } from "./SiteLayout";
+import { useSite, SOLUTIONS, SOL_IMG } from "./SiteLayout";
+import { PhotoHero } from "./PhotoHero";
 import { Badge, Button, Card, Empty, ErrorNote, Kpi, Seg, Skeleton, StatusBadge, Table, date, dateTime, num, today, ugx, useFetch } from "../workspace/ui";
 
 const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "trace_branding"];
@@ -20,11 +21,10 @@ export function Pricing() {
   const plans = useFetch("/public/plans/");
   const [period, setPeriod] = useState("monthly");
   return (
+    <>
+    <PhotoHero img="/images/field.jpg" size="sm" title={t("ph.pricing")} text={t("ph.pricing.text")} />
     <section className="site-sec">
-      <div className="site-eyebrow">{t("site.pricing")}</div>
-      <h1 className="site-h1" style={{ marginTop: 8 }}>{t("site.pricing_title")}</h1>
-      <p className="site-lead">{t("site.pricing_lead")}</p>
-      <div style={{ margin: "32px 0 24px" }}><Seg value={period} onChange={setPeriod} options={[["monthly", t("ws.st.monthly")], ["yearly", t("ws.st.yearly")]]} /></div>
+      <div style={{ margin: "0 0 24px" }}><Seg value={period} onChange={setPeriod} options={[["monthly", t("ws.st.monthly")], ["yearly", t("ws.st.yearly")]]} /></div>
       {plans.loading ? <Skeleton /> : plans.error ? <ErrorNote error={plans.error} onRetry={plans.reload} /> : (
         <div className="ws-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
           {plans.data.map((p) => {
@@ -51,6 +51,7 @@ export function Pricing() {
       )}
       <p className="ws-small ws-muted" style={{ marginTop: 24 }}>{t("site.pricing_note")}</p>
     </section>
+    </>
   );
 }
 
@@ -64,17 +65,10 @@ export function Solution() {
   if (!sol) return <Navigate to="/" replace />;
   return (
     <>
-      <section className="site-hero">
-        <div className="site-sec">
-          <div className="ws-row" style={{ gap: 12 }}><div className="site-feature" style={{ padding: 0, border: 0, background: "none" }}><div className="ic"><sol.icon size={20} /></div></div><div className="site-eyebrow">{t(`site.sol.${slug}.name`)}</div></div>
-          <h1 className="site-h1" style={{ marginTop: 16 }}>{t(`site.sol.${slug}.title`)}</h1>
-          <p className="site-lead">{t(`site.sol.${slug}.lead`)}</p>
-          <div className="ws-row">
-            <Button variant="primary" className="site-btn-lg" onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.cta_workspace")} <ArrowRight size={18} /></Button>
-            <a href="/#demo" className="ws-btn secondary site-btn-lg">{t("site.book_demo")}</a>
-          </div>
-        </div>
-      </section>
+      <PhotoHero img={SOL_IMG[slug] || "/images/beans.jpg"} title={t(`site.sol.${slug}.title`)} text={t(`site.sol.${slug}.name`)}>
+        <Button variant="primary" className="site-btn-lg" onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.cta_workspace")}</Button>
+        <a href="/#demo" className="ws-btn secondary site-btn-lg">{t("site.book_demo")}</a>
+      </PhotoHero>
       <section className="site-sec">
         <div className="ws-grid c2">
           {[1, 2, 3, 4].map((n) => (
@@ -114,12 +108,7 @@ export function TracePage() {
 
   if (!code) {
     return (
-      <section className="site-sec">
-        <div className="site-eyebrow">{t("site.trace")}</div>
-        <h1 className="site-h1" style={{ marginTop: 8 }}>{t("site.trace_title")}</h1>
-        <p className="site-lead">{t("site.trace_lead")}</p>
-        <div style={{ marginTop: 32 }}>{lookup}</div>
-      </section>
+      <PhotoHero img="/images/grain.jpg" title={t("site.trace_title")} text={t("ph.trace.text")}>{lookup}</PhotoHero>
     );
   }
   if (loading) return <section className="site-sec"><Skeleton rows={6} /></section>;
@@ -198,11 +187,10 @@ export function National() {
   if (!user) return <section className="site-sec"><Empty title={t("site.nat_signin")} text={t("site.nat_signin_d")} /></section>;
   const download = () => api.download(`/org/national/summary/?from=${from}&to=${to}&format=csv`, `national-summary-${from}-${to}.csv`).catch((e) => toast.error(e.message));
   return (
+    <>
+    <PhotoHero img="/images/tomato-farmer.jpg" size="sm" title={t("site.nat_title")} text={t("ph.national.text")} />
     <section className="site-sec">
-      <div className="site-eyebrow">{t("site.sol.government.name")}</div>
-      <h1 className="site-h1" style={{ marginTop: 8 }}>{t("site.nat_title")}</h1>
-      <p className="site-lead">{t("site.nat_lead")}</p>
-      <div className="ws-row" style={{ gap: 16, alignItems: "flex-end", margin: "24px 0" }}>
+      <div className="ws-row" style={{ gap: 16, alignItems: "flex-end", margin: "0 0 24px" }}>
         <label className="ws-field"><span>{t("ws.rp.from")}</span><input className="ws-input" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="ws-field"><span>{t("ws.rp.to")}</span><input className="ws-input" type="date" value={to} max={today()} onChange={(e) => setTo(e.target.value)} /></label>
         <Button onClick={download} disabled={!data}>{t("ws.rp.download")}</Button>
@@ -235,6 +223,7 @@ export function National() {
         </div>
       )}
     </section>
+    </>
   );
 }
 

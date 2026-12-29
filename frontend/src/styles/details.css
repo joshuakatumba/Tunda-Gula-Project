@@ -1,0 +1,105 @@
+/* Small details: crop colors, clear hover states, page fade. Loaded last. */
+:root {
+  --tg-maize: #c98a0b;  --tg-maize-soft: #fbefd0;
+  --tg-clay: #b8532a;   --tg-clay-soft: #f8e1d4;
+  --tg-sky: #2a6f9e;    --tg-sky-soft: #dceaf4;
+  --tg-leaf: #2f7d32;   --tg-leaf-soft: #dff0d6;
+  --tg-berry: #9c3a64;  --tg-berry-soft: #f4dde8;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* Price ticker: up is leaf green, down is clay, no mark when nothing changed */
+html .chalk .c-move { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; margin-left: 4px; }
+html .chalk .c-move.up { color: #8fe060; }
+html .chalk .c-move.down { color: #ff8a65; }
+html .mk-verified { color: var(--tg-sky); margin-left: 4px; vertical-align: -2px; }
+
+/* Status badges pick up the crop colors */
+html .ws-badge.info { background: var(--tg-sky-soft); color: var(--tg-sky); }
+html .ws-badge.warn { background: var(--tg-maize-soft); color: #8a5a00; }
+html .ws-badge.ok { background: var(--tg-leaf-soft); color: var(--tg-leaf); }
+
+/* Hover must always be visible: a clear color step, text never fades into the fill */
+html .ws-btn, html .btn, html .btn-sm, html .lp-chip, html .lp-join, html .lp-login, html .cart-go, html .site-nav > a, html .site-nav > div > button {
+  transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease), transform .18s var(--ease);
+}
+html .ws-btn.primary:hover:not(:disabled) { background: #0f2400; box-shadow: 0 4px 14px rgba(22, 51, 0, .25); }
+html .ws-btn.accent:hover:not(:disabled) { background: #8bd85a; box-shadow: 0 4px 14px rgba(76, 154, 31, .28); }
+html .ws-btn.secondary:hover:not(:disabled) { background: var(--tg-leaf-soft); border-color: var(--tg-leaf); color: var(--color-forest-ink); }
+html .ws-btn.ghost:hover:not(:disabled) { background: rgba(22, 51, 0, .07); }
+html .ws-btn:active:not(:disabled), html .lp-chip:active, html .cart-go:active, html .lp-cta:active { transform: scale(.98); }
+html .cart-go:hover { background: #0f2400; }
+html .lp-chip:hover { background: var(--lp-lime, #9fe870); color: #163300; }
+html .lp-chip-dark:hover { background: #0f2400; color: #fff; }
+
+/* On photos, the light buttons stay light on hover */
+html .ph-actions .ws-btn.secondary:hover:not(:disabled) { background: rgba(255, 255, 255, .3); border-color: #fff; color: #fff; }
+html .ph-actions .ws-btn.primary:hover:not(:disabled), html .ph-actions .ws-btn.accent:hover:not(:disabled) { background: #b6f08e; color: #163300; }
+
+/* Keyboard focus */
+html :is(.ws-btn, html .lp-chip, html .lp-cta, html .cart-go, html .lp-join):focus-visible { outline: 2px solid var(--tg-sky); outline-offset: 2px; }
+
+/* Page change: a short fade and rise, nothing more */
+html .page-fade { animation: page-in .28s var(--ease) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.lp { animation: page-in .3s var(--ease) both; }
+
+/* Loading placeholders shimmer softly */
+.skeleton, .sk { background: linear-gradient(90deg, #eef1ea 25%, #e2e7dc 50%, #eef1ea 75%) !important; background-size: 200% 100% !important; animation: tg-shine 1.3s linear infinite !important; }
+@keyframes tg-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-fade, .lp { animation: none; }
+  .skeleton, .sk { animation: none !important; }
+}
+
+/* Solution cards: a photo with the name on it, the whole card is the link */
+html .sol-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr)); gap: 16px; margin-top: 28px; }
+html .sol-card { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; background: #1c2a12; color: #fff; text-decoration: none; }
+html .sol-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s var(--ease); }
+html .sol-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8, 16, 4, .88) 0%, rgba(8, 16, 4, .35) 45%, rgba(8, 16, 4, 0) 70%); }
+html .sol-card:hover img { transform: scale(1.04); }
+html .sol-card:focus-visible { outline: 2px solid var(--tg-sky); outline-offset: 3px; }
+html .sol-text { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+html .sol-ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--color-lime-voltage); color: var(--color-forest-ink); margin-bottom: 4px; }
+html .sol-text b { font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.2; color: #fff; }
+html .sol-text small { font-size: 14px; line-height: 1.4; color: rgba(255, 255, 255, .86); }
+
+/* Calmer sizes on the public pages */
+html .site-sec { padding: 64px 24px; }
+html .site-h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 600; }
+html .site-h2 { font-size: clamp(24px, 2.8vw, 32px); font-weight: 600; }
+html .site-feature { padding: 24px; gap: 10px; border-radius: 20px; }
+html .site-feature .ic { width: 40px; height: 40px; }
+html .site-feature h3 { font-size: 17px; font-weight: 600; }
+html .site-feature p { font-size: 15px; line-height: 1.5; }
+@media (max-width: 640px) {
+  html .site-sec { padding: 40px 16px; }
+  html .site-h1 { font-size: 28px; }
+  html .site-h2 { font-size: 22px; }
+  html .site-feature { padding: 18px; }
+  html .sol-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  html .sol-card { aspect-ratio: 3 / 4; border-radius: 16px; }
+  html .sol-text { padding: 12px; gap: 4px; }
+  html .sol-ic { width: 30px; height: 30px; }
+  html .sol-text b { font-size: 15px; }
+  html .sol-text small { display: none; }
+  html .ph-in { padding-top: 32px; padding-bottom: 24px; }
+  html .ph p { font-size: 15px; }
+}
+@media (max-width: 360px) {
+  html .sol-grid { grid-template-columns: 1fr; }
+  html .sol-card { aspect-ratio: 16 / 10; }
+}
+
+/* Workspace search: just an icon; clicking it opens the search box */
+html .ws-top .ws-search { min-width: 0; width: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+html .ws-top .ws-search span, html .ws-top .ws-search kbd { display: none; }
+
+/* The sidebar stays above the page, so its menus are never covered */
+@media (min-width: 901px) { html .ws-side { z-index: 30; } }
+html .ws-fold { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--surface-card); color: var(--color-slate); display: grid; place-items: center; cursor: pointer; }
+html .ws-fold:hover { background: var(--color-lime-voltage); border-color: var(--color-lime-voltage); color: var(--color-forest-ink); }
+@media (min-width: 901px) { html .ws.collapsed .ws-side-top { flex-direction: column; gap: 8px; } }
+/* The page fade ends without leaving a layer behind */
+html .page-fade { animation-fill-mode: backwards; }

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ExternalLink, ImagePlus, Megaphone, Package, ShoppingCart, Star, FileText, Check as CheckIcon, X } from "lucide-react";
+import { ExternalLink, ImagePlus, Megaphone, Package, ShoppingCart, Star, FileText, Check as CheckIcon, X } from "../../icons";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";
@@ -324,7 +324,7 @@ function RequestQuotes({ req, onClose }) {
             <div key={q.id} className="ws-list-item" style={{ paddingLeft: 0, paddingRight: 0 }}>
               <div className="main">
                 <div className="t">{q.seller_name}</div>
-                <div className="s">{ugx(q.unit_price)}/{q.unit} · {num(q.quantity)} {q.unit} · {q.incoterm} · {t("ws.valid_until_d", { d: date(q.valid_until) })}</div>
+                <div className="s">{ugx(q.unit_price)} {t("per", { unit: q.unit })} · {num(q.quantity)} {q.unit} · {q.incoterm} · {t("ws.valid_until_d", { d: date(q.valid_until) })}</div>
                 {q.notes && <div className="s">{q.notes}</div>}
               </div>
               <b className="ws-num">{ugx(q.total)}</b>

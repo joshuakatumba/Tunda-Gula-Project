@@ -48,6 +48,9 @@ export function translate(key, vars) {
 
 const I18nContext = createContext(null);
 
+/* The languages people can pick. Vici still hears the others. */
+const MENU = ["en", "lg", "nyn", "sw"];
+
 export function I18nProvider({ children }) {
   const [lang, setLangState] = useState(current);
   const [languages, setLanguages] = useState(BUILT_IN);
@@ -63,9 +66,10 @@ export function I18nProvider({ children }) {
 
   useEffect(() => {
     api.get("/vici/languages/").then((list) => {
-      if (!Array.isArray(list) || !list.length) return;
-      setLanguages(list);
-      if (!list.some((l) => l.code === current)) setLang("en");
+      const menu = MENU.map((c) => list.find((l) => l.code === c)).filter(Boolean);
+      if (!menu.length) return;
+      setLanguages(menu);
+      if (!menu.some((l) => l.code === current)) setLang("en");
     }).catch(() => { if (!DICTS[current]) setLang("en"); });
   }, [setLang]);
 

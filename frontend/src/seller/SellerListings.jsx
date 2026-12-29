@@ -64,7 +64,7 @@ export default function SellerListings({ mine, setListings, onCreateListing, onR
                   {tp(l.name)}
                 </h3>
                 <div style={{ fontSize: 14, fontWeight: 700, color: "var(--color-forest-ink)" }}>
-                  {ugx(l.price)} <span style={{ fontSize: 11, fontWeight: 400, color: "var(--color-pebble)" }}>/{tu(l.unit)}</span>
+                  {ugx(l.price)} <span style={{ fontSize: 11, fontWeight: 400, color: "var(--color-pebble)" }}> {t("per", { unit: tu(l.unit) })}</span>
                 </div>
                 <div style={{ marginTop: "auto", paddingTop: 6, borderTop: "1px solid var(--color-fog)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <input

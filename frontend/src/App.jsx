@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import "./styles/tundagula.css";
+import "./styles/topbar-brand.css";
+import "./styles/details.css";
 import { Toaster, toast } from "sonner";
 import { typeLabel } from "./utils/helpers";
 import { useAuth } from "./context/AuthContext";
@@ -10,7 +12,7 @@ import { PriceRail } from "./components/PriceRail";
 import { MobileNav } from "./components/MobileNav";
 import { BottomNav } from "./components/BottomNav";
 import { ProfileModal } from "./components/ProfileModal";
-import { User, LayoutGrid, Store } from "lucide-react";
+import { User, LayoutGrid, Store } from "./icons";
 import { AccountMenu } from "./components/AccountMenu";
 import { LanguageMenu } from "./components/LanguageMenu";
 import { UpgradeSheet } from "./components/UpgradeSheet";
@@ -308,7 +310,7 @@ function LegacyApp() {
       </div>
     );
   }
-  return <div className="tg"><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><LanguageMenu /><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link><Link to="/market" className="tb-ctl tb-text desktop-only">{t("site.marketplace")}</Link><AccountMenu
+  return <div className="tg">{screen === "landing" ? <Suspense fallback={<LazyFallback />}><Landing t={t} signedIn={!!session} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense> : <><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><LanguageMenu /><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link><Link to="/market" className="tb-ctl tb-text desktop-only">{t("site.marketplace")}</Link><AccountMenu
     userName={session.name}
     onLogout={signOut}
     items={[
@@ -320,7 +322,7 @@ function LegacyApp() {
     tabs={SIDEBAR_NAV[session.role]}
     activeTab={tab}
     onTabChange={handleTabChange}
-  /></div> : <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Button variant="text" className="btn-header" onClick={() => setAuth({ mode: "login" })} style={{ color: "var(--color-paper)", textDecoration: "none" }}>{t("nav.login")}</Button><Button variant="primary" className="btn-header" style={{ backgroundColor: "var(--color-lime-voltage)", color: "var(--color-forest-ink)" }} onClick={() => setAuth({ mode: "join" })}>{t("nav.join")}</Button></div>}</div></div></header><PriceRail t={t} />{screen === "landing" && <Suspense fallback={<LazyFallback />}><Landing t={t} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense>}{screen === "app" && session && <div className="app-layout"><div className="shell main-content">{dataLoading && listings.length === 0 && orders.length === 0 ? <LazyFallback /> : <Suspense fallback={<LazyFallback />}>{session.role === "buyer" && <BuyerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "seller" && <SellerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "admin" && <AdminApp tab={tab} {...ctx} />}</Suspense>}</div>{BOTTOM_NAV[session.role] && <BottomNav
+  /></div> : <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Button variant="text" className="btn-header" onClick={() => setAuth({ mode: "login" })} style={{ color: "var(--color-paper)", textDecoration: "none" }}>{t("nav.login")}</Button><Button variant="primary" className="btn-header" style={{ backgroundColor: "var(--color-lime-voltage)", color: "var(--color-forest-ink)" }} onClick={() => setAuth({ mode: "join" })}>{t("nav.join")}</Button></div>}</div></div></header><PriceRail t={t} /></>}{screen === "app" && session && <div className="app-layout"><div className="shell main-content">{dataLoading && listings.length === 0 && orders.length === 0 ? <LazyFallback /> : <Suspense fallback={<LazyFallback />}>{session.role === "buyer" && <BuyerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "seller" && <SellerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "admin" && <AdminApp tab={tab} {...ctx} />}</Suspense>}</div>{BOTTOM_NAV[session.role] && <BottomNav
     tabs={BOTTOM_NAV[session.role].tabs}
     moreTabs={BOTTOM_NAV[session.role].moreTabs}
     activeId={tab}

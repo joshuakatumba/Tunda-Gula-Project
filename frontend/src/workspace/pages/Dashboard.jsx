@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, CheckCircle2, Circle, Eye, Megaphone, ShoppingBag } from "lucide-react";
+import { AlertCircle, CheckCircle2, Circle, Eye, Megaphone, ShoppingBag } from "../../icons";
 import { useI18n } from "../../context/I18nContext";
 import { useOrg } from "../Shell";
 import { Card, Empty, ErrorNote, Kpi, PageHeader, Skeleton, date, num, ugx, useFetch } from "../ui";
@@ -88,7 +88,7 @@ export default function Dashboard() {
               {sourcing.suppliers.map((s) => (
                 <Link key={s.id} to={`/market/p/${s.slug}`} className="ws-list-item click">
                   <div className="main"><div className="t">{s.product}</div><div className="s">{s.seller} · {s.district}</div></div>
-                  <span className="ws-num">{ugx(s.price)}/{s.unit}</span>
+                  <span className="ws-num">{ugx(s.price)} {t("per", { unit: s.unit })}</span>
                 </Link>
               ))}
             </div>

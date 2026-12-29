@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, QrCode, Scale, Wallet, Store, ShieldCheck, BarChart3 } from "lucide-react";
+import { ArrowRight, QrCode, Scale, Wallet, Store, ShieldCheck, BarChart3 } from "../icons";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { useI18n } from "../context/I18nContext";
-import { useSite, SOLUTIONS } from "./SiteLayout";
+import { useSite, SOLUTIONS, SOL_IMG } from "./SiteLayout";
 import { AutoForm } from "../workspace/ResourcePage";
 import { Button, clean, num, useFetch, useForm } from "../workspace/ui";
+import { PhotoHero } from "./PhotoHero";
 
 const ORG_TYPES = ["cooperative", "exporter", "processor", "ngo", "input_supplier", "bulk_buyer", "financier", "government"];
 
@@ -20,18 +21,10 @@ export default function Home() {
 
   return (
     <>
-      <section className="site-hero">
-        <div className="site-sec">
-          <div className="site-eyebrow">{t("site.hero_eyebrow")}</div>
-          <h1 className="site-h1" style={{ marginTop: 12 }}>{t("site.hero_title")}</h1>
-          <p className="site-lead">{t("site.hero_lead")}</p>
-          <div className="ws-row">
-            <Button variant="primary" className="site-btn-lg" onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.cta_workspace")} <ArrowRight size={18} /></Button>
-            <Link to="/market" className="ws-btn secondary site-btn-lg">{t("site.cta_market")}</Link>
-          </div>
-          <p className="ws-small ws-muted" style={{ marginTop: 16 }}>{t("site.hero_note")}</p>
-        </div>
-      </section>
+      <PhotoHero img="/images/cassava.jpg" title={t("ph.platform")} text={t("ph.platform.text")}>
+        <Button variant="primary" className="site-btn-lg" onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.cta_workspace")}</Button>
+        <Link to="/market" className="ws-btn secondary site-btn-lg">{t("site.cta_market")}</Link>
+      </PhotoHero>
 
       {s && (s.farmers > 0 || s.organizations > 0) && (
         <section className="site-sec tight">
@@ -47,13 +40,15 @@ export default function Home() {
       <section className="site-sec">
         <div className="site-eyebrow">{t("site.solutions")}</div>
         <h2 className="site-h2" style={{ marginTop: 8 }}>{t("site.sol_title")}</h2>
-        <div className="ws-grid c3" style={{ marginTop: 32 }}>
+        <div className="sol-grid">
           {SOLUTIONS.map((sol) => (
-            <Link key={sol.slug} to={`/solutions/${sol.slug}`} className="site-feature">
-              <div className="ic"><sol.icon size={20} /></div>
-              <h3>{t(`site.sol.${sol.slug}.name`)}</h3>
-              <p>{t(`site.sol.${sol.slug}.short`)}</p>
-              <span className="ws-link-btn" style={{ marginTop: "auto" }}>{t("site.learn_more")} →</span>
+            <Link key={sol.slug} to={`/solutions/${sol.slug}`} className="sol-card">
+              <img src={SOL_IMG[sol.slug]} alt="" loading="lazy" />
+              <span className="sol-text">
+                <span className="sol-ic"><sol.icon size={18} /></span>
+                <b>{t(`site.sol.${sol.slug}.name`)}</b>
+                <small>{t(`site.sol.${sol.slug}.short`)}</small>
+              </span>
             </Link>
           ))}
         </div>

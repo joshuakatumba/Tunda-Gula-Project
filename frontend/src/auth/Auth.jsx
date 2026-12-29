@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { Sprout, ShoppingBasket, MapPin, Loader2 } from "lucide-react";
+import { Sprout, ShoppingBasket, MapPin, Loader2 } from "../icons";
 import { SELLER_TYPES, BUYER_TYPES } from "../data/userTypes";
 import { Modal } from "../components/Modal";
 import { Field } from "../components/Field";

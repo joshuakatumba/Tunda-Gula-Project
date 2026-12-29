@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   Users, Scale, ClipboardList, Wallet, Warehouse, Building2, Truck, ShieldCheck, Sprout, CreditCard, Upload, Banknote,
   FileDown, MapPin,
-} from "lucide-react";
+} from "../../icons";
 import { toast } from "sonner";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";

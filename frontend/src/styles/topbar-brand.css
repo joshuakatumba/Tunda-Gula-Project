@@ -1,0 +1,29 @@
+/* The brand header: forest green. The page you are on is a lime pill with dark text,
+   hover is a light step that keeps the text readable. */
+html .topbar .tagline { display: none !important; }
+html .topbar .brand span { color: var(--color-lime-voltage); }
+html .site-nav > a, html .site-nav > div > button { color: #e4ecdc; }
+html .site-nav > a:hover, html .site-nav > div > button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+html .site-nav .on, html .site-nav > a.on:hover { background: var(--color-lime-voltage); color: var(--color-forest-ink); }
+html .site-nav > div > button.on { background: rgba(159, 232, 112, .18); color: var(--color-lime-voltage); }
+html .topbar .tb-icon:hover, html .topbar .tb-lang:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+html .topbar .tb-lang[aria-expanded="true"] { background: var(--color-lime-voltage); color: var(--color-forest-ink); border-color: var(--color-lime-voltage); }
+html .topbar .ws-btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .12); color: #fff; }
+html .ws-search:hover { background: rgba(255, 255, 255, .14); border-color: rgba(159, 232, 112, .6); }
+html .ws-top .ws-crumbs b { color: var(--color-lime-voltage); }
+@media (max-width: 900px) {
+  html .site-nav.open > a, html .site-nav.open > div > button { padding: 12px 16px; }
+}
+
+/* Landing: the floating bar is green too */
+html .lp-nav { background: var(--color-forest-ink); color: #fff; box-shadow: 0 8px 28px rgba(8, 20, 0, .3); }
+html .lp-nav .lp-brand { color: #fff; }
+html .lp-nav .lp-brand span { color: var(--color-lime-voltage); }
+html .lp-links a { color: #e4ecdc; }
+html .lp-links a:hover, html .lp-links a:focus-visible { color: var(--color-forest-ink); }
+html .lp-nav-end .tb-ctl, html .lp-nav-end button.tb-icon { color: #fff; background: transparent; border-color: rgba(255, 255, 255, .28); }
+html .lp-nav-end .tb-lang:hover { background: rgba(255, 255, 255, .12); }
+html .lp-login { color: #fff; }
+html .lp-login:hover { background: rgba(255, 255, 255, .12); }
+html .lp-join { background: var(--color-lime-voltage); color: var(--color-forest-ink); }
+html .lp-join:hover { background: #b6f08e; }

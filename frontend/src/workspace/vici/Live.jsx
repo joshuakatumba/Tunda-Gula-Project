@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ChevronDown, ChevronUp, Hand, Keyboard, Mic, MicOff, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Hand, Keyboard, Mic, MicOff, X } from "../../icons";
 import { toast } from "sonner";
 import { useI18n } from "../../context/I18nContext";
 import { ActionCard } from "./ActionCard";

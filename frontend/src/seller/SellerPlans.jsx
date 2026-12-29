@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "../icons";
 import { ugx, dshort } from "../utils/helpers";
 import { Head } from "../components/Head";
 import { Button } from "../components/ui/Button";
@@ -54,7 +54,7 @@ export default function SellerPlans({ myPlans, setPlans, say, onCreatePlan }) {
                   <div>
                     <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{tp(p.name)}</h3>
                     <div style={{ fontSize: 12, color: "var(--color-slate)" }}>
-                      {dshort(p.harvest)} · {ugx(p.price)}/{tu(p.unit)}
+                      {dshort(p.harvest)} · {ugx(p.price)} {t("per", { unit: tu(p.unit) })}
                     </div>
                   </div>
                   <div className="row" style={{ gap: 6 }}>

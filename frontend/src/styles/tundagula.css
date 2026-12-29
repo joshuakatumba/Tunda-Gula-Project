@@ -336,8 +336,7 @@ input::placeholder, textarea::placeholder {
 .veil {
   position: fixed;
   inset: 0;
-  background: rgba(22, 51, 0, 0.6); /* forest ink semi-transparent */
-  backdrop-filter: blur(8px);
+  background: rgba(14, 24, 8, 0.62);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1427,8 +1426,6 @@ input::placeholder, textarea::placeholder {
 .tb-lang { min-width: 40px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: var(--color-fog); }
 .tb-lang { gap: 6px; white-space: nowrap; }
 .lang-menu { position: relative; }
-.lang-menu .fold-menu { max-height: min(60dvh, 440px); overflow-y: auto; overscroll-behavior: contain; }
-.lang-menu .fold-menu-item { min-height: 44px; }
 .lang-mic { color: var(--color-slate); }
 .lang-on { margin-left: auto; }
 .tb-user { text-align: right; line-height: 1.25; padding: 0 4px; }
@@ -1445,6 +1442,25 @@ input::placeholder, textarea::placeholder {
   .tb-lang { width: 44px; padding: 0; }
   .tb-lang svg { display: none; }
   .topbar .tb-ctl.desktop-only { display: none; }
+}
+/* Small phones: every header control and menu stays on screen, clear of the edges */
+@media (max-width: 480px) {
+  .topbar-in { padding: 8px 10px; gap: 6px; }
+  .topbar-actions { gap: 4px; min-width: 0; }
+  .brand { font-size: 18px; }
+  .topbar :is(.tb-ctl, .ws-btn, .btn-header) { flex: none; }
+  /* A menu opens as a sheet under the bar, the full width less a margin, never against an edge */
+  .topbar .fold-menu, .topbar .ws-quick {
+    position: fixed !important; top: 60px !important; left: 12px !important; right: 12px !important;
+    min-width: 0 !important; max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .topbar .fold-menu-item, .topbar .ws-quick .ws-cmd-item { min-height: 48px; }
+}
+@media (max-width: 360px) {
+  .topbar-in { padding: 8px; gap: 4px; }
+  .brand { font-size: 17px; }
+  .topbar :is(.tb-ctl, .tb-icon):not(.vici-ctls *) { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+  .topbar .ws-btn { height: 36px; min-height: 36px; padding: 0 10px; }
 }
 @media (min-width: 768px) {
   /* .desktop-only forces display:block — restore flex for header groups */

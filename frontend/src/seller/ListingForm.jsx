@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Camera, Mic, Square, MapPin, Loader2, X } from "lucide-react";
+import { Camera, Mic, Square, MapPin, Loader2, X } from "../icons";
 import { CATEGORIES } from "../data/categories";
 import { Modal } from "../components/Modal";
 import { Field } from "../components/Field";
@@ -212,7 +212,7 @@ export default function ListingForm({ onClose, onSave, initial = null }) {
     className="btn-sm"
     onClick={stopRecording}
     style={{ borderColor: "var(--color-alarm-red)", color: "var(--color-alarm-red)", display: "inline-flex", alignItems: "center", gap: 6 }}
-  ><Square size={14} fill="currentColor" /> {t("form.stop_rec", { sec: voiceDuration })}
+  ><Square size={14} weight="fill" /> {t("form.stop_rec", { sec: voiceDuration })}
           </button> : voiceBlob ? <div className="row" style={{ gap: 8, flexWrap: "wrap" }}><audio controls src={URL.createObjectURL(voiceBlob)} style={{ height: 32 }} /><button
     type="button"
     className="btn-sm"

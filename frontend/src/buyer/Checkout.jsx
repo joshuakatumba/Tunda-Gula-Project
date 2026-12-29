@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Smartphone, CheckCircle, Trash2, Plus, Minus, Loader2, AlertCircle } from "lucide-react";
+import { Smartphone, CheckCircle, Trash2, Plus, Minus, Loader2, AlertCircle } from "../icons";
 import { EMOJI } from "../data/categories";
 import { ugx } from "../utils/helpers";
 import { Modal } from "../components/Modal";
@@ -88,7 +88,7 @@ export default function Checkout({ cart, setCart, commission, onClose, onPay, se
       padding: "12px",
       background: "var(--color-paper)"
     }}
-  ><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "10px" }}><div style={{ display: "flex", gap: "10px", alignItems: "center" }}><Thumb src={c.thumbnail} alt={tp(c.name)} fallback={EMOJI[c.cat] || "\u{1F96C}"} size={44} /><div><strong style={{ fontSize: "15px", color: "var(--color-obsidian)", display: "block" }}>{tp(c.name)}</strong><div style={{ fontSize: "12px", color: "var(--color-slate)" }}>{c.seller} · {ugx(c.price)} / {tu(c.unit)}</div></div></div><button
+  ><div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "10px" }}><div style={{ display: "flex", gap: "10px", alignItems: "center" }}><Thumb src={c.thumbnail} alt={tp(c.name)} fallback={EMOJI[c.cat] || "\u{1F96C}"} size={44} /><div><strong style={{ fontSize: "15px", color: "var(--color-obsidian)", display: "block" }}>{tp(c.name)}</strong><div style={{ fontSize: "12px", color: "var(--color-slate)" }}>{c.seller} · {ugx(c.price)} {t("per", { unit: tu(c.unit) })}</div></div></div><button
     className="btn-sm"
     style={{
       background: "transparent",

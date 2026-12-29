@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ChevronDown, Menu, X, User, Users, QrCode, Store, Landmark, FolderKanban, Truck, Building, ShoppingCart, LayoutGrid,
-} from "lucide-react";
+} from "../icons";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
@@ -14,6 +14,8 @@ import { LanguageMenu } from "../components/LanguageMenu";
 import "../workspace/workspace.css";
 
 const Auth = React.lazy(() => import("../auth/Auth"));
+
+export const SOL_IMG = { "supply-chain": "/images/beans.jpg", traceability: "/images/produce.jpg", marketplace: "/images/stall.jpg", financing: "/images/tomato-farmer.jpg", projects: "/images/cassava.jpg", services: "/images/harvest.jpg", government: "/images/field.jpg" };
 
 export const SOLUTIONS = [
   { slug: "supply-chain", icon: Users },
@@ -122,7 +124,7 @@ export default function SiteLayout({ children }) {
           </div>
         </header>
         <PriceRail />
-        <main className="site-main">{children}</main>
+        <main className="site-main page-fade" key={loc.pathname}>{children}</main>
         <SiteFooter />
         <Suspense fallback={null}>
           {auth && <Auth init={auth} say={say} onClose={() => { setAuth(null); afterAuth.current = null; }}

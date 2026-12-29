@@ -1,4 +1,4 @@
-import { Sprout, Tractor, Users, Store, Home, Soup, ShoppingCart, Handshake } from "lucide-react";
+import { Sprout, Tractor, Users, Store, Home, Soup, ShoppingCart, Handshake } from "../icons";
 export const SELLER_TYPES = [
   { id: "smallholder", ic: <Sprout size="1em" />, t: "Smallholder farmer", d: "You farm your own land and sell what you harvest." },
   { id: "commercial", ic: <Tractor size="1em" />, t: "Commercial farm", d: "A registered farm selling in bulk, season after season." },

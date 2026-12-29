@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Building2, Plus, ArrowRight } from "lucide-react";
+import { Building2, Plus, ArrowRight } from "../icons";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { useI18n } from "../context/I18nContext";

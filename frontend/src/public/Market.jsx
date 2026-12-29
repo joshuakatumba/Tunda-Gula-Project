@@ -2,8 +2,10 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Heart, ImageOff, MapPin, MessageSquare, Minus, Plus, QrCode, ShieldCheck, ShoppingCart, Trash2, UserPlus, Bookmark,
-  FileText, Eye, Megaphone,
-} from "lucide-react";
+  FileText, Eye, Megaphone, ChevronLeft,
+} from "../icons";
+import "../styles/cart.css";
+import { PhotoHero } from "./PhotoHero";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { useI18n } from "../context/I18nContext";
@@ -30,9 +32,9 @@ export function ProductCard({ p }) {
           {p.certifications?.length > 0 && <Badge tone="ok">{p.certifications[0]}</Badge>}
         </div>
         <div className="mk-name">{p.name}</div>
-        <div className="mk-price">{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small>/ {p.unit}</small></>}</div>
+        <div className="mk-price">{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small> {t("per", { unit: p.unit })}</small></>}</div>
         <div className="mk-meta">{t("mk.moq", { n: num(p.min_order_qty), unit: p.unit })} · {p.incoterm}</div>
-        <div className="mk-meta" style={{ marginTop: "auto", paddingTop: 8 }}>{p.seller_name}{p.seller_verified ? " ✓" : ""} · {p.district}</div>
+        <div className="mk-meta" style={{ marginTop: "auto", paddingTop: 8 }}>{p.seller_name}{p.seller_verified && <ShieldCheck size={14} className="mk-verified" aria-label={t("mk.verified")} />} · {p.district}</div>
       </div>
     </Link>
   );
@@ -52,14 +54,11 @@ export function MarketHome() {
   const set = (k, v) => { const n = { ...filters, [k]: v }; if (!v) delete n[k]; if (k !== "page") delete n.page; setParams(n); };
 
   return (
+    <>
+    <PhotoHero img="/images/stall.jpg" size="sm" title={t("mk.title")} text={t("ph.market.text")}>
+      <Link to="/market/requests" className="ws-btn secondary"><Megaphone size={16} /> {t("mk.post_request")}</Link>
+    </PhotoHero>
     <section className="site-sec" style={{ paddingTop: 32 }}>
-      <div className="ws-row" style={{ alignItems: "flex-end", marginBottom: 24 }}>
-        <div style={{ flex: 1, minWidth: 260 }}>
-          <h1 className="site-h2">{t("mk.title")}</h1>
-          <p className="ws-muted" style={{ margin: "4px 0 0" }}>{t("mk.sub")}</p>
-        </div>
-        <Link to="/market/requests" className="ws-btn secondary"><Megaphone size={16} /> {t("mk.post_request")}</Link>
-      </div>
       <form className="ws-row" style={{ marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); set("q", q.trim()); }}>
         <div style={{ flex: "1 1 320px" }}><Input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("mk.search_ph")} aria-label={t("mk.search_ph")} /></div>
         <div style={{ flex: "1 0 170px", maxWidth: 200 }}><Select value={filters.sort || ""} options={[["", t("mk.sort_new")], ["price", t("mk.sort_price_asc")], ["-price", t("mk.sort_price_desc")], ["popular", t("mk.sort_popular")]]} onChange={(e) => set("sort", e.target.value)} aria-label={t("mk.sort")} /></div>
@@ -67,8 +66,8 @@ export function MarketHome() {
       </form>
       <div className="ws-row" style={{ marginBottom: 24 }}>
         <Seg value={filters.category || ""} onChange={(v) => set("category", v)} options={[["", t("ws.all")], ...CATEGORIES.map((c) => [c, t(`cat.${c}`)])]} />
-        <div style={{ width: 140 }}><Select value={filters.incoterm || ""} placeholder={t("mk.any_incoterm")} options={INCOTERMS} onChange={(e) => set("incoterm", e.target.value)} aria-label="Incoterm" /></div>
-        <div style={{ width: 160 }}><Select value={filters.month || ""} placeholder={t("mk.any_month")} options={MONTHS.map((m, i) => [String(i + 1), m])} onChange={(e) => set("month", e.target.value)} aria-label={t("mk.available_in")} /></div>
+        <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={filters.incoterm || ""} placeholder={t("mk.any_incoterm")} options={INCOTERMS} onChange={(e) => set("incoterm", e.target.value)} aria-label="Incoterm" /></div>
+        <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={filters.month || ""} placeholder={t("mk.any_month")} options={MONTHS.map((m, i) => [String(i + 1), m])} onChange={(e) => set("month", e.target.value)} aria-label={t("mk.available_in")} /></div>
         <label className="ws-check"><input type="checkbox" checked={filters.certified === "1"} onChange={(e) => set("certified", e.target.checked ? "1" : "")} /> {t("mk.certified")}</label>
         <label className="ws-check"><input type="checkbox" checked={filters.verified === "1"} onChange={(e) => set("verified", e.target.checked ? "1" : "")} /> {t("mk.verified")}</label>
       </div>
@@ -92,6 +91,7 @@ export function MarketHome() {
         </div>
       )}
     </section>
+    </>
   );
 }
 
@@ -144,7 +144,7 @@ export function ProductPage() {
         <div className="ws-stack" style={{ gap: 16 }}>
           <div className="ws-row">{p.is_featured && <Badge tone="brand">{t("ws.featured")}</Badge>}{(p.certifications || []).map((c) => <Badge key={c} tone="ok">{c}</Badge>)}<Badge>{t("ws.f.grade")} {p.grade}</Badge></div>
           <h1 className="site-h2">{p.name}</h1>
-          <div className="mk-price" style={{ fontSize: 24 }}>{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small>/ {p.unit}</small></>}</div>
+          <div className="mk-price" style={{ fontSize: 24 }}>{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small> {t("per", { unit: p.unit })}</small></>}</div>
           <dl className="ws-dl">
             <dt>{t("mk.available")}</dt><dd>{num(p.quantity)} {p.unit}</dd>
             <dt>{t("ws.f.moq")}</dt><dd>{num(p.min_order_qty)} {p.unit}</dd>
@@ -239,7 +239,6 @@ export function Cart() {
   const [placed, setPlaced] = useState(null);
 
   if (!user) return <section className="site-sec"><Card><Empty icon={ShoppingCart} title={t("mk.cart_signin")} action={<Button variant="primary" onClick={() => requireAuth(() => {})}>{t("nav.login")}</Button>} /></Card></section>;
-  if (loading && !data) return <section className="site-sec"><Skeleton rows={6} /></section>;
   if (error) return <section className="site-sec"><ErrorNote error={error} onRetry={reload} /></section>;
   if (placed) {
     return (
@@ -265,37 +264,46 @@ export function Cart() {
   };
   const orgOptions = asList(orgs.data).map((o) => [o.slug, o.name]);
 
+  if (!data) return <section className="site-sec"><Skeleton rows={6} /></section>;
+  const items = (data.sellers || []).flatMap((g) => g.items.map((i) => ({ ...i, seller: g.seller })));
   return (
-    <section className="site-sec" style={{ paddingTop: 32 }}>
-      <h1 className="site-h2" style={{ marginBottom: 24 }}>{t("site.cart")}</h1>
+    <section className="site-sec cart" style={{ paddingTop: 32 }}>
+      <div className="cart-head">
+        <button className="cart-back" onClick={() => navigate(-1)} aria-label={t("ws.back")}><ChevronLeft size={20} /></button>
+        <h1>{t("site.cart")}</h1>
+        <span>{t("mk.cart_count", { n: items.length })}</span>
+      </div>
       {!data.count ? <Card><Empty icon={ShoppingCart} title={t("mk.cart_empty")} action={<Link to="/market" className="ws-btn primary sm">{t("ws.browse_market")}</Link>} /></Card> : (
-        <div className="ws-grid aside">
-          <div className="ws-stack">
-            {data.sellers.map((g) => (
-              <Card key={g.seller} title={g.seller} pad={false} action={<span className="ws-num ws-muted" style={{ marginLeft: "auto" }}>{ugx(g.subtotal)}</span>}>
-                <div className="ws-list">
-                  {g.items.map((i) => (
-                    <div key={i.id} className="ws-list-item">
-                      <div className="mk-img" style={{ width: 64, height: 48, borderRadius: 8, flex: "none" }}>{i.product.thumbnail ? <img src={i.product.thumbnail} alt="" /> : <ImageOff size={16} />}</div>
-                      <div className="main"><Link to={`/market/p/${i.product.slug}`} className="t">{i.product.name}</Link><div className="s">{ugx(i.product.price)}/{i.product.unit} · {t("mk.moq", { n: i.product.min_order_qty, unit: i.product.unit })}</div></div>
-                      <Input type="number" defaultValue={i.quantity} min={i.product.min_order_qty} style={{ width: 96 }} onBlur={(e) => Number(e.target.value) !== i.quantity && update(i, Number(e.target.value))} aria-label={t("ws.f.quantity")} />
-                      <b className="ws-num" style={{ minWidth: 120, textAlign: "right" }}>{ugx(i.line_total)}</b>
-                      <Button size="sm" variant="ghost" icon={Trash2} onClick={() => remove(i)} aria-label={t("ws.delete")} />
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            ))}
-          </div>
-          <Card title={t("mk.summary")}>
-            <div className="ws-stack">
+        <div className="cart-grid">
+          <ul className="cart-list">
+            {items.map((i) => {
+              const min = Number(i.product.min_order_qty) || 1;
+              return (
+                <li key={i.id} className="cart-item">
+                  <Link to={`/market/p/${i.product.slug}`} className="cart-img">{i.product.thumbnail ? <img src={i.product.thumbnail} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <ImageOff size={20} />}</Link>
+                  <div className="cart-info">
+                    <Link to={`/market/p/${i.product.slug}`} className="cart-name">{i.product.name}</Link>
+                    <span className="cart-tag">{i.product.unit}</span>
+                    <b className="cart-price">{ugx(i.line_total)}</b>
+                  </div>
+                  <div className="cart-qty">
+                    <button onClick={() => (i.quantity - 1 < min ? remove(i) : update(i, i.quantity - 1))} aria-label={i.quantity - 1 < min ? t("ws.delete") : "-"}>{i.quantity - 1 < min ? <Trash2 size={16} /> : <Minus size={16} />}</button>
+                    <span>{i.quantity}</span>
+                    <button onClick={() => update(i, i.quantity + 1)} aria-label="+"><Plus size={16} /></button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="cart-side">
+            <div className="cart-sum">
               <label className="ws-field"><span>{t("ws.f.delivery_mode")}</span><Select value={mode} onChange={(e) => setMode(e.target.value)} options={DELIVERY} /></label>
-              {orgOptions.length > 0 && <label className="ws-field"><span>{t("mk.buy_as")}</span><Select value={buyerOrg} placeholder={t("mk.myself")} onChange={(e) => setBuyerOrg(e.target.value)} options={orgOptions} /><small>{t("mk.buy_as_hint")}</small></label>}
-              <div className="ws-row" style={{ justifyContent: "space-between" }}><span className="ws-muted">{t("mk.goods")}</span><b className="ws-num">{ugx(data.total)}</b></div>
-              <p className="ws-small ws-muted" style={{ margin: 0 }}>{t("mk.delivery_note", { n: data.sellers.length })}</p>
-              <Button variant="primary" loading={busy} onClick={checkout}>{t("mk.place_orders")}</Button>
+              {orgOptions.length > 0 && <label className="ws-field"><span>{t("mk.buy_as")}</span><Select value={buyerOrg} placeholder={t("mk.myself")} onChange={(e) => setBuyerOrg(e.target.value)} options={orgOptions} /></label>}
+              <div className="cart-line"><span>{t("mk.sellers_n", { n: data.sellers.length })}</span><span className="cart-pill">{t("mk.agreed_later")}</span></div>
+              <div className="cart-line cart-total"><span>{t("mk.total")}</span><b>{ugx(data.total)}</b></div>
             </div>
-          </Card>
+            <button className="cart-go" disabled={busy} onClick={checkout}>{busy ? "…" : t("mk.place_orders")}</button>
+          </div>
         </div>
       )}
     </section>
@@ -311,14 +319,11 @@ export function PublicRequests() {
   const [quoting, setQuoting] = useState(null);
   const list = useFetch(user ? `/trade/buyer-requests/?page=${page}` : null);
   return (
+    <>
+    <PhotoHero img="/images/farmers.jpg" size="sm" title={t("site.buyer_requests")} text={t("ph.requests.text")}>
+      <Button variant="primary" icon={Megaphone} onClick={() => requireAuth(() => setCreating(true))}>{t("mk.post_request")}</Button>
+    </PhotoHero>
     <section className="site-sec" style={{ paddingTop: 32 }}>
-      <div className="ws-row" style={{ alignItems: "flex-end", marginBottom: 24 }}>
-        <div style={{ flex: 1, minWidth: 260 }}>
-          <h1 className="site-h2">{t("site.buyer_requests")}</h1>
-          <p className="ws-muted" style={{ margin: "4px 0 0" }}>{t("mk.requests_sub")}</p>
-        </div>
-        <Button variant="primary" icon={Megaphone} onClick={() => requireAuth(() => setCreating(true))}>{t("mk.post_request")}</Button>
-      </div>
       {!user ? <Card><Empty icon={Megaphone} title={t("mk.requests_signin")} text={t("mk.requests_signin_d")} action={<Button variant="primary" onClick={() => requireAuth(() => {})}>{t("nav.login")}</Button>} /></Card> : (
         <Card pad={false}>
           <Table rows={asList(list.data)} loading={list.loading} error={list.error} onRetry={list.reload}
@@ -358,5 +363,6 @@ export function PublicRequests() {
         ]}
         onSubmit={async (v) => { await api.post(`/trade/buyer-requests/${quoting.id}/respond/`, clean(v)); toast.success(t("ws.quote_sent")); list.reload(); }} />}
     </section>
+    </>
   );
 }

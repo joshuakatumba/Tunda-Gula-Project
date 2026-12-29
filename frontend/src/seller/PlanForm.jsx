@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "../icons";
 import { CATEGORIES } from "../data/categories";
 import { Modal } from "../components/Modal";
 import { Field } from "../components/Field";

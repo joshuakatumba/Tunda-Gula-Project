@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { User, X, LogOut } from "lucide-react";
+import { User, X, LogOut } from "../icons";
 import { useI18n } from "../context/I18nContext";
 
 /**

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { X, Loader2, Inbox, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, Loader2, Inbox, ChevronLeft, ChevronRight } from "../icons";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import "./workspace.css";

@@ -1,6 +1,6 @@
 import { Bx } from "./Bx";
 import { useState, useRef, useEffect } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X } from "../icons";
 import { useI18n } from "../context/I18nContext";
 
 export const MobileNav = ({

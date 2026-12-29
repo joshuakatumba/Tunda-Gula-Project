@@ -1,7 +1,7 @@
 import {
   BookOpen, Calendar, ChartColumn, ChartPie, CircleAlert, House, LayoutGrid, MapPin, Package, ReceiptText, RefreshCw, Search, ShieldCheck,
   SlidersHorizontal, Store, Trash2, Users, X,
-} from "lucide-react";
+} from "../icons";
 
 // Icon names the menus use, drawn from the app's own bundle so they appear without a second download.
 const ICONS = {
