@@ -5,6 +5,7 @@ import {
   ChevronDown, Menu, X, User, Users, QrCode, Store, Landmark, FolderKanban, Truck, Building, ShoppingCart, LayoutGrid,
 } from "../icons";
 import { api } from "../api/client";
+import { useFeatures } from "../api/features";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { Button } from "../workspace/ui";
@@ -27,12 +28,19 @@ export const SOLUTIONS = [
   { slug: "government", icon: Building },
 ];
 
+/** Solutions to show: financing stays off the site until a real lender is behind it. */
+export function useSolutions() {
+  const { financing } = useFeatures();
+  return financing ? SOLUTIONS : SOLUTIONS.filter((s) => s.slug !== "financing");
+}
+
 const SiteCtx = createContext(null);
 export const useSite = () => useContext(SiteCtx);
 
 export default function SiteLayout({ children }) {
   const { t } = useI18n();
   const { user, logout } = useAuth();
+  const solutions = useSolutions();
   const navigate = useNavigate();
   const loc = useLocation();
   const [mega, setMega] = useState(false);
@@ -79,7 +87,7 @@ export default function SiteLayout({ children }) {
                         <div className="ic"><LayoutGrid size={18} /></div>
                         <div><b>{t("site.overview")}</b><small>{t("site.sol_title")}</small></div>
                       </Link>
-                      {SOLUTIONS.map((s) => (
+                      {solutions.map((s) => (
                         <Link key={s.slug} to={`/solutions/${s.slug}`} data-tone={s.tone} title={t(`site.sol.${s.slug}.short`)}>
                           <div className="ic"><s.icon size={18} /></div>
                           <div><b>{t(`site.sol.${s.slug}.name`)}</b><small>{t(`site.sol.${s.slug}.short`)}</small></div>
@@ -137,6 +145,7 @@ export default function SiteLayout({ children }) {
 
 function SiteFooter() {
   const { t } = useI18n();
+  const solutions = useSolutions();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const subscribe = async (e) => {
@@ -158,7 +167,7 @@ function SiteFooter() {
         <div>
           <h4>{t("site.solutions")}</h4>
           <Link to="/platform">{t("site.overview")}</Link>
-          {SOLUTIONS.slice(0, 5).map((s) => <Link key={s.slug} to={`/solutions/${s.slug}`}>{t(`site.sol.${s.slug}.name`)}</Link>)}
+          {solutions.slice(0, 5).map((s) => <Link key={s.slug} to={`/solutions/${s.slug}`}>{t(`site.sol.${s.slug}.name`)}</Link>)}
         </div>
         <div>
           <h4>{t("site.platform")}</h4>

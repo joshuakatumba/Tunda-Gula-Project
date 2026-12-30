@@ -9,6 +9,7 @@ import { Modal } from "../components/Modal";
 import { Button } from "../components/ui/Button";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
+import { useFeatures } from "../api/features";
 import { useI18n } from "../context/I18nContext";
 
 const EXP_CATS = ["seeds", "fertilizer", "labor", "transport", "other"];
@@ -16,6 +17,7 @@ const CREDIT_TYPES = ["seeds", "fertilizer", "pesticides", "transport"];
 
 export default function SellerRecords({ say, session }) {
   const { t, tp } = useI18n();
+  const { financing } = useFeatures();
   const [analytics, setAnalytics] = useState(null);
   const [expenses, setExpenses] = useState([]);
   const [credits, setCredits] = useState([]);
@@ -101,7 +103,7 @@ export default function SellerRecords({ say, session }) {
     const rows = [
       ["TundaGula Verified Farm Statement"],
       ["Farmer", session?.name || ""],
-      ["Credit Score", `${analytics?.credit_score ?? 0}/100 (${analytics?.credit_tier ?? "Starter"})`],
+      ...(financing ? [["Credit Score", `${analytics?.credit_score ?? 0}/100 (${analytics?.credit_tier ?? "Starter"})`]] : []),
       ["Total Revenue (UGX)", analytics?.total_revenue ?? 0],
       ["Total Expenses (UGX)", analytics?.total_expenses ?? 0],
       ["Net Profit (UGX)", analytics?.net_profit ?? 0],
@@ -146,8 +148,8 @@ export default function SellerRecords({ say, session }) {
         />
       </div>
 
-      {/* Farm Credit Score & Input Credit Lock-In */}
-      <div className="card" style={{ marginTop: 14, padding: 14 }}>
+      {/* Farm Credit Score & Input Credit Lock-In (hidden until a real lender is behind it) */}
+      {financing && <div className="card" style={{ marginTop: 14, padding: 14 }}>
         <div className="between" style={{ alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <div>
             <div className="row" style={{ gap: 8, alignItems: "center" }}>
@@ -175,7 +177,7 @@ export default function SellerRecords({ say, session }) {
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
       {analytics?.insights?.length > 0 && (
         <div className="card" style={{ marginTop: 14, padding: 14 }}>
@@ -270,7 +272,7 @@ export default function SellerRecords({ say, session }) {
         </Modal>
       )}
 
-      {requestingCredit && (
+      {financing && requestingCredit && (
         <Modal
           title={t("seller.request_credit")}
           onClose={() => setRequestingCredit(false)}

@@ -1,6 +1,8 @@
 from django.core.management.base import BaseCommand
 from accounts.models import User
-from market_data.models import ReferencePrice
+from config.features import ussd_enabled
+from market_data.alerts import price_line
+from market_data.models import PriceAlertSubscription, ReferencePrice
 from notifications.sms import send_sms
 
 
@@ -25,4 +27,16 @@ class Command(BaseCommand):
             sent += 1
 
         self.stdout.write(self.style.SUCCESS(f"Sent daily market pulse to {sent} verified farmer(s)."))
+
+        # Basic phones that asked for prices from the USSD menu (only once USSD is switched on).
+        if not ussd_enabled():
+            return
+        subs = PriceAlertSubscription.objects.filter(is_active=True)
+        lines = {}
+        for sub in subs:
+            key = (sub.crop_name, sub.region)
+            if key not in lines:
+                lines[key] = price_line(*key)
+            send_sms(sub.phone, f"TundaGula: {lines[key]} Dial the TundaGula code, 3, 2 to stop.")
+        self.stdout.write(self.style.SUCCESS(f"Sent price SMS to {subs.count()} subscriber(s)."))
 

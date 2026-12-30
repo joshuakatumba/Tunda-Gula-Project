@@ -5,6 +5,7 @@ import {
   Scale, User, UserPlus, Package, Megaphone, Route as RouteIcon, ArrowRight,
 } from "../icons";
 import { api } from "../api/client";
+import { useFeatures } from "../api/features";
 import { useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
 import { NAV, SETTINGS_ITEM, TABS, visibleItems } from "./nav";
@@ -40,6 +41,7 @@ export function OrgLogo({ org }) {
 }
 
 export default function Shell() {
+  const flags = useFeatures();
   const { orgSlug } = useParams();
   const { t } = useI18n();
   const { logout, user } = useAuth();
@@ -106,7 +108,7 @@ export default function Shell() {
   }
   if (!ctx) return <div className="ws ws-plain"><Skeleton rows={6} /></div>;
 
-  const groups = visibleItems(org);
+  const groups = visibleItems(org, flags);
   const allItems = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
   const current = allItems.find((i) => loc.pathname.startsWith(`/app/${org.slug}/${i.path}`)) ||
     (loc.pathname.includes("/settings") ? SETTINGS_ITEM : null);
@@ -226,7 +228,7 @@ export default function Shell() {
                   <Route path="marketplace/:section" element={<Marketplace />} />
                   <Route path="scm/:section" element={<Supply />} />
                   <Route path="trace/:section" element={<Trace />} />
-                  <Route path="finance/:section" element={<Finance />} />
+                  {flags.financing && <Route path="finance/:section" element={<Finance />} />}
                   <Route path="projects/*" element={<Projects />} />
                   <Route path="services/:section" element={<Services />} />
                   <Route path="reports" element={<Reports />} />

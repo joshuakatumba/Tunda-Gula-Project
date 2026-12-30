@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Sum, Avg, Count
 from django.utils import timezone
 from activity.record import record_search
+from config.features import FinancingGateMixin, require_financing
 from billing.limits import check_account
 from inventory.services import save_product_form
 from regions.filters import by_place
@@ -173,6 +174,7 @@ class PreHarvestPlanViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def request_advance(self, request, pk=None):
         """Allow verified seller to draw up to 50% of escrowed pre-harvest deposits as an early advance."""
+        require_financing()
         plan = PreHarvestPlan.objects.select_for_update().filter(pk=pk, is_active=True).first()
         if not plan:
             return Response({"error": "Harvest plan not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -298,7 +300,7 @@ def _compute_credit(seller):
     }
 
 
-class InputCreditViewSet(viewsets.ModelViewSet):
+class InputCreditViewSet(FinancingGateMixin, viewsets.ModelViewSet):
     """
     /api/v1/listings/credit/
     Farmers request seeds/fertilizer/transport credit up to their on-platform credit limit.

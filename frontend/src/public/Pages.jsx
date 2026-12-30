@@ -7,7 +7,8 @@ import { PlanLimits } from "../components/PlanLimits";
 import { useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api/client";
-import { useSite, SOLUTIONS, SOL_IMG } from "./SiteLayout";
+import { useFeatures } from "../api/features";
+import { useSite, useSolutions, SOL_IMG } from "./SiteLayout";
 import { PhotoHero } from "./PhotoHero";
 import { Badge, Button, Card, Empty, ErrorNote, Kpi, Seg, Skeleton, StatusBadge, Table, date, dateTime, num, today, ugx, useFetch } from "../workspace/ui";
 
@@ -61,8 +62,9 @@ export function Solution() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { requireAuth } = useSite();
-  const sol = SOLUTIONS.find((s) => s.slug === slug);
-  if (!sol) return <Navigate to="/" replace />;
+  const { loaded } = useFeatures();
+  const sol = useSolutions().find((s) => s.slug === slug);
+  if (!sol) return loaded || slug !== "financing" ? <Navigate to="/" replace /> : null;
   return (
     <>
       <PhotoHero img={SOL_IMG[slug] || "/images/beans.jpg"} title={t(`site.sol.${slug}.title`)} text={t(`site.sol.${slug}.name`)}>

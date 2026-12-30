@@ -26,6 +26,7 @@ from accounts.models import User
 from regions.filters import by_place
 from accounts.permissions import is_platform_admin
 from config import throttles
+from config.features import FinancingGateMixin
 from inventory.services import record_collection
 from accounts.utils import clean_phone
 from listings.models import Listing
@@ -760,6 +761,7 @@ class ShipmentViewSet(
 
 
 class FinancingViewSet(
+    FinancingGateMixin,
     OrgScopedMixin,
     mixins.ListModelMixin,
     mixins.CreateModelMixin,

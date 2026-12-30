@@ -13,7 +13,8 @@ export const PROJECT = ["owner", "manager", "field_officer"];
 
 /**
  * Sidebar groups. `feature` marks plan-gated write features (shown with a lock
- * when missing); `orgTypes` hides items that only apply to some organizations.
+ * when missing); `orgTypes` hides items that only apply to some organizations;
+ * `flag` hides a whole group until the server switches it on (see api/features.js).
  * `tone` is the section's color (highlight, icon and heading), see workspace.css.
  */
 export const NAV = [
@@ -55,7 +56,7 @@ export const NAV = [
     ],
   },
   {
-    id: "finance", label: "ws.nav.finance", tone: "gold", items: [
+    id: "finance", label: "ws.nav.finance", tone: "gold", flag: "financing", items: [
       { path: "finance/applications", label: "ws.nav.applications", icon: Landmark, roles: FINANCE },
       { path: "finance/financiers", label: "ws.nav.financiers", icon: Banknote },
       { path: "finance/products", label: "ws.nav.fin_products", icon: Package, orgTypes: ["financier"] },
@@ -83,9 +84,9 @@ export const TABS = [
 
 export const SETTINGS_ITEM = { path: "settings/general", label: "ws.nav.settings", icon: Settings };
 
-export function visibleItems(org) {
+export function visibleItems(org, flags = {}) {
   const role = org?.my_role;
-  return NAV.map((g) => ({
+  return NAV.filter((g) => !g.flag || flags[g.flag]).map((g) => ({
     ...g,
     items: g.items.filter((i) => (!i.roles || i.roles.includes(role)) && (!i.orgTypes || i.orgTypes.includes(org?.org_type))),
   })).filter((g) => g.items.length);

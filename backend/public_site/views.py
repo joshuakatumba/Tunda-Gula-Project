@@ -14,12 +14,21 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from config import throttles
+from config.features import financing_enabled, public_flags
 from listings.models import Listing
 from organizations.models import PLAN_LIMITS, PLAN_ORDER, CollectionRecord, Organization, Outgrower, features_for
 
 from .models import DemoRequest, NewsletterSubscriber, PlanPrice
 
 STATS_KEY = "public:impact-stats"
+
+
+class FeaturesView(APIView):
+    """GET /public/features/ — which switched features the app may show (financing, ussd)."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        return Response(public_flags())
 
 
 class PlansView(APIView):
@@ -35,7 +44,7 @@ class PlansView(APIView):
                 "monthly_ugx": price.monthly_ugx if price else None,
                 "yearly_ugx": price.yearly_ugx if price else None,
                 "trial_days": price.trial_days if price else 0,
-                "features": sorted(features_for(plan)),
+                "features": sorted(f for f in features_for(plan) if f != "financing" or financing_enabled()),
                 "limits": PLAN_LIMITS.get(plan, {}),
             })
         return Response(out)
