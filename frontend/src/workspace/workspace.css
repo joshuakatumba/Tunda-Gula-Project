@@ -1,7 +1,7 @@
 /*
  * TundaGula workspace + public site, in the TundaGula web-app design language
  * (styles/tundagula.css): forest-ink top bar, lime accents, pill buttons,
- * 14px cards with 1px fog borders and no heavy shadows, Plus Jakarta Sans headings.
+ * The design layer in styles/system.css sets the type, shadows, radii and motion on top.
  * Every colour and radius below maps to a token in tundagula.css.
  */
 
@@ -38,7 +38,7 @@
 .ws-top .tb-create { height: 40px; }
 .ws-body { flex: 1; display: grid; grid-template-columns: 260px minmax(0, 1fr); }
 .ws.collapsed .ws-body { grid-template-columns: 80px minmax(0, 1fr); }
-.ws-side { position: sticky; top: 64px; height: calc(100dvh - 64px); overflow-y: auto; background: var(--color-canvas); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; overscroll-behavior: contain; }
+.ws-side { position: sticky; top: 64px; height: calc(100dvh - 64px); overflow-y: auto; background: var(--color-canvas); display: flex; flex-direction: column; overscroll-behavior: contain; }
 .ws-side-top { display: flex; align-items: center; gap: 8px; padding: 16px 12px 8px; }
 .ws-org-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--r-lg); border: 1px solid var(--border-subtle); background: var(--surface-card); cursor: pointer; text-align: left; }
 .ws-org-btn:hover { border-color: var(--color-pebble); }
@@ -48,20 +48,18 @@
 .ws-org-plan { font-size: 12px; color: var(--g-500); text-transform: capitalize; }
 .ws-nav { padding: 8px 12px; flex: 1; }
 .ws-group { margin-bottom: 8px; }
-.ws-group-h { width: 100%; display: flex; align-items: center; gap: 8px; padding: 16px 16px 4px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; color: var(--color-slate); border-radius: var(--r-sm); }
+.ws-group-h { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 16px 16px 4px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; color: var(--color-slate); border-radius: var(--r-sm); }
 .ws-group-h:hover { color: var(--g-700); }
 .ws-group-h .chev { margin-left: auto; transition: transform .15s; }
 .ws-group-h.closed .chev { transform: rotate(-90deg); }
-.ws-link { display: flex; align-items: center; gap: 12px; padding: 8px 16px; margin-bottom: 4px; border-radius: var(--r-lg); color: var(--color-slate); font-size: 15px; font-weight: 500; position: relative; transition: background .2s, color .2s; }
+.ws-link { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; margin-bottom: 2px; border-radius: 999px; color: var(--color-charcoal); font-size: 15px; font-weight: 500; position: relative; transition: background-color .2s var(--ease-link), color .2s var(--ease-link); }
 .ws-link:hover { background: var(--color-fog); color: var(--color-obsidian); }
-.ws-link.active { background: var(--color-linen-mist); color: var(--color-forest-ink); font-weight: 600; }
+.ws-link.active { background: var(--color-linen-mist); color: var(--color-forest-ink); }
 .ws-link svg { flex: none; }
 .ws-link .lock { margin-left: auto; color: var(--g-400); }
 .ws-link .count { margin-left: auto; font-size: 12px; font-weight: 600; background: var(--brand); color: var(--accent); border-radius: var(--r-pill); padding: 0 8px; }
 /* Each menu section has its own color (tokens in tundagula.css) */
-.ws-group[data-tone] .ws-group-h { color: var(--sec); }
-.ws-group[data-tone] .ws-group-h::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sec); }
-.ws-group[data-tone] .ws-link svg { color: var(--sec); }
+/* Every item looks the same; only the page you are on takes its section's color */
 .ws-group[data-tone] .ws-link.active { background: var(--sec-soft); color: var(--sec); }
 @media (min-width: 901px) { /* a desktop choice: the phone menu always shows names */
   .ws.collapsed .ws-org-name, .ws.collapsed .ws-org-plan, .ws.collapsed .ws-group-h span,
@@ -70,7 +68,7 @@
   .ws.collapsed .ws-link { justify-content: center; padding: 12px; }
   .ws.collapsed .ws-group-h { justify-content: center; }
 }
-.ws-side-foot { border-top: 1px solid var(--border-subtle); padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.ws-side-foot { padding: 16px 12px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 2px; }
 
 .ws-content { padding: 32px; max-width: 1280px; width: 100%; min-width: 0; }
 .ws-mobile-only { display: none !important; }
@@ -299,8 +297,7 @@ body:has(> .live) .ws-top .vici-ctls, body:has(> .ws-drawer.vici) .ws-top .vici-
 .ws-empty .ic { width: 44px; height: 44px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--brand); display: grid; place-items: center; flex: none; }
 .ws-empty h3 { font-size: 16px; font-weight: 600; }
 .ws-empty p { margin: 4px 0 12px; color: var(--g-500); max-width: 520px; }
-.ws-skel { background: linear-gradient(90deg, var(--g-100), var(--g-50), var(--g-100)); background-size: 200% 100%; animation: ws-sh 1.2s infinite; border-radius: 6px; }
-@keyframes ws-sh { to { background-position: -200% 0; } }
+.ws-skel { background: var(--skel-base, #eef0ec); border-radius: 8px; position: relative; overflow: hidden; }
 .ws-alert { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: var(--r-lg); background: var(--info-soft); color: var(--info); font-size: 14px; }
 .ws-alert.warn { background: var(--warn-soft); color: var(--warn); }
 .ws-alert.danger { background: var(--danger-soft); color: var(--danger); }

@@ -4,14 +4,13 @@ export const Card = ({ variant = "paper", children, style, ...props }) => {
     paper: {
       backgroundColor: "var(--color-paper)",
       borderRadius: "var(--radius-cards)",
-      padding: "24px",
-      border: "1px solid var(--color-fog)",
-      boxShadow: "var(--shadow-subtle)"
+      padding: "var(--pad-card, 28px)",
+      boxShadow: "var(--shadow-card)"
     },
     fog: {
       backgroundColor: "var(--color-fog)",
       borderRadius: "var(--radius-cards)",
-      padding: "24px"
+      padding: "var(--pad-card, 28px)"
     },
     dark: {
       backgroundColor: "var(--color-forest-ink)",

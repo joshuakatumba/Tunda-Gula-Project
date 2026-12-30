@@ -45,7 +45,7 @@ export const Select = ({
       padding: "12px 16px",
       borderRadius: "var(--radius-inputs)",
       border: "1px solid",
-      borderColor: isOpen ? "var(--color-forest-ink)" : "var(--color-pebble)",
+      borderColor: isOpen ? "var(--text-primary)" : "rgba(0, 0, 0, 0.1)",
       backgroundColor: "var(--color-paper)",
       color: selectedOption ? "var(--color-obsidian)" : "var(--color-pebble)",
       fontFamily: "var(--font-inter)",
@@ -55,30 +55,29 @@ export const Select = ({
       alignItems: "center",
       justifyContent: "space-between",
       cursor: "pointer",
-      transition: "all 0.2s ease",
-      boxShadow: isOpen ? "0 0 0 1px var(--color-forest-ink) inset" : "none"
+      transition: "border-color 160ms var(--ease-link), box-shadow 160ms var(--ease-link)",
+      boxShadow: isOpen ? "0 0 0 4px rgba(0, 0, 0, 0.06)" : "none"
     }}
   ><span style={{ fontWeight: selectedOption ? 500 : 400 }}>{selectedOption ? selectedOption.label : placeholder}</span><ChevronDown
     size={18}
     style={{
       color: "var(--color-slate)",
       transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
-      transition: "transform 0.2s ease",
+      transition: "transform 220ms var(--ease-height)",
       flexShrink: 0
     }}
   /></button>{isOpen && <div
     style={{
       position: "absolute",
-      top: "calc(100% + 6px)",
+      top: "calc(100% + 8px)",
       left: 0,
       right: 0,
       zIndex: 100,
       background: "var(--color-paper)",
-      border: "1px solid var(--color-fog)",
-      borderRadius: "var(--radius-cards)",
+      borderRadius: "20px",
       boxShadow: "var(--shadow-xl)",
-      padding: "12px",
-      maxHeight: "260px",
+      padding: "8px",
+      maxHeight: "300px",
       overflowY: "auto",
       scrollbarWidth: "none",
       msOverflowStyle: "none"
@@ -99,26 +98,26 @@ export const Select = ({
         setIsOpen(false);
       }}
       style={{
-        padding: grid ? "9px 12px" : "10px 14px",
-        borderRadius: grid ? "var(--radius-buttons)" : "var(--radius-cards)",
-        border: "1px solid",
-        borderColor: isSelected ? "var(--color-forest-ink)" : "transparent",
-        background: isSelected ? "var(--color-forest-ink)" : "var(--color-fog)",
-        color: isSelected ? "var(--color-paper)" : "var(--color-charcoal)",
+        minHeight: "44px",
+        padding: grid ? "0 14px" : "0 14px",
+        borderRadius: grid ? "999px" : "12px",
+        border: "none",
+        background: isSelected ? "var(--tg-ink)" : "var(--color-fog)",
+        color: isSelected ? "var(--tg-ink-text)" : "var(--color-charcoal)",
         fontFamily: "var(--font-inter)",
-        fontSize: "13px",
-        fontWeight: isSelected ? 600 : 500,
+        fontSize: "14px",
+        fontWeight: 500,
         cursor: "pointer",
         display: "flex",
         alignItems: "center",
         justifyContent: grid ? "center" : "space-between",
         gap: "6px",
-        transition: "all 0.15s ease"
+        transition: "background-color 160ms var(--ease-link), color 160ms var(--ease-link)"
       }}
       onMouseEnter={(e) => {
         if (!isSelected) {
-          e.currentTarget.style.background = "var(--color-linen-mist)";
-          e.currentTarget.style.color = "var(--color-forest-ink)";
+          e.currentTarget.style.background = "color-mix(in srgb, var(--color-fog) 70%, var(--text-primary) 8%)";
+          e.currentTarget.style.color = "var(--text-primary)";
         }
       }}
       onMouseLeave={(e) => {
@@ -127,6 +126,6 @@ export const Select = ({
           e.currentTarget.style.color = "var(--color-charcoal)";
         }
       }}
-    ><span>{opt.label}</span>{isSelected && <Check size={14} style={{ color: "var(--color-lime-voltage)" }} />}</button>;
+    ><span>{opt.label}</span>{isSelected && <Check size={14} />}</button>;
   })}</div></div>}</div>;
 };

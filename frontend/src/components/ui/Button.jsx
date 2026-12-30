@@ -3,36 +3,37 @@ export const Button = ({ variant = "primary", size = "md", block = false, childr
   const baseStyle = {
     fontFamily: "var(--font-inter)",
     fontWeight: 500,
-    fontSize: isSm ? "13.5px" : "14.5px",
+    fontSize: isSm ? "14px" : "15px",
     cursor: "pointer",
     display: block ? "flex" : "inline-flex",
     width: block ? "100%" : "auto",
-    minHeight: isSm ? "34px" : "38px",
+    minHeight: "44px",
     alignItems: "center",
     justifyContent: "center",
     gap: "6px",
-    transition: "transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease"
+    transition: "transform 120ms var(--ease-link), opacity 160ms var(--ease-link), background-color 160ms var(--ease-link), box-shadow 160ms var(--ease-link)"
   };
   const variants = {
     primary: {
-      backgroundColor: "var(--color-forest-ink)",
-      color: "var(--color-paper)",
-      borderRadius: "var(--radius-buttons)",
-      padding: isSm ? "6px 14px" : "8px 20px",
+      backgroundColor: "var(--tg-ink)",
+      color: "var(--tg-ink-text)",
+      borderRadius: "999px",
+      padding: isSm ? "0 18px" : "0 24px",
       border: "none"
     },
     outline: {
-      backgroundColor: "var(--color-paper)",
-      color: "var(--color-obsidian)",
-      borderRadius: "var(--radius-buttons)",
-      padding: isSm ? "6px 14px" : "8px 20px",
-      border: "1px solid var(--border-subtle)"
+      backgroundColor: "var(--surface-card)",
+      color: "var(--text-primary)",
+      borderRadius: "999px",
+      padding: isSm ? "0 18px" : "0 24px",
+      border: "none",
+      boxShadow: "inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04)"
     },
     text: {
       backgroundColor: "transparent",
       color: "var(--color-obsidian)",
-      borderRadius: "var(--radius-buttons)",
-      padding: isSm ? "6px 10px" : "8px 12px",
+      borderRadius: "999px",
+      padding: isSm ? "0 12px" : "0 16px",
       border: "none"
     }
   };

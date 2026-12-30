@@ -2199,5 +2199,9 @@
   "ins.m9": "Septemba",
   "ins.m10": "Oktoba",
   "ins.m11": "Novemba",
-  "ins.m12": "Desemba"
+  "ins.m12": "Desemba",
+  "prices.rising": "Bei inapanda",
+  "prices.falling": "Bei inashuka",
+  "prices.steady": "Bei haijabadilika",
+  "common.undo": "Tendua"
 }

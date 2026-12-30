@@ -2199,5 +2199,9 @@
   "ins.m9": "Sebuttemba",
   "ins.m10": "Okitobba",
   "ins.m11": "Novemba",
-  "ins.m12": "Desemba"
+  "ins.m12": "Desemba",
+  "prices.rising": "Ebbeeyi erinnya",
+  "prices.falling": "Ebbeeyi ekka",
+  "prices.steady": "Ebbeeyi teyakyuse",
+  "common.undo": "Zzaawo"
 }

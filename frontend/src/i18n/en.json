@@ -2199,5 +2199,9 @@
   "ins.m9": "September",
   "ins.m10": "October",
   "ins.m11": "November",
-  "ins.m12": "December"
+  "ins.m12": "December",
+  "prices.rising": "Rising",
+  "prices.falling": "Falling",
+  "prices.steady": "Steady",
+  "common.undo": "Undo"
 }

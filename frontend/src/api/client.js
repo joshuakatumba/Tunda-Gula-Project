@@ -85,10 +85,24 @@ function firstFieldError(data) {
   }
   return "";
 }
+/** A fresh id for one user action. The server replays its answer if the same action arrives twice. */
+export function newIdempotencyKey() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  const b = new Uint8Array(16);
+  (typeof crypto !== "undefined" && crypto.getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => { b[i] = Math.random() * 256; }));
+  b[6] = (b[6] & 15) | 64;
+  b[8] = (b[8] & 63) | 128;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+/* POST and PATCH carry an Idempotency-Key, one per call. A retry of the same call (after a
+   token refresh) keeps its key, so a double tap or a flaky network never does the work twice.
+   Pass opts.idempotencyKey to reuse a key across your own retries. */
+const keyed = (opts) => ({ "Idempotency-Key": opts?.idempotencyKey || newIdempotencyKey() });
 export const api = {
   get: (path) => request(path),
-  post: (path, body) => request(path, { method: "POST", body: body ? JSON.stringify(body) : void 0 }),
-  patch: (path, body) => request(path, { method: "PATCH", body: body ? JSON.stringify(body) : void 0 }),
+  post: (path, body, opts) => request(path, { method: "POST", body: body ? JSON.stringify(body) : void 0, headers: keyed(opts) }),
+  patch: (path, body, opts) => request(path, { method: "PATCH", body: body ? JSON.stringify(body) : void 0, headers: keyed(opts) }),
   delete: (path) => request(path, { method: "DELETE" }),
   /** Multipart upload (files). Lets the browser set the multipart boundary. */
   upload: async (path, formData, method = "POST") => {
@@ -96,7 +110,7 @@ export const api = {
     const res = await fetch(`${API_URL}${path}`, {
       method,
       body: formData,
-      headers: token ? { Authorization: `Token ${token}` } : {}
+      headers: { ...token ? { Authorization: `Token ${token}` } : {}, ...method === "POST" || method === "PATCH" ? keyed() : {} }
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw failure(res, data, "Upload failed");
