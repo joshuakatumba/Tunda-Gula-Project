@@ -276,7 +276,7 @@ function Wallet() {
   );
 }
 
-const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "voice_records", "trace_branding"];
+const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "voice_records", "market_insights", "trace_branding"];
 
 function Billing() {
   const { t } = useI18n();

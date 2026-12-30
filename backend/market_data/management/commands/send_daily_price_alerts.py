@@ -10,6 +10,12 @@ class Command(BaseCommand):
     help = "Sends daily 6:00 AM market price & demand SMS alerts to verified farmers."
 
     def handle(self, *args, **kwargs):
+        # Premium price alerts first: they do not depend on the reference prices below.
+        from market_data.insights import send_price_move_alerts
+
+        moved = send_price_move_alerts()
+        self.stdout.write(self.style.SUCCESS(f"Sent {moved} price move alert(s)."))
+
         top_prices = list(ReferencePrice.objects.all()[:3])
         if not top_prices:
             self.stdout.write("No reference prices found.")

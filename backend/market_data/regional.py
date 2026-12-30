@@ -65,12 +65,10 @@ def current_prices(crop=None):
     out = {}
     for (name, unit, region), rows in groups.items():
         newest = max(r["date"] for r in rows)
-        today = [r for r in rows if r["date"] == newest]
-        best = min(today, key=lambda r: SOURCE_RANK.index(r["source"]) if r["source"] in SOURCE_RANK else 99)["source"]
-        pick = [r for r in today if r["source"] == best]
+        price, best, pick = pick_day([r for r in rows if r["date"] == newest])
         entry = out.setdefault((name, unit), {"crop": name, "unit": unit, "prices": {}})
         entry["prices"][region] = {
-            "price": int(statistics.median(r["price"] for r in pick)),
+            "price": price,
             "date": newest.isoformat(),
             "source": best,
             "source_label": labels.get(best, best),
@@ -78,6 +76,37 @@ def current_prices(crop=None):
             "markets": sorted({r["market"] for r in pick if r["market"]})[:5],
         }
     return sorted(out.values(), key=lambda e: (e["crop"], e["unit"]))
+
+
+def pick_day(rows):
+    """(price, source, rows used) for the rows of one crop, unit and region on one day: the most
+    trusted source of that day wins and the price is the median of its markets."""
+    best = min(rows, key=lambda r: SOURCE_RANK.index(r["source"]) if r["source"] in SOURCE_RANK else 99)["source"]
+    pick = [r for r in rows if r["source"] == best]
+    return int(statistics.median(r["price"] for r in pick)), best, pick
+
+
+def daily_prices(crop, since=None, region=None, unit=None):
+    """{(crop, unit, region): [(date, price), ...] oldest first}, one price per day picked the same
+    way as current_prices(). No age limit unless `since` is given (history is needed for seasons)."""
+    from .models import RegionalPrice
+
+    qs = RegionalPrice.objects.all()
+    if crop:
+        qs = qs.filter(crop=canonical_crop(crop) or crop)
+    if since:
+        qs = qs.filter(date__gte=since)
+    if region:
+        qs = qs.filter(region=region)
+    if unit:
+        qs = qs.filter(unit=unit)
+    days = defaultdict(list)
+    for r in qs.values("crop", "unit", "region", "date", "price", "source"):
+        days[(r["crop"], r["unit"], r["region"], r["date"])].append(r)
+    out = defaultdict(list)
+    for (name, u, g, d), rows in sorted(days.items(), key=lambda kv: kv[0][3]):
+        out[(name, u, g)].append((d, pick_day(rows)[0]))
+    return dict(out)
 
 
 def price_in(crop, region, unit=None):
