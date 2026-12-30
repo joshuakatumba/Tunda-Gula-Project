@@ -303,6 +303,10 @@ TOOLS = [
     },
 ]
 
+from .insight_tools import TOOLS as INSIGHT_TOOLS  # noqa: E402  where and when to sell (3.4)
+
+TOOLS += INSIGHT_TOOLS
+
 BY_NAME = {t["name"]: t for t in TOOLS}
 
 

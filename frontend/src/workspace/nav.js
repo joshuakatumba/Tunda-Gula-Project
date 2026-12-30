@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, MessageSquare, Package, ShoppingCart, FileText, Megaphone, BarChart3, Users, Scale, ClipboardList,
   Wallet, Warehouse, Building2, Truck, ShieldCheck, Sprout, CreditCard, Map, Boxes, Route, Landmark, Banknote, Inbox,
-  FolderKanban, Wrench, Search, FileBarChart, Settings,
+  FolderKanban, Wrench, Search, FileBarChart, Settings, TrendingUp,
 } from "../icons";
 
 export const ALL = ["owner", "manager", "clerk", "field_officer", "accountant", "viewer"];
@@ -32,6 +32,7 @@ export const NAV = [
       { path: "marketplace/quotations", label: "ws.nav.quotations", icon: FileText, badge: "requests_to_quote" },
       { path: "marketplace/requests", label: "ws.nav.buyer_requests", icon: Megaphone },
       { path: "marketplace/analytics", label: "ws.nav.analytics", icon: BarChart3, roles: FINANCE, feature: "analytics" },
+      { path: "marketplace/insights", label: "ws.nav.insights", icon: TrendingUp, feature: "market_insights" },
     ],
   },
   {

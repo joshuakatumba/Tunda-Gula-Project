@@ -22,7 +22,7 @@ from organizations.serializers import (
 
 PAGES = [
     "dashboard", "messages", "marketplace/products", "marketplace/orders", "marketplace/quotations",
-    "marketplace/requests", "marketplace/analytics", "scm/farmers", "scm/collections", "scm/procurement", "scm/payouts",
+    "marketplace/requests", "marketplace/analytics", "marketplace/insights", "scm/farmers", "scm/collections", "scm/procurement", "scm/payouts",
     "scm/centres", "scm/customers", "scm/transporters", "scm/inspections", "scm/inputs", "scm/input-credit", "scm/map",
     "trace/batches", "trace/shipments", "finance/applications", "finance/financiers", "projects", "services/mine",
     "services/directory", "reports", "settings/general", "settings/team", "settings/billing",

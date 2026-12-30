@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import Category, CropSpoilage, FieldReport, PriceAlertSubscription, ReferencePrice, RegionalPrice, TransportCost
+from .models import (Category, CropSpoilage, FieldReport, PriceAlertSubscription, PriceMoveAlert, PriceWatch,
+                     ReferencePrice, RegionalPrice, TransportCost)
 
 
 @admin.register(ReferencePrice)
@@ -53,3 +54,19 @@ class CropSpoilageAdmin(admin.ModelAdmin):
     list_display = ("crop", "spoilage_pct", "kg_per_unit", "is_estimate", "updated_at")
     list_editable = ("spoilage_pct", "kg_per_unit", "is_estimate")
     search_fields = ("crop",)
+
+
+@admin.register(PriceWatch)
+class PriceWatchAdmin(admin.ModelAdmin):
+    list_display = ("user", "organization", "crop", "region", "threshold_pct", "is_active", "created_at")
+    list_filter = ("is_active", "region")
+    search_fields = ("crop", "user__name", "user__email")
+    raw_id_fields = ("user", "organization")
+
+
+@admin.register(PriceMoveAlert)
+class PriceMoveAlertAdmin(admin.ModelAdmin):
+    list_display = ("user", "crop", "region", "change_pct", "price", "price_date", "sent_on", "sms_sent", "read_at")
+    list_filter = ("region", "sms_sent", "sent_on")
+    search_fields = ("crop", "user__name", "user__email")
+    raw_id_fields = ("user", "watch")
