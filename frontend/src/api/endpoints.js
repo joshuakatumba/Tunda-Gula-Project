@@ -3,6 +3,17 @@ export const ENDPOINTS = {
   platformOrgs: "/platform/orgs/",
   platformOrg: (slug) => `/platform/orgs/${slug}/`,
   activitySummary: "/activity/summary/",
+  // ── For you (recommendations) ─────────────────────────────────────
+  forYou: "/recs/for-you/",
+  recTap: "/recs/tap/",
+  recVersions: "/recs/versions/",
+  // ── The admin's control room ──────────────────────────────────────
+  controlBusiness: "/control/business/",
+  controlProduct: "/control/product/",
+  controlSections: "/control/sections/",
+  controlAudit: "/control/audit/",
+  controlAccountAction: (id) => `/control/accounts/${id}/action/`,
+  controlOrgVerify: (slug) => `/control/orgs/${slug}/verify/`,
   // ── Auth ──────────────────────────────────────────────────────────
   login: "/accounts/login/",
   google: "/accounts/google/",

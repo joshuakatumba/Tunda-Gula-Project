@@ -61,7 +61,8 @@ def _save(events, what):
         return 0
 
 
-def _build(request, kind, listing=None, category="", query="", filters=None, result_count=None, name=""):
+def _build(request, kind, listing=None, category="", query="", filters=None, result_count=None, name="",
+           rec_id="", slot=None):
     """An unsaved event, or None when this request is not to be recorded (the admin)."""
     user = getattr(request, "user", None)
     if is_platform_admin(user):
@@ -84,6 +85,8 @@ def _build(request, kind, listing=None, category="", query="", filters=None, res
         no_results=kind == Event.Kind.SEARCH and result_count == 0,
         district=str(district or "")[:100],
         region=region_of(district) or None,
+        rec_id=str(rec_id or "")[:32],
+        slot=slot,
         hour=local.hour,
         weekday=local.weekday(),
         created_at=now,
@@ -98,6 +101,24 @@ def record(request, kind, **details):
         log.exception("activity: could not build a %s event", kind)
         return 0
     return _save([event] if event else [], kind)
+
+
+def record_shown(request, rec_id, items):
+    """A recommendation list as served: one event per item, with its slot and lead signal.
+
+    items: [(listing, signal_name), …] in the order shown. Never raises. Returns the number saved.
+    """
+    try:
+        events = []
+        for slot, (listing, signal) in enumerate(items):
+            event = _build(request, Event.Kind.REC_SHOWN, listing=listing, name=signal, rec_id=rec_id, slot=slot)
+            if event is None:  # the admin
+                return 0
+            events.append(event)
+    except Exception:
+        log.exception("activity: could not build a recommendation list")
+        return 0
+    return _save(events, "a recommendation list")
 
 
 def record_search(request, params, result_count, filter_keys, empty=("", "All")):

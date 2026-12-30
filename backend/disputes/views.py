@@ -40,6 +40,10 @@ class DisputeViewSet(viewsets.ModelViewSet):
         dispute.resolved_at = timezone.now()
         dispute.save()
 
+        from control.services import log_action
+        log_action(request.user, "resolve_dispute", resolution, user=dispute.raised_by, dispute=dispute,
+                   label=f"Dispute D-{dispute.pk} · {dispute.order.item_name}")
+
         from payments.models import Payment, Payout
         payment = Payment.objects.filter(order=dispute.order, status="held").first()
         action_type = str(request.data.get("action", "")).lower()

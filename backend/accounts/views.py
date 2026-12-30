@@ -335,17 +335,20 @@ class PendingVerificationsView(generics.ListAPIView):
 @api_view(["POST"])
 @permission_classes([IsPlatformAdmin])
 def toggle_active(request, pk):
-    """POST /api/v1/accounts/<id>/toggle-active/ — Admin suspends or reactivates an account."""
+    """POST /api/v1/accounts/<id>/toggle-active/ {"reason"} — Admin suspends or reactivates an account.
+
+    Kept for older screens; the control room uses /control/accounts/<id>/action/. A reason is
+    required and the action is written in the platform audit log. A ban is not lifted here.
+    """
+    from control.services import act_on_account
+
     try:
         user = User.objects.get(pk=pk)
     except User.DoesNotExist:
         return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
     if user.pk == request.user.pk or user.is_staff:
         return Response({"error": "Staff accounts cannot be suspended here."}, status=status.HTTP_400_BAD_REQUEST)
-    user.is_active = not user.is_active
-    user.save(update_fields=["is_active"])
-    if not user.is_active:
-        Token.objects.filter(user=user).delete()
+    act_on_account(request.user, user, "suspend" if user.is_active else "reactivate", request.data.get("reason"))
     return Response({"id": user.pk, "is_active": user.is_active})
 
 
@@ -355,11 +358,14 @@ def approve_seller(request, pk):
     """POST /api/v1/accounts/<id>/approve/ — Admin approves a seller."""
     # pyrefly: ignore [missing-import]
     from django.utils import timezone
+    from control.services import log_action
+
     try:
         user = User.objects.get(pk=pk, role="seller")
         user.is_verified = True
         user.verified_at = timezone.now()
         user.save()
+        log_action(request.user, "verify_user", request.data.get("reason") or "Verification checks passed", user=user)
         
         from notifications.sms import send_sms
         send_sms(user.phone, "Your TundaGula account is verified. You can start listing produce today.")
@@ -373,11 +379,14 @@ def approve_seller(request, pk):
 @permission_classes([IsPlatformAdmin])
 def reject_seller(request, pk):
     """POST /api/v1/accounts/<id>/reject/ — Admin rejects a seller with reason."""
-    reason = request.data.get("reason", "")
+    from control.services import clean_reason, log_action
+
+    reason = clean_reason(request.data.get("reason", ""))
     try:
         user = User.objects.get(pk=pk, role="seller")
         user.rejection_reason = reason
         user.save()
+        log_action(request.user, "reject_user", reason, user=user)
         
         from notifications.sms import send_sms
         send_sms(user.phone, f"Verification not approved: {reason}. Reply HELP or visit an agent to fix it.")
