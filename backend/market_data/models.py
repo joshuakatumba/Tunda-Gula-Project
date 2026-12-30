@@ -7,8 +7,10 @@ Maps to frontend:
   - Marketplace.tsx → "% below/above market reference" calculations
 """
 
+from django.conf import settings
 from django.db import models
 
+from regions.districts import REGION_CHOICES
 from regions.models import HasRegion
 
 
@@ -77,3 +79,75 @@ class PriceHistory(HasRegion, models.Model):
 
     def __str__(self):
         return f"{self.crop_name} ({self.district}) — UGX {self.price:,} @ {self.recorded_at}"
+
+
+class PriceAlertSubscription(models.Model):
+    """
+    A basic phone that asked for market price SMS for one crop in one region.
+    Made from the USSD menu (option 3), so no account is needed. The price SMS
+    goes out with `manage.py send_daily_price_alerts`.
+    """
+
+    phone = models.CharField(max_length=20, db_index=True, help_text="+256… as the network sent it")
+    crop_name = models.CharField(max_length=100)
+    region = models.CharField(max_length=10, choices=REGION_CHOICES, null=True, blank=True,
+                              help_text="Empty means prices for the whole country")
+    is_active = models.BooleanField(default=True)
+    source = models.CharField(max_length=10, default="ussd")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "tg_price_alert_subscriptions"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["phone", "crop_name", "region"], name="uniq_price_alert_per_phone_crop_region"),
+        ]
+
+    def __str__(self):
+        return f"{self.phone} — {self.crop_name} ({self.region or 'all regions'})"
+
+
+class FieldReport(HasRegion, models.Model):
+    """
+    PAUSED: built as a data model only. Do not add screens, a role or payments
+    until the CTO says go.
+
+    The plan: field agents send the market price they see, with a photo and the
+    phone's GPS. Their phones keep reports while offline and send them later
+    (`client_ref` stops the same report arriving twice). Each report is checked
+    against other reports and known prices for the same crop and market, then
+    marked verified or rejected. Agents would be paid per verified report.
+    For now only the Django admin can see and review these.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting to be checked"
+        VERIFIED = "verified", "Verified"
+        REJECTED = "rejected", "Rejected"
+
+    agent = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="field_reports")
+    crop_name = models.CharField(max_length=100, db_index=True)
+    price = models.PositiveIntegerField(help_text="UGX per unit")
+    unit = models.CharField(max_length=20, default="kg")
+    market = models.CharField(max_length=120, help_text="Market or trading centre name")
+    district = models.CharField(max_length=100)
+    photo = models.ImageField(upload_to="field_reports/", null=True, blank=True)
+    gps_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    gps_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    captured_at = models.DateTimeField(help_text="When the agent took it (may be earlier than sent, when offline)")
+    received_at = models.DateTimeField(auto_now_add=True)
+    client_ref = models.CharField(max_length=64, unique=True, null=True, blank=True,
+                                  help_text="Id made on the phone, so an offline report is saved once")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="verified_field_reports")
+    verified_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        db_table = "tg_field_reports"
+        ordering = ["-captured_at"]
+
+    def __str__(self):
+        return f"{self.crop_name} UGX {self.price:,}/{self.unit} at {self.market} ({self.get_status_display()})"

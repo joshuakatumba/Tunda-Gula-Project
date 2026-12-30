@@ -51,7 +51,7 @@ EXAMPLES = [
 ANSWER = """You are Vici, the assistant in TundaGula, a platform Ugandan organizations use to buy farm produce, pay farmers, trace batches and ship. Answer in one to three short, plain sentences in English. No lists, no markdown.
 State only facts and figures found in the records below. If the records are empty, say there is nothing recorded yet. Money is Uganda shillings, written like UGX 12,000. Weight is in kilograms. Never say that you saved, recorded, registered, sent or paid anything."""
 
-HELP = """How to do things in the app: the green Create button at the top starts a purchase, a farmer, a product, a buyer request or a shipment. The menu has Farmers, Purchases, Payouts, Collection centres, Batches, Shipments, Marketplace, Financing, Projects, Reports and Settings. Vici itself can record a purchase, register a farmer, set a buying target or add a collection centre when told the details, for example "record 50 kilos of coffee from Nakato at 9000"."""
+HELP = """How to do things in the app: the green Create button at the top starts a purchase, a farmer, a product, a buyer request or a shipment. The menu has Farmers, Purchases, Payouts, Collection centres, Batches, Shipments, Marketplace, Projects, Reports and Settings. Vici itself can record a purchase, register a farmer, set a buying target or add a collection centre when told the details, for example "record 50 kilos of coffee from Nakato at 9000"."""
 
 # Said by the code, so they are always true.
 SAY = {

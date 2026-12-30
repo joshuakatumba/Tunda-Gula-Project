@@ -335,6 +335,16 @@ TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
 TWILIO_PHONE_NUMBER = os.environ.get("TWILIO_PHONE_NUMBER", "")
 
+# ---------------------------------------------------------------------------
+# Switches for features that are built but not offered yet (off unless set)
+# ---------------------------------------------------------------------------
+# Financing stays hidden until a real lender is behind it.
+FINANCING_ENABLED = os.environ.get("FINANCING_ENABLED", "false").lower() in ("true", "1", "yes")
+# USSD menu for basic phones (Africa's Talking callback). See docs/USSD_SETUP.md.
+USSD_ENABLED = os.environ.get("USSD_ENABLED", "false").lower() in ("true", "1", "yes")
+# Optional: when set, the callback URL must end in ?key=<this value>.
+USSD_CALLBACK_KEY = os.environ.get("USSD_CALLBACK_KEY", "")
+
 
 # ---------------------------------------------------------------------------
 # Media / File Storage — Azure Blob Storage (production) or local (dev)
