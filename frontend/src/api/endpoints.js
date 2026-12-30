@@ -2,6 +2,7 @@ export const ENDPOINTS = {
   // ── Platform owners' read-only look at organizations ─────────────
   platformOrgs: "/platform/orgs/",
   platformOrg: (slug) => `/platform/orgs/${slug}/`,
+  activitySummary: "/activity/summary/",
   // ── Auth ──────────────────────────────────────────────────────────
   login: "/accounts/login/",
   google: "/accounts/google/",

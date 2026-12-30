@@ -15,6 +15,8 @@ from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from accounts.permissions import is_platform_admin
+from activity.models import Event
+from activity.record import record, record_search
 from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -111,6 +113,9 @@ def is_repeat_buyer(buyer, seller_id, seller_org_id):
 
 # ── product browsing (public) ───────────────────────────────────────────────
 
+SEARCH_FILTERS = ("category", "district", "incoterm", "certified", "verified", "min_price", "max_price", "month")
+
+
 class ProductSearchView(APIView):
     """GET /trade/products/?q=&category=&district=&incoterm=&certified=1&min_price=&max_price=&sort="""
 
@@ -149,7 +154,9 @@ class ProductSearchView(APIView):
         qs = qs.order_by("-is_featured", order)
         pager = TradePagination()
         page = pager.paginate_queryset(qs, request, view=self)
-        return pager.get_paginated_response(ListingCardSerializer(page, many=True, context={"request": request}).data)
+        response = pager.get_paginated_response(ListingCardSerializer(page, many=True, context={"request": request}).data)
+        record_search(request, p, pager.page.paginator.count, SEARCH_FILTERS)
+        return response
 
 
 class RailsView(APIView):
@@ -217,6 +224,7 @@ class ProductDetailView(APIView):
                 "in_cart": CartItem.objects.filter(user=user, listing=listing).exists(),
                 "is_seller": acts_for_seller(user, listing.seller_id, listing.organization_id),
             }
+        record(request, Event.Kind.VIEW, listing=listing)
         return Response(data)
 
 
@@ -302,6 +310,7 @@ class QuotationRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mi
         qr = serializer.save(buyer=u, buyer_org=buyer_org, seller=listing.seller, seller_org=listing.organization,
                              product_name=listing.name, unit=listing.unit, conversation=convo)
         notify(listing.seller.phone, f"TundaGula: new quotation request for {qr.quantity} {qr.unit} of {qr.product_name}.")
+        record(self.request, Event.Kind.QUOTE_REQUEST, listing=listing)
 
     def _seller_obj(self, pk):
         qr = get_object_or_404(self.get_queryset(), pk=pk)
@@ -415,6 +424,8 @@ class QuotationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         if q.seller_org_id:
             record_audit(request, q.seller_org, "quotation.accepted", q, f"Order #{order.pk} from quotation")
         notify(q.seller.phone, f"TundaGula: your quotation for {q.product_name} was accepted. Order #{order.pk}.")
+        record(request, Event.Kind.PURCHASE, listing=listing,
+               category=listing.category if listing else (q.buyer_request.category if q.buyer_request_id else ""))
         return Response({"quotation": QuotationSerializer(q).data, "order": OrderSerializer(order).data})
 
     @action(detail=True, methods=["post"])
@@ -595,6 +606,7 @@ class CartViewSet(viewsets.ModelViewSet):
             item.save(update_fields=["quantity"])
         else:
             item = CartItem.objects.create(user=request.user, listing=listing, quantity=qty)
+        record(request, Event.Kind.CART_ADD, listing=listing)  # adding more of the same product counts too
         return Response(self.get_serializer(item).data, status=status.HTTP_201_CREATED)
 
     def partial_update(self, request, *args, **kwargs):
@@ -639,6 +651,7 @@ class CartViewSet(viewsets.ModelViewSet):
                 conversation=convo,
             )
             requests_made.append(qr)
+            record(request, Event.Kind.QUOTE_REQUEST, listing=listing)
             notify(listing.seller.phone, f"TundaGula: new quotation request for {qr.quantity} {qr.unit} of {qr.product_name}.")
         CartItem.objects.filter(pk__in=[i.pk for i in items]).delete()
         return Response({"requests": QuotationRequestSerializer(requests_made, many=True, context={"request": request}).data,

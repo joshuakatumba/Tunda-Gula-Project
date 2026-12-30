@@ -38,6 +38,7 @@ urlpatterns = [
     path("api/v1/public/", include("public_site.urls")),
     path("api/v1/billing/", include("billing.urls")),
     path("api/v1/vici/", include("vici.urls")),
+    path("api/v1/activity/", include("activity.urls")),
 ]
 
 # Development only
