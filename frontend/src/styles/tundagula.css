@@ -574,6 +574,31 @@ input::placeholder, textarea::placeholder {
   font-weight: 600;
 }
 
+.chalk .c-src {
+  font-size: 11px;
+  color: var(--color-pebble);
+  opacity: 0.8;
+}
+
+.rail-tag { gap: 8px; }
+
+.rail-region {
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.price-src { color: var(--color-slate, #667); font-size: 12px; }
+
+@media (max-width: 480px) {
+  .rail-tag .hide-sm { display: none; }
+}
+
 .up { color: var(--color-lime-voltage); }
 .down { color: var(--color-alarm-red); }
 
@@ -1624,3 +1649,13 @@ input::placeholder, textarea::placeholder {
 
 /* Marketing actions stand at least 44px tall. */
 .hero-cta .btn-maize, .hero-cta .btn-alt { min-height: 44px; }
+
+/* Regional price comparison and the prices page */
+.price-cmp { font-size: 12px; font-weight: 600; color: var(--color-slate, #556); }
+.price-cmp.is-below { color: #2e7d32; }
+.price-cmp.is-above { color: #b45309; }
+.prices-table td.est, .prices-table .est { font-style: italic; }
+.profit-result { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.profit-result .big { font-size: 22px; font-weight: 700; }
+.profit-gain { color: #2e7d32; }
+.profit-loss { color: #b91c1c; }

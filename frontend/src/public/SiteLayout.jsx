@@ -98,6 +98,7 @@ export default function SiteLayout({ children }) {
                 )}
               </div>
               <NavLink to="/market" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.marketplace")}</NavLink>
+              <NavLink to="/prices" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.prices")}</NavLink>
               <NavLink to="/pricing" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.pricing")}</NavLink>
               <NavLink to="/trace" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.trace")}</NavLink>
             </nav>

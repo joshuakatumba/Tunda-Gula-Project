@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ChevronLeft, ChevronRight, Menu, Phone, Sprout, Wallet, X } from "../icons";
 import { EMOJI } from "../data/categories";
 import { REF_PRICES } from "../data/refPrices";
+import { useRegionalPrices, usePriceRegion } from "../data/regionalPrices";
+import { RegionPicker, PriceSource } from "../components/RegionPicker";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
@@ -85,6 +87,12 @@ export default function Landing({ onJoin, onLogin, signedIn }) {
     api.get(ENDPOINTS.listings).then((d) => setFresh(list(d).slice(0, 4))).catch(() => setFresh([]));
   }, []);
 
+  const regional = useRegionalPrices();
+  const [priceRegion] = usePriceRegion();
+  const inRegion = (regional || []).filter((r) => r.prices[priceRegion])
+    .map((r) => ({ name: r.crop, unit: r.unit, price: r.prices[priceRegion].price, src: r.prices[priceRegion] }));
+  const shownPrices = inRegion.length ? inRegion : prices;
+
   const [menu, setMenu] = useState(false);
   const navRef = useRef(null);
   useEffect(() => {
@@ -155,11 +163,11 @@ export default function Landing({ onJoin, onLogin, signedIn }) {
           <div className="lp-tile lp-tile-lime"><b>{t("lp.stat1")}</b><span>{t("lp.stat1.text")}</span></div>
           <div className="lp-tile lp-tile-sun"><b>3</b><span>{t("lp.stat2.text")}</span></div>
           <div className="lp-tile lp-tile-sky lp-tile-wide">
-            <div className="lp-tile-head"><h3>{t("lp.prices")}</h3><Link to="/market">{t("lp.prices.all")}</Link></div>
+            <div className="lp-tile-head"><h3>{t("lp.prices")}</h3><RegionPicker /><Link to="/prices">{t("lp.prices.all")}</Link></div>
             <ul className="lp-prices">
-              {prices
-                ? prices.slice(0, 4).map((p) => (
-                    <li key={p.name}><span>{tp(p.name)} <small> {t("per", { unit: tu(p.unit) })}</small></span><strong>{ugx(p.price)}</strong></li>
+              {shownPrices
+                ? shownPrices.slice(0, 4).map((p) => (
+                    <li key={`${p.name}-${p.unit}`}><span>{tp(p.name)} <small> {t("per", { unit: tu(p.unit) })}</small>{p.src && <PriceSource p={p.src} style={{ display: "block" }} />}</span><strong>{ugx(p.price)}</strong></li>
                   ))
                 : [0, 1, 2, 3].map((i) => <li key={i}><span className="sk" style={{ width: "40%" }} /><span className="sk" style={{ width: 90 }} /></li>)}
             </ul>

@@ -12,6 +12,7 @@ import { useI18n } from "../context/I18nContext";
 import { useSite } from "./SiteLayout";
 import { FormModal } from "../workspace/ResourcePage";
 import { FeeNote } from "../components/FeeNote";
+import { PriceCompare } from "../components/RegionPicker";
 import { districtsOf, useRegions } from "../data/regions";
 import { RatingBadge } from "../components/RatingBadge";
 import {
@@ -36,6 +37,7 @@ export function ProductCard({ p }) {
         </div>
         <div className="mk-name">{p.name}</div>
         <div className="mk-price">{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small> {t("per", { unit: p.unit })}</small></>}</div>
+        {!p.price_on_request && <PriceCompare name={p.name} unit={p.unit} price={p.price} region={p.region} className="mk-meta" />}
         <div className="mk-meta">{t("mk.moq", { n: num(p.min_order_qty), unit: p.unit })} · {p.incoterm}</div>
         <div className="mk-meta" style={{ marginTop: "auto", paddingTop: 8 }}>{p.seller_name}{p.seller_verified && <ShieldCheck size={14} className="mk-verified" aria-label={t("mk.verified")} />} · {p.district}</div>
       </div>
@@ -168,6 +170,7 @@ export function ProductPage() {
           <div className="ws-row">{p.is_featured && <Badge tone="brand">{t("ws.featured")}</Badge>}{(p.certifications || []).map((c) => <Badge key={c} tone="ok">{c}</Badge>)}<Badge>{t("ws.f.grade")} {p.grade}</Badge></div>
           <h1 className="site-h2">{p.name}</h1>
           <div className="mk-price" style={{ fontSize: 24 }}>{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small> {t("per", { unit: p.unit })}</small></>}</div>
+          {!p.price_on_request && <PriceCompare name={p.name} unit={p.unit} price={p.price} region={p.region} />}
           <dl className="ws-dl">
             <dt>{t("mk.available")}</dt><dd>{num(p.quantity)} {p.unit}</dd>
             <dt>{t("ws.f.moq")}</dt><dd>{num(p.min_order_qty)} {p.unit}</dd>

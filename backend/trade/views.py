@@ -421,6 +421,7 @@ class QuotationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
             record_sale(order, listing, by=request.user)
         q.status, q.order = Quotation.Status.ACCEPTED, order
         q.save(update_fields=["status", "order"])
+        transaction.on_commit(lambda: _record_sale_price(q.pk))
         if q.request_id:
             QuotationRequest.objects.filter(pk=q.request_id).update(status=QuotationRequest.Status.ACCEPTED)
             Quotation.objects.filter(request_id=q.request_id, status=Quotation.Status.PENDING).exclude(pk=q.pk) \
@@ -729,3 +730,15 @@ class TradeSummaryView(APIView):
             "requests_to_quote": QuotationRequest.objects.filter(
                 Q(seller=u) | Q(seller_org_id__in=orgs), status=QuotationRequest.Status.OPEN).count(),
         })
+
+
+def _record_sale_price(quotation_id):
+    """An accepted quote's unit price joins the regional prices (by crop and region).
+    A price that cannot be recorded never undoes the sale."""
+    import logging
+    from market_data.importers import record_platform_sale
+
+    try:
+        record_platform_sale(Quotation.objects.select_related("listing", "seller").get(pk=quotation_id))
+    except Exception:
+        logging.getLogger(__name__).exception("Could not record the sale price of quotation %s", quotation_id)
