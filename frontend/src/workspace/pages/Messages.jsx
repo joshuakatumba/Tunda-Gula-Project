@@ -27,9 +27,8 @@ export default function Messages() {
                   onClick={() => setParams({ c: String(c.id) })}>
                   <div className="main">
                     <div className="t" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.other_party || c.subject}</div>
-                    <div className="s" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.last_message}</div>
                   </div>
-                  {c.unread > 0 && <b className="ws-badge brand">{c.unread}</b>}
+                  {c.unread > 0 && <span className="tg-tap-dot" aria-label={String(c.unread)} />}
                 </div>
               ))}
             </div>

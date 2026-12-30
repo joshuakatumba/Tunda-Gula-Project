@@ -77,7 +77,7 @@ export default function AdminOrgs({ say }) {
     <div className="card" style={{ padding: 0 }}>
       {rows === null ? <div style={muted}>{t("common.loading")}</div>
         : rows.length === 0 ? <div style={muted}>{t("admin.orgs_none")}</div>
-        : <ResponsiveTable columns={columns} data={rows} keyField="slug" />}
+        : <ResponsiveTable columns={columns} data={rows} keyField="slug" title={(r) => r.name} />}
     </div>
     {open && <OrgLook slug={open} onClose={() => setOpen(null)} say={say} />}
     {verifying && <ReasonModal

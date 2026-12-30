@@ -7,6 +7,8 @@ import { useI18n } from "../../context/I18nContext";
 import { useOrg } from "../Shell";
 import { ADMIN } from "../nav";
 import ResourcePage, { FormModal } from "../ResourcePage";
+import { Sheet } from "../../components/Sheet";
+import { TapCard, Facts } from "../../components/TapCard";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Input, PageHeader, Pager, Seg, Skeleton, StatusBadge, Table,
   Tabs, date, num, plusDays, ugx, useFetch,
@@ -109,6 +111,7 @@ function Directory() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [requesting, setRequesting] = useState(null);
+  const [picked, setPicked] = useState(null);
   const list = useFetch(tab === "browse"
     ? `/org/services/?page=${page}${cat ? `&category=${cat}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`
     : `/org/service-requests/mine/?page=${page}`);
@@ -124,19 +127,8 @@ function Directory() {
             <Seg value={cat} onChange={(v) => { setCat(v); setPage(1); }} options={[["", t("ws.all")], ...SERVICE_CATS.map((c) => [c, t(`ws.sv.cat_${c}`)])]} />
           </div>
           {list.loading && !rows.length ? <Skeleton /> : list.error ? <ErrorNote error={list.error} onRetry={list.reload} /> : rows.length ? (
-            <div className="ws-grid c3">
-              {rows.map((s) => (
-                <Card key={s.id}>
-                  <div className="ws-stack" style={{ gap: 8 }}>
-                    <div style={{ fontWeight: 600, fontSize: 16 }}>{s.title}</div>
-                    <div className="ws-muted ws-small">{s.provider_name}</div>
-                    <div className="ws-row" style={{ justifyContent: "space-between", marginTop: 8 }}>
-                      <b className="ws-num">{priceLabel(t, s)}</b>
-                      <Button size="sm" variant="primary" onClick={() => setRequesting(s)}>{t("ws.sv.request")}</Button>
-                    </div>
-                  </div>
-                </Card>
-              ))}
+            <div className="ws-stack" style={{ gap: 8 }}>
+              {rows.map((s) => <TapCard key={s.id} title={s.title} onClick={() => setPicked(s)} />)}
             </div>
           ) : <Card><Empty icon={Search} title={t("ws.sv.no_services")} /></Card>}
         </>
@@ -152,6 +144,12 @@ function Directory() {
         </Card>
       )}
       <Pager data={list.data} page={page} setPage={setPage} />
+      {picked && (
+        <Sheet title={picked.title} onClose={() => setPicked(null)}
+          footer={<Button variant="primary" onClick={() => { const x = picked; setPicked(null); setRequesting(x); }}>{t("ws.sv.request")}</Button>}>
+          <Facts rows={[[t("ws.f.company"), picked.provider_name], [t("ws.sv.price"), <span className="ws-num">{priceLabel(t, picked)}</span>]]} />
+        </Sheet>
+      )}
       {requesting && <ServiceRequestModal service={requesting} onClose={() => setRequesting(null)} />}
     </>
   );

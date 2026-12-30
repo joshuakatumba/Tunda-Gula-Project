@@ -8,6 +8,8 @@ import { Field } from "../components/Field";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/Badge";
 import { FeeNote } from "../components/FeeNote";
+import { Sheet } from "../components/Sheet";
+import { TapCard, Facts } from "../components/TapCard";
 
 const plusDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const input = { width: "100%", height: 48, padding: "0 14px", borderRadius: 12, border: "1px solid var(--border-subtle, #dde2d8)", font: "inherit", fontSize: 16 };
@@ -17,6 +19,7 @@ export default function QuoteRequests({ say }) {
   const { t } = useI18n();
   const [rows, setRows] = useState(null);
   const [quoting, setQuoting] = useState(null);
+  const [picked, setPicked] = useState(null);
   const [form, setForm] = useState({ unit_price: "", quantity: "", valid_until: plusDays(7) });
   const [busy, setBusy] = useState(false);
 
@@ -50,21 +53,25 @@ export default function QuoteRequests({ say }) {
       <h2 style={{ fontSize: 17, margin: "0 0 10px" }}>{t("q.farmer_title", { n: rows.length })}</h2>
       <div className="stack" style={{ gap: 10 }}>
         {rows.map((r) => (
-          <div className="card" key={r.id} style={{ padding: 14 }}>
-            <div className="between" style={{ alignItems: "center", gap: 8 }}>
-              <div>
-                <b>{r.product_name}</b>
-                <div style={{ fontSize: 14, color: "var(--color-slate)" }}>{r.quantity} {r.unit} · {r.buyer_name}</div>
-              </div>
-              {r.status === "quoted" ? <Badge tone="accent">{t("q.req_quoted")}</Badge> : null}
-            </div>
-            <div className="row" style={{ gap: 8, marginTop: 10 }}>
-              <Button size="sm" onClick={() => open(r)}>{t("q.send_price")}</Button>
-              {r.status === "open" && <Button size="sm" variant="outline" onClick={() => decline(r)}>{t("ws.decline")}</Button>}
-            </div>
-          </div>
+          <TapCard key={r.id} title={r.product_name} dot={r.status === "open"} dotLabel={t("q.req_open")} onClick={() => setPicked(r)} />
         ))}
       </div>
+      {picked && (
+        <Sheet
+          title={picked.product_name}
+          onClose={() => setPicked(null)}
+          footer={<>
+            {picked.status === "open" && <Button variant="outline" onClick={() => { const r = picked; setPicked(null); decline(r); }}>{t("ws.decline")}</Button>}
+            <Button onClick={() => { const r = picked; setPicked(null); open(r); }}>{t("q.send_price")}</Button>
+          </>}
+        >
+          <Facts rows={[
+            [t("form.quantity"), `${picked.quantity} ${picked.unit}`],
+            [t("auth.role.buyer"), picked.buyer_name],
+            picked.status === "quoted" && [t("ws.status"), <Badge tone="accent">{t("q.req_quoted")}</Badge>],
+          ].filter(Boolean)} />
+        </Sheet>
+      )}
       {quoting && (
         <Modal title={t("ws.quote_for", { x: quoting.product_name })} onClose={() => setQuoting(null)}
           footer={<Button block disabled={busy || !(Number(form.unit_price) > 0)} onClick={send}>{busy ? "…" : t("ws.send_quote")}</Button>}>

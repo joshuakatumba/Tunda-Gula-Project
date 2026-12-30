@@ -7,6 +7,8 @@ import { useI18n } from "../../context/I18nContext";
 import { useOrg } from "../Shell";
 import { FINANCE } from "../nav";
 import ResourcePage, { FormModal } from "../ResourcePage";
+import { Sheet } from "../../components/Sheet";
+import { TapCard, Facts } from "../../components/TapCard";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, PageHeader, Pager, Seg, Skeleton, StatusBadge, Table, date,
   num, ugx, useFetch,
@@ -57,6 +59,7 @@ function Financiers() {
   const [kind, setKind] = useState("");
   const [page, setPage] = useState(1);
   const [applying, setApplying] = useState(null);
+  const [picked, setPicked] = useState(null);
   const list = useFetch(`/org/financiers/?page=${page}${kind ? `&kind=${kind}` : ""}`);
   const rows = asList(list.data);
   const canApply = can(FINANCE) && has("financing");
@@ -67,23 +70,21 @@ function Financiers() {
         <Seg value={kind} onChange={(v) => { setKind(v); setPage(1); }} options={[["", t("ws.all")], ...KINDS.map((k) => [k, t(`ws.fin.kind_${k}`)])]} />
       </div>
       {list.loading && !rows.length ? <Skeleton /> : list.error ? <ErrorNote error={list.error} onRetry={list.reload} /> : rows.length ? (
-        <div className="ws-grid c3">
-          {rows.map((p) => (
-            <Card key={p.id}>
-              <div className="ws-stack" style={{ gap: 8 }}>
-                <div style={{ fontWeight: 600, fontSize: 16 }}>{p.name}</div>
-                <dl className="ws-dl" style={{ gridTemplateColumns: "120px 1fr" }}>
-                  <dt>{t("ws.fin.rate")}</dt><dd>{t("ws.fin.rate_v", { r: p.interest_rate_pct })}</dd>
-                  <dt>{t("ws.fin.range")}</dt><dd className="ws-num">{ugx(p.min_amount)} – {ugx(p.max_amount)}</dd>
-                  <dt>{t("ws.fin.tenor")}</dt><dd>{t("ws.fin.up_to_months", { n: p.max_tenor_months })}</dd>
-                </dl>
-                {canApply && <div><Button variant="primary" size="sm" onClick={() => setApplying(p)}>{t("ws.fin.apply")}</Button></div>}
-              </div>
-            </Card>
-          ))}
+        <div className="ws-stack" style={{ gap: 8 }}>
+          {rows.map((p) => <TapCard key={p.id} title={p.name} onClick={() => setPicked(p)} />)}
         </div>
       ) : <Card><Empty icon={Banknote} title={t("ws.fin.no_products")} /></Card>}
       <Pager data={list.data} page={page} setPage={setPage} />
+      {picked && (
+        <Sheet title={picked.name} onClose={() => setPicked(null)}
+          footer={canApply && <Button variant="primary" onClick={() => { const x = picked; setPicked(null); setApplying(x); }}>{t("ws.fin.apply")}</Button>}>
+          <Facts rows={[
+            [t("ws.fin.rate"), t("ws.fin.rate_v", { r: picked.interest_rate_pct })],
+            [t("ws.fin.range"), <span className="ws-num">{ugx(picked.min_amount)} – {ugx(picked.max_amount)}</span>],
+            [t("ws.fin.tenor"), t("ws.fin.up_to_months", { n: picked.max_tenor_months })],
+          ]} />
+        </Sheet>
+      )}
       {applying && <FormModal title={t("ws.fin.apply_to", { x: applying.name })} onClose={() => setApplying(null)} submitLabel={t("ws.fin.submit")}
         initial={{ requested_amount: "", tenor_months: applying.max_tenor_months, order_or_contract_ref: "", purpose: "" }}
         fields={applicationFields(t, applying)}

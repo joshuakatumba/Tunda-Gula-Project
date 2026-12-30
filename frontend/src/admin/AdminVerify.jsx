@@ -4,11 +4,14 @@ import { typeLabel } from "../utils/helpers";
 import { Head } from "../components/Head";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/ui/Button";
+import { Sheet } from "../components/Sheet";
+import { TapCard, Facts } from "../components/TapCard";
 import { useI18n } from "../context/I18nContext";
 
 export default function AdminVerify({ pending, onApprove, onReview }) {
   const { t } = useI18n();
   const [busyId, setBusyId] = useState(null);
+  const [open, setOpen] = useState(null);
 
   const handleApprove = async (s) => {
     setBusyId(s.id);
@@ -29,27 +32,29 @@ export default function AdminVerify({ pending, onApprove, onReview }) {
       ) : (
         <div className="stack" style={{ gap: 12 }}>
           {pending.map((s) => (
-            <div className="card" key={s.id} style={{ padding: 14 }}>
-              <div className="between" style={{ alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                <div>
-                  <div className="row" style={{ gap: 8, alignItems: "center" }}>
-                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{s.name}</h3>
-                    <Badge>{typeLabel(s.type)}</Badge>
-                  </div>
-                  <div style={{ fontFamily: "var(--font-monospace)", fontSize: 12, color: "var(--color-slate)", marginTop: 4 }}>
-                    {s.nin} · {s.phone} · {s.district}
-                  </div>
-                </div>
-                <div className="row" style={{ gap: 8 }}>
-                  <Button variant="outline" size="sm" disabled={busyId === s.id} onClick={() => onReview(s)}>{t("common.reject")}</Button>
-                  <Button variant="primary" size="sm" disabled={busyId === s.id} onClick={() => handleApprove(s)}>
-                    {busyId === s.id ? <Loader2 size={14} className="spin" /> : t("common.approve")}
-                  </Button>
-                </div>
-              </div>
-            </div>
+            <TapCard key={s.id} title={s.name} dot dotLabel={t("admin.verifications")} onClick={() => setOpen(s)} />
           ))}
         </div>
+      )}
+
+      {open && (
+        <Sheet
+          title={open.name}
+          onClose={() => setOpen(null)}
+          footer={<>
+            <Button variant="outline" disabled={busyId === open.id} onClick={() => { const s = open; setOpen(null); onReview(s); }}>{t("common.reject")}</Button>
+            <Button variant="primary" disabled={busyId === open.id} onClick={() => { const s = open; handleApprove(s).then(() => setOpen(null), () => {}); }}>
+              {busyId === open.id ? <Loader2 size={14} className="spin" /> : t("common.approve")}
+            </Button>
+          </>}
+        >
+          <Facts rows={[
+            [t("admin.col_type"), <Badge>{typeLabel(open.type)}</Badge>],
+            [t("auth.nin"), <span className="tg-num">{open.nin}</span>],
+            [t("auth.phone"), <span className="tg-num">{open.phone}</span>],
+            [t("auth.district"), open.district],
+          ]} />
+        </Sheet>
       )}
     </>
   );

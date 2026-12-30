@@ -6,11 +6,11 @@ import { Badge } from "../components/Badge";
 import { DeliveryTrack } from "../components/DeliveryTrack";
 import { Button } from "../components/ui/Button";
 import { FilterChips } from "../components/FilterChips";
-import { Thumb } from "../components/Thumb";
 import { Modal } from "../components/Modal";
 import { Field } from "../components/Field";
-import { EMOJI } from "../data/categories";
 import { useI18n } from "../context/I18nContext";
+import { Sheet } from "../components/Sheet";
+import { TapCard, Facts } from "../components/TapCard";
 
 export default function MyOrders({ orders, onConfirm, onRate, onDispute }) {
   const { t, tp, tu } = useI18n();
@@ -18,6 +18,9 @@ export default function MyOrders({ orders, onConfirm, onRate, onDispute }) {
   const [busyId, setBusyId] = useState(null);
   const [disputing, setDisputing] = useState(null);
   const [disputeReason, setDisputeReason] = useState("");
+  const [openId, setOpenId] = useState(null);
+  const open = orders.find((o) => o.id === openId);
+  const waiting = (o) => o.type === "order" && (o.status === "out_for_delivery" || (o.status === "delivered" && !o.rated));
 
   const filtered = useMemo(() => {
     if (filter === "All") return orders;
@@ -59,63 +62,40 @@ export default function MyOrders({ orders, onConfirm, onRate, onDispute }) {
           </div>
         ) : (
           filtered.map(o => (
-            <div className="card" key={o.id} style={{ padding: 14 }}>
-              <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                <Thumb src={o.thumbnail} alt={o.item} fallback={EMOJI[o.cat] || "🥬"} size={52} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="between" style={{ alignItems: "center", marginBottom: 2, gap: 8 }}>
-                    <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--color-obsidian)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {tp(o.item)}
-                    </h3>
-                    <Badge tone={STATUS_TONE[o.status]}>{t(`status.${o.status}`)}</Badge>
-                  </div>
-                  <div className="between" style={{ fontSize: 13, color: "var(--color-slate)" }}>
-                    <span>{o.qty} {tu(o.unit)} · {o.seller}</span>
-                    <strong className="tg-num" style={{ color: "var(--color-forest-ink)" }}>{ugx(o.qty * o.price)}</strong>
-                  </div>
-                </div>
-              </div>
-
-              {o.type === "order" && (
-                <div style={{ marginTop: 12 }}>
-                  <DeliveryTrack status={o.status} />
-                  <div className="row" style={{ marginTop: 10, alignItems: "center" }}>
-                    <span style={{ fontSize: 12, color: "var(--color-slate)" }}>{t(`delivery.${o.mode}`) || o.mode}</span>
-                    {o.status !== "delivered" && (
-                      <div className="row" style={{ marginLeft: "auto", gap: 6 }}>
-                        {onDispute && (
-                          <Button variant="text" size="sm" onClick={() => setDisputing(o)}>
-                            {t("nav.disputes")}
-                          </Button>
-                        )}
-                        <Button variant="outline" size="sm" disabled={busyId === o.id} onClick={() => handleConfirm(o)}>
-                          {busyId === o.id ? <Loader2 size={14} className="spin" /> : t("buyer.confirm_receipt")}
-                        </Button>
-                      </div>
-                    )}
-                    {o.status === "delivered" && !o.rated && (
-                      <div style={{ marginLeft: "auto" }}>
-                        <Button variant="primary" size="sm" onClick={() => onRate(o)}>{t("buyer.rate")}</Button>
-                      </div>
-                    )}
-                    {o.rated && (
-                      <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 600, color: "var(--color-forest-ink)" }}>
-                        {o.stars} ★
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {o.type === "preorder" && (
-                <div style={{ marginTop: 10, fontSize: 12, color: "var(--color-slate)" }}>
-                  {t("buyer.deposit_paid", { pct: o.depositPct, balance: ugx(o.qty * o.price * (1 - o.depositPct / 100)) })}
-                </div>
-              )}
-            </div>
+            <TapCard key={o.id} title={tp(o.item)} dot={waiting(o)} dotLabel={t(`status.${o.status}`)} onClick={() => setOpenId(o.id)} />
           ))
         )}
       </div>
+
+      {open && (
+        <Sheet
+          title={tp(open.item)}
+          onClose={() => setOpenId(null)}
+          footer={open.type === "order" && (open.status !== "delivered" ? <>
+            {onDispute && <Button variant="text" onClick={() => { const o = open; setOpenId(null); setDisputing(o); }}>{t("nav.disputes")}</Button>}
+            <Button variant="outline" disabled={busyId === open.id} onClick={() => handleConfirm(open)}>
+              {busyId === open.id ? <Loader2 size={14} className="spin" /> : t("buyer.confirm_receipt")}
+            </Button>
+          </> : !open.rated && (
+            <Button variant="primary" onClick={() => { const o = open; setOpenId(null); onRate(o); }}>{t("buyer.rate")}</Button>
+          ))}
+        >
+          <Facts rows={[
+            [t("ws.status"), <Badge tone={STATUS_TONE[open.status]}>{t(`status.${open.status}`)}</Badge>],
+            [t("form.quantity"), `${open.qty} ${tu(open.unit)}`],
+            [t("auth.role.seller"), open.seller],
+            [t("mk.total"), <span className="tg-num">{ugx(open.qty * open.price)}</span>],
+            open.type === "order" && open.mode && [t("buyer.delivery"), t(`delivery.${open.mode}`) || open.mode],
+            open.rated && [t("seller.rating"), `${open.stars} ★`],
+          ].filter(Boolean)} />
+          {open.type === "order" && <div style={{ marginTop: 16 }}><DeliveryTrack status={open.status} /></div>}
+          {open.type === "preorder" && (
+            <p className="muted" style={{ margin: "16px 0 0", fontSize: 14 }}>
+              {t("buyer.deposit_paid", { pct: open.depositPct, balance: ugx(open.qty * open.price * (1 - open.depositPct / 100)) })}
+            </p>
+          )}
+        </Sheet>
+      )}
 
       {disputing && (
         <Modal
