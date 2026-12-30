@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Plus, Minus, History } from "../icons";
+import { Loader2, Plus, Minus } from "../icons";
 import { Head } from "../components/Head";
 import { Field } from "../components/Field";
 import { Modal } from "../components/Modal";
@@ -10,6 +10,8 @@ import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
 import { formatApiError } from "../utils/errorHandler";
 import { SpeakRecord } from "../components/SpeakRecord";
+import { Sheet } from "../components/Sheet";
+import { TapCard, Facts } from "../components/TapCard";
 
 const asList = (res) => (Array.isArray(res) ? res : res?.results || []);
 const when = (v) => (v ? new Date(v).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
@@ -85,6 +87,7 @@ export default function SellerStock({ say, onOpenListings, onChanged }) {
   const [moving, setMoving] = useState(null); // { product, kind }
   const [open, setOpen] = useState(null); // product id whose history is shown
   const [history, setHistory] = useState([]);
+  const shown = rows.find((r) => r.id === open);
 
   const load = useCallback(async () => {
     try {
@@ -120,53 +123,45 @@ export default function SellerStock({ say, onOpenListings, onChanged }) {
 
   return (
     <>
-      <Head title={t("stock.title")} lede={t("stock.lede")} action={<SpeakRecord onSaved={() => { load(); onChanged?.(); }} />} />
+      <Head title={t("stock.title")} action={<SpeakRecord onSaved={() => { load(); onChanged?.(); }} />} />
       {loading ? (
         <div className="card" style={{ padding: 24, textAlign: "center", color: "var(--color-slate)" }}>{t("common.loading")}</div>
       ) : rows.length === 0 ? (
         <div className="card" style={{ textAlign: "center", padding: "40px 20px" }}>
-          <h2 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 8px" }}>{t("stock.empty")}</h2>
-          <p style={{ margin: "0 0 14px", color: "var(--color-slate)", fontSize: 14 }}>{t("stock.empty_text")}</p>
+          <h2 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 14px" }}>{t("stock.empty")}</h2>
           {onOpenListings && <Button variant="primary" onClick={onOpenListings}>{t("seller.add_listing")}</Button>}
         </div>
       ) : (
         <div className="stack" style={{ gap: 12 }}>
           {rows.map((p) => (
-            <div key={p.id} className="card" style={{ padding: 14 }}>
-              <div className="between" style={{ alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 16, fontWeight: 700 }}>{tp(p.name)}</div>
-                  {!p.is_active && <div style={{ fontSize: 12, color: "var(--color-slate)" }}>{t("stock.hidden")}</div>}
-                </div>
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: 12, color: "var(--color-slate)" }}>{t("stock.left")}</div>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: p.stock_left > 0 ? "var(--color-obsidian)" : "var(--color-alarm-red)" }}>
-                    {p.stock_left.toLocaleString()} <span style={{ fontSize: 14, fontWeight: 500 }}>{tu(p.unit)}</span>
-                  </div>
-                </div>
-              </div>
-              {p.stock_left === 0 && <div style={{ fontSize: 13, color: "var(--color-alarm-red)", marginTop: 4 }}>{t("stock.none_left")}</div>}
-              <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                <Button variant="primary" size="sm" onClick={() => setMoving({ product: p, kind: "harvest" })}>
-                  <Plus size={14} /> {t("stock.add_harvest")}
-                </Button>
-                <Button variant="outline" size="sm" disabled={p.stock_left === 0} onClick={() => setMoving({ product: p, kind: "loss" })}>
-                  <Minus size={14} /> {t("stock.record_loss")}
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => showHistory(p)} aria-expanded={open === p.id}>
-                  <History size={14} /> {t("stock.history")}
-                </Button>
-              </div>
-              {open === p.id && (
-                <div style={{ marginTop: 10 }}>
-                  {history.length === 0
-                    ? <div style={{ fontSize: 13, color: "var(--color-slate)" }}>{t("common.loading")}</div>
-                    : history.map((m) => <MovementLine key={m.id} m={m} unit={p.unit} />)}
-                </div>
-              )}
-            </div>
+            <TapCard key={p.id} title={tp(p.name)} dot={p.stock_left === 0} dotLabel={t("admin.col_stock")} onClick={() => showHistory(p)} />
           ))}
         </div>
+      )}
+      {shown && (
+        <Sheet
+          title={tp(shown.name)}
+          onClose={() => setOpen(null)}
+          footer={<>
+            <Button variant="outline" disabled={shown.stock_left === 0} onClick={() => { setOpen(null); setMoving({ product: shown, kind: "loss" }); }}>
+              <Minus size={14} /> {t("stock.record_loss")}
+            </Button>
+            <Button variant="primary" onClick={() => { setOpen(null); setMoving({ product: shown, kind: "harvest" }); }}>
+              <Plus size={14} /> {t("stock.add_harvest")}
+            </Button>
+          </>}
+        >
+          <Facts rows={[
+            [t("admin.col_stock"), <span className="tg-num" style={{ color: shown.stock_left > 0 ? undefined : "var(--color-alarm-red)" }}>{shown.stock_left.toLocaleString()} {tu(shown.unit)}</span>],
+          ]} />
+          {!shown.is_active && <p className="muted" style={{ margin: "12px 0 0", fontSize: 14 }}>{t("stock.hidden")}</p>}
+          <div style={{ marginTop: 16 }}>
+            <strong style={{ fontSize: 14, display: "block", marginBottom: 4 }}>{t("stock.history")}</strong>
+            {history.length === 0
+              ? <div style={{ fontSize: 13, color: "var(--color-slate)" }}>{t("common.loading")}</div>
+              : history.map((m) => <MovementLine key={m.id} m={m} unit={shown.unit} />)}
+          </div>
+        </Sheet>
       )}
       {moving && (
         <StockMoveModal

@@ -12,7 +12,7 @@ import { useI18n } from "../context/I18nContext";
 import { REGIONS } from "../data/regions";
 import ReasonModal from "./ReasonModal";
 
-const mono = { fontFamily: "var(--font-monospace)" };
+const mono = { fontVariantNumeric: "tabular-nums" }; // numbers line up, same font as the text
 const muted = { textAlign: "center", color: "var(--color-slate)", padding: 24 };
 
 // The platform owners' read-only view of every organization. Opening one is
@@ -77,7 +77,7 @@ export default function AdminOrgs({ say }) {
     <div className="card" style={{ padding: 0 }}>
       {rows === null ? <div style={muted}>{t("common.loading")}</div>
         : rows.length === 0 ? <div style={muted}>{t("admin.orgs_none")}</div>
-        : <ResponsiveTable columns={columns} data={rows} keyField="slug" />}
+        : <ResponsiveTable columns={columns} data={rows} keyField="slug" title={(r) => r.name} />}
     </div>
     {open && <OrgLook slug={open} onClose={() => setOpen(null)} say={say} />}
     {verifying && <ReasonModal
@@ -98,7 +98,7 @@ function OrgLook({ slug, onClose, say }) {
   }, [slug]);
 
   return <Modal title={org ? org.name : t("common.loading")} onClose={onClose} wide>
-    <p className="admin-look-note">{t("admin.org_look_note")}</p>
+    
     {!org ? <div style={muted}>{t("common.loading")}</div> : <>
       <div style={{ color: "var(--color-slate)", marginBottom: 16 }}>
         {t(`ws.orgtype.${org.org_type}`)} · {org.district} · {t(`org.plan_${org.plan}`)}

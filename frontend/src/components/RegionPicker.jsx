@@ -2,16 +2,24 @@ import React from "react";
 import { REGIONS } from "../data/regions";
 import { priceFor, usePriceRegion, useRegionalPrices } from "../data/regionalPrices";
 import { useI18n } from "../context/I18nContext";
+import { PopSelect } from "./PopSelect";
 
 /** Choose which region's prices the page shows. Every picker on the page moves together. */
-export function RegionPicker({ className = "", style }) {
+export function RegionPicker({ className = "", style, align }) {
   const { t } = useI18n();
   const [region, setRegion] = usePriceRegion();
+  // Older callers pass the native select's class; the pill has its own look.
+  const cls = className.split(/\s+/).filter((c) => c && c !== "ws-select" && c !== "region-pick").join(" ");
   return (
-    <select className={`region-pick ${className}`} style={style} value={region} onChange={(e) => setRegion(e.target.value)}
-      aria-label={t("prices.region_pick")} title={t("prices.region_pick")}>
-      {REGIONS.map((r) => <option key={r} value={r}>{t(`common.region_${r}`)}</option>)}
-    </select>
+    <PopSelect
+      className={`region-pick ${cls}`}
+      style={style}
+      align={align}
+      value={region}
+      onChange={setRegion}
+      label={t("prices.region_pick")}
+      options={REGIONS.map((r) => [r, t(`common.region_${r}`)])}
+    />
   );
 }
 

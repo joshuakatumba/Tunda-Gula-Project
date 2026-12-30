@@ -170,6 +170,8 @@ class RolesFlow(RuleBasedStateMachine):
                                format="json")
         if is_platform_admin(u):
             assert r.status_code == 400, f"the admin was added to {org.name}"
+        elif u.role == "buyer":  # R3b: workspaces are for sellers only
+            assert r.status_code == 400, f"a buyer was added to {org.name}"
         elif (org.pk, u.pk) not in self.members:
             if r.status_code == 201:
                 self.members.add((org.pk, u.pk))
@@ -242,6 +244,7 @@ class RolesFlow(RuleBasedStateMachine):
     @invariant()
     def r3_admin_has_no_membership(self):
         assert not OrgMembership.objects.filter(user__in=[self.w.admin, self.w.staff], is_active=True).exists()
+        assert not OrgMembership.objects.filter(user__role="buyer", is_active=True).exists()  # R3b
 
     @invariant()
     def r5_every_org_has_a_seller_owner(self):

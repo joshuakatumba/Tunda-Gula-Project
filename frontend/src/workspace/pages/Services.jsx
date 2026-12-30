@@ -7,6 +7,8 @@ import { useI18n } from "../../context/I18nContext";
 import { useOrg } from "../Shell";
 import { ADMIN } from "../nav";
 import ResourcePage, { FormModal } from "../ResourcePage";
+import { Sheet } from "../../components/Sheet";
+import { TapCard, Facts } from "../../components/TapCard";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Input, PageHeader, Pager, Seg, Skeleton, StatusBadge, Table,
   Tabs, date, num, plusDays, ugx, useFetch,
@@ -27,8 +29,8 @@ export const priceLabel = (t, s) => (s.price_unit === "quote" || !s.price ? t("w
 function Mine() {
   const { t } = useI18n();
   return (
-    <ResourcePage endpoint="services" title={t("ws.nav.services")} description={t("ws.sv.mine_sub")} writeRoles={ADMIN} deletable
-      createLabel={t("ws.sv.new")} emptyIcon={Wrench} emptyTitle={t("ws.sv.none")} emptyText={t("ws.sv.none_text")}
+    <ResourcePage endpoint="services" title={t("ws.nav.services")} writeRoles={ADMIN} deletable
+      createLabel={t("ws.sv.new")} emptyIcon={Wrench} emptyTitle={t("ws.sv.none")}
       searchable={false} defaults={{ category: "transport", price_unit: "trip", is_active: true }}
       fields={[
         { name: "title", label: t("ws.sv.title"), required: true, full: true },
@@ -40,7 +42,7 @@ function Mine() {
         { name: "description", label: t("ws.f.description"), type: "textarea" },
       ]}
       columns={[
-        { key: "title", label: t("ws.sv.title"), render: (s) => (<>{s.title}<span className="sub">{t(`ws.sv.cat_${s.category}`)} · {s.district}</span></>) },
+        { key: "title", label: t("ws.sv.title"), render: (s) => s.title },
         { key: "price", label: t("ws.sv.price"), num: true, render: (s) => priceLabel(t, s) },
         { key: "is_active", label: t("ws.status"), render: (s) => (s.is_active ? <Badge tone="ok">{t("ws.sv.listed")}</Badge> : <Badge>{t("ws.hidden")}</Badge>) },
       ]} />
@@ -58,7 +60,7 @@ function Received() {
   const list = useFetch(`${base}/service-requests/?page=${page}${status ? `&status=${status}` : ""}`);
   return (
     <>
-      <PageHeader title={t("ws.nav.service_requests")} description={t("ws.sv.received_sub")} />
+      <PageHeader title={t("ws.nav.service_requests")} />
       <div style={{ marginBottom: 16 }}>
         <Seg value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[["", t("ws.all")], ...["new", "accepted", "completed", "declined"].map((s) => [s, t(`ws.status.${s}`)])]} />
       </div>
@@ -66,8 +68,8 @@ function Received() {
         <Table rows={asList(list.data)} loading={list.loading} error={list.error} onRetry={list.reload}
           columns={[
             { key: "created_at", label: t("ws.date"), render: (r) => date(r.created_at) },
-            { key: "service_title", label: t("ws.sv.service"), render: (r) => (<>{r.service_title}<span className="sub">{r.requester_name}</span></>) },
-            { key: "message", label: t("ws.sv.message"), render: (r) => (<>{r.message}{r.preferred_date && <span className="sub">{t("ws.sv.preferred", { d: date(r.preferred_date) })}</span>}</>) },
+            { key: "service_title", label: t("ws.sv.service"), render: (r) => r.service_title },
+            { key: "message", label: t("ws.sv.message"), render: (r) => r.message },
             { key: "status", label: t("ws.status"), render: (r) => <StatusBadge status={r.status} /> },
             {
               key: "_actions", label: "", render: (r) => can(ADMIN) && NEXT[r.status] && (
@@ -77,7 +79,7 @@ function Received() {
               ),
             },
           ]}
-          empty={<Empty icon={Inbox} title={t("ws.sv.no_requests")} text={t("ws.sv.no_requests_text")} />} />
+          empty={<Empty icon={Inbox} title={t("ws.sv.no_requests")} />} />
         <Pager data={list.data} page={page} setPage={setPage} />
       </Card>
       {responding && <FormModal title={t(`ws.sv.to_${responding.s}`)} onClose={() => setResponding(null)} submitLabel={t("ws.confirm")}
@@ -93,7 +95,7 @@ export function ServiceRequestModal({ service, onClose }) {
   return (
     <FormModal title={t("ws.sv.request_x", { x: service.title })} onClose={onClose} submitLabel={t("ws.sv.send_request")}
       initial={{ message: "", preferred_date: plusDays(3) }}
-      intro={<p className="ws-muted" style={{ margin: 0 }}>{service.provider_name} · {service.district} · {priceLabel(t, service)}</p>}
+      intro={<b className="ws-num">{priceLabel(t, service)}</b>}
       fields={[
         { name: "message", label: t("ws.sv.what_you_need"), type: "textarea", required: true },
         { name: "preferred_date", label: t("ws.sv.preferred_date"), type: "date" },
@@ -109,13 +111,14 @@ function Directory() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [requesting, setRequesting] = useState(null);
+  const [picked, setPicked] = useState(null);
   const list = useFetch(tab === "browse"
     ? `/org/services/?page=${page}${cat ? `&category=${cat}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`
     : `/org/service-requests/mine/?page=${page}`);
   const rows = asList(list.data);
   return (
     <>
-      <PageHeader title={t("ws.nav.service_directory")} description={t("ws.sv.dir_sub")} />
+      <PageHeader title={t("ws.nav.service_directory")} />
       <Tabs value={tab} onChange={(v) => { setTab(v); setPage(1); }} options={[["browse", t("ws.sv.browse")], ["mine", t("ws.sv.my_requests")]]} />
       {tab === "browse" ? (
         <>
@@ -124,36 +127,29 @@ function Directory() {
             <Seg value={cat} onChange={(v) => { setCat(v); setPage(1); }} options={[["", t("ws.all")], ...SERVICE_CATS.map((c) => [c, t(`ws.sv.cat_${c}`)])]} />
           </div>
           {list.loading && !rows.length ? <Skeleton /> : list.error ? <ErrorNote error={list.error} onRetry={list.reload} /> : rows.length ? (
-            <div className="ws-grid c3">
-              {rows.map((s) => (
-                <Card key={s.id}>
-                  <div className="ws-stack" style={{ gap: 8 }}>
-                    <div className="ws-row"><Badge tone="info">{t(`ws.sv.cat_${s.category}`)}</Badge>{s.provider_verified && <Badge tone="ok">{t("ws.verified")}</Badge>}</div>
-                    <div style={{ fontWeight: 600, fontSize: 16 }}>{s.title}</div>
-                    <div className="ws-muted ws-small">{s.provider_name} · {s.district}</div>
-                    {s.description && <p style={{ margin: 0 }}>{s.description}</p>}
-                    <div className="ws-row" style={{ justifyContent: "space-between", marginTop: 8 }}>
-                      <b className="ws-num">{priceLabel(t, s)}</b>
-                      <Button size="sm" variant="primary" onClick={() => setRequesting(s)}>{t("ws.sv.request")}</Button>
-                    </div>
-                  </div>
-                </Card>
-              ))}
+            <div className="ws-stack" style={{ gap: 8 }}>
+              {rows.map((s) => <TapCard key={s.id} title={s.title} onClick={() => setPicked(s)} />)}
             </div>
-          ) : <Card><Empty icon={Search} title={t("ws.sv.no_services")} text={t("ws.sv.no_services_text")} /></Card>}
+          ) : <Card><Empty icon={Search} title={t("ws.sv.no_services")} /></Card>}
         </>
       ) : (
         <Card pad={false}>
           <Table rows={rows} loading={list.loading} error={list.error} onRetry={list.reload}
             columns={[
               { key: "created_at", label: t("ws.date"), render: (r) => date(r.created_at) },
-              { key: "service_title", label: t("ws.sv.service"), render: (r) => (<>{r.service_title}<span className="sub">{r.provider_name}</span></>) },
+              { key: "service_title", label: t("ws.sv.service"), render: (r) => r.service_title },
               { key: "status", label: t("ws.status"), render: (r) => (<><StatusBadge status={r.status} />{r.response_note && <span className="sub">{r.response_note}</span>}</>) },
             ]}
-            empty={<Empty icon={Inbox} title={t("ws.sv.no_my_requests")} text={t("ws.sv.no_my_requests_text")} />} />
+            empty={<Empty icon={Inbox} title={t("ws.sv.no_my_requests")} />} />
         </Card>
       )}
       <Pager data={list.data} page={page} setPage={setPage} />
+      {picked && (
+        <Sheet title={picked.title} onClose={() => setPicked(null)}
+          footer={<Button variant="primary" onClick={() => { const x = picked; setPicked(null); setRequesting(x); }}>{t("ws.sv.request")}</Button>}>
+          <Facts rows={[[t("ws.f.company"), picked.provider_name], [t("ws.sv.price"), <span className="ws-num">{priceLabel(t, picked)}</span>]]} />
+        </Sheet>
+      )}
       {requesting && <ServiceRequestModal service={requesting} onClose={() => setRequesting(null)} />}
     </>
   );

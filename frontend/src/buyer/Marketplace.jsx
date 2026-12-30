@@ -40,12 +40,45 @@ function mapApiListing(l) {
     photos: l.photo_count || 0,
     photos_data: l.photos || [],
     voice_file: l.voice_file || null,
-    ref: Math.round(l.price * 1.06),
+    moq: l.min_order_qty || 1,
     note: l.description || ""
   };
 }
-export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onCheckout }) {
+
+/** A product: photo, name, price. */
+function Card({ l, onTap }) {
   const { t, tp, tu } = useI18n();
+  return <button className="listing" onClick={onTap} style={{ textAlign: "left", cursor: "pointer", padding: 0 }} aria-haspopup="dialog">
+    <div style={{ position: "relative", width: "100%", aspectRatio: "1/1" }}><Thumb
+      src={l.thumbnail || (l.photos > 0 && l.photos_data?.[0]?.image ? l.photos_data[0].image : null)}
+      alt={tp(l.name)} fallback={EMOJI[l.cat]} size="100%" className="listing-thumb" /></div>
+    <div className="tg-card-body"><h3 className="tg-card-name">{tp(l.name)}</h3>
+      <div className="tg-card-price">{ugx(l.price)} <small>{t("per", { unit: tu(l.unit) })}</small></div></div>
+  </button>;
+}
+
+/** Tapping a product opens this: the details, then add to basket or open the full page. */
+function ListingSheet({ l, onClose, onOpen, onAdd }) {
+  const { t, tp, tu } = useI18n();
+  return <Modal title={tp(l.name)} onClose={onClose} footer={<div className="pd-actions">
+    <Button variant="outline" onClick={() => { onClose(); onOpen(l); }}>{t("ws.open")}</Button>
+    <Button variant="primary" disabled={!l.qty} onClick={() => { onAdd?.(l, Math.min(l.qty, l.moq)); onClose(); }}>{l.qty ? t("buyer.add_basket") : t("buyer.sold_out")}</Button>
+  </div>}>
+    <div className="pd-sheet">
+      <div className="pd-img"><Thumb src={l.thumbnail || l.photos_data?.[0]?.image || null} alt={tp(l.name)} fallback={EMOJI[l.cat]} size="100%" /></div>
+      <div className="pd-price">{ugx(l.price)} <small>{t("per", { unit: tu(l.unit) })}</small></div>
+      <dl className="pd-dl">
+        <dt>{t("mk.supplier")}</dt><dd>{l.seller}{l.verified && <ShieldCheck size={13} style={{ marginLeft: 4, verticalAlign: "-2px", color: "#2f7d32" }} aria-label={t("buyer.verified")} />}</dd>
+        <dt>{t("buyer.district")}</dt><dd>{l.district || "—"}</dd>
+        <dt>{t("detail.available")}</dt><dd>{l.qty} {tu(l.unit)}</dd>
+      </dl>
+    </div>
+  </Modal>;
+}
+
+export default function Marketplace({ f, setF, onOpen, onAdd, cart, cartTotal, onCheckout }) {
+  const { t, tp, tu } = useI18n();
+  const [sheet, setSheet] = useState(null);
   const [listings, setListings] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -112,29 +145,12 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     options={[{ id: "All", label: t("cat.All") }, ...CATEGORIES.map((c) => ({ id: c, label: t(`cat.${c}`) }))]}
     activeId={f.cat}
     onChange={(id) => setF({ ...f, cat: id })}
-  /></div></div><div className="row" style={{ marginBottom: 16, alignItems: "center" }}><span style={{ fontSize: "13px", color: "var(--color-slate)", display: "inline-flex", alignItems: "center", gap: 6 }}>{loading && <Loader2 size={14} className="spin" />}{shown.length} / {total}
-        </span></div>{browsing && forYou?.items?.length > 0 && <div style={{ marginBottom: 24 }}><h2 style={{ fontSize: "17px", fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>{t("buyer.for_you")}</h2><div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 4 }}>{forYou.items.map((item) => {
+  /></div></div>{loading && shown.length > 0 && <div style={{ marginBottom: 16 }}><Loader2 size={14} className="spin" /></div>}{browsing && forYou?.items?.length > 0 && <div style={{ marginBottom: 24 }}><h2 style={{ fontSize: "17px", fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>{t("buyer.for_you")}</h2><div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 4 }}>{forYou.items.map((item) => {
     const l = mapApiListing(item);
-    return <button
-      key={l.id}
-      className="listing"
-      onClick={() => { sendRecTap(forYou.rec_id, item); onOpen(l); }}
-      style={{ textAlign: "left", cursor: "pointer", padding: 0, flex: "0 0 150px" }}
-    ><div style={{ position: "relative", width: "100%", aspectRatio: "1/1" }}><Thumb src={l.thumbnail} alt={l.name} fallback={EMOJI[l.cat]} size="100%" className="listing-thumb" /></div><div style={{ padding: "10px", display: "flex", flexDirection: "column", gap: "4px" }}><h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "var(--color-obsidian)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tp(l.name)}</h3><div style={{ fontSize: "12px", color: "var(--color-slate)" }}>{l.district}</div><div style={{ fontSize: "14px", fontWeight: 700, color: "var(--color-forest-ink)" }}>{ugx(l.price)} <span style={{ fontSize: "11px", fontWeight: 400, color: "var(--color-pebble)" }}> {t("per", { unit: tu(l.unit) })}</span></div></div></button>;
+    return <div key={l.id} style={{ flex: "0 0 150px" }}><Card l={l} onTap={() => { sendRecTap(forYou.rec_id, item); setSheet(l); }} /></div>;
   })}</div></div>}{loading && shown.length === 0 ? <SkeletonGrid count={6} /> : shown.length === 0 && !loading ? <div className="card" style={{ textAlign: "center", padding: "48px 24px" }}><h2 style={{ fontSize: "20px", fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>{t("buyer.no_produce")}</h2><Button variant="outline" onClick={() => setF({ q: "", cat: "All", region: "All", district: "All", max: "", minRating: 0, sort: "relevance" })}>
             {t("common.clear_filters")}
-          </Button></div> : <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))" }}>{shown.map((l) => <button
-    className="listing"
-    key={l.id}
-    onClick={() => onOpen(l.id)}
-    style={{ textAlign: "left", cursor: "pointer", padding: 0 }}
-  ><div style={{ position: "relative", width: "100%", aspectRatio: "1/1" }}><Thumb
-    src={l.thumbnail || (l.photos > 0 && l.photos_data?.[0]?.image ? l.photos_data[0].image : null)}
-    alt={l.name}
-    fallback={EMOJI[l.cat]}
-    size="100%"
-    className="listing-thumb"
-  /></div><div style={{ padding: "12px", display: "flex", flexDirection: "column", gap: "4px", flex: 1 }}><h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "var(--color-obsidian)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tp(l.name)}</h3><div style={{ fontSize: "12px", color: "var(--color-slate)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.district}{l.verified && <ShieldCheck size={13} style={{ marginLeft: 4, verticalAlign: "-2px", color: "#2f7d32" }} />}</div><div style={{ fontSize: "15px", fontWeight: 700, color: "var(--color-gold)", marginTop: 4 }}>{ugx(l.price)} <span style={{ fontSize: "11px", fontWeight: 400, color: "var(--color-pebble)" }}> {t("per", { unit: tu(l.unit) })}</span></div></div></button>)}</div>}{showFilters && <Modal
+          </Button></div> : <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))" }}>{shown.map((l) => <Card key={l.id} l={l} onTap={() => setSheet(l)} />)}</div>}{sheet && <ListingSheet l={sheet} onClose={() => setSheet(null)} onOpen={onOpen} onAdd={onAdd} />}{showFilters && <Modal
     title={t("common.filter")}
     onClose={() => setShowFilters(false)}
     footer={<Button block variant="primary" onClick={() => setShowFilters(false)}>

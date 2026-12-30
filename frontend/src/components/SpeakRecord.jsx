@@ -15,7 +15,7 @@ import { Button } from "./ui/Button";
  * one tap saves. Nothing is saved without the card.
  */
 
-const KINDS = ["sale", "expense", "harvest", "loss"];
+const KINDS = ["sale", "expense", "harvest", "loss", "stock"];
 const CATEGORIES = ["seeds", "fertilizer", "labor", "transport", "other"];
 const SPOKEN = [["lg", "Luganda"], ["en", "English"], ["sw", "Kiswahili"], ["nyn", "Runyankore"]];
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -151,7 +151,7 @@ function ConfirmCard({ org, heard, start, products, onBack, onClose, onSaved }) 
   const amount = Number(r.amount) || 0;
   const qty = Number(r.quantity) || 0;
   const money = r.kind === "sale" || r.kind === "expense";
-  const stockKind = r.kind === "harvest" || r.kind === "loss";
+  const stockKind = r.kind === "harvest" || r.kind === "loss" || r.kind === "stock";
   const goesOut = r.kind === "loss" || r.kind === "sale";
   const tooMuch = product && goesOut && qty > product.stock_left;
   const okQty = !r.quantity || (Number.isInteger(qty) && qty > 0);

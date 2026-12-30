@@ -10,7 +10,7 @@ import { formatApiError } from "../utils/errorHandler";
 import { ugx } from "../utils/helpers";
 import { useI18n } from "../context/I18nContext";
 
-const mono = { fontFamily: "var(--font-monospace)" };
+const mono = { fontVariantNumeric: "tabular-nums" }; // numbers line up, same font as the text
 const muted = { textAlign: "center", color: "var(--color-slate)", padding: 24 };
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
@@ -75,16 +75,16 @@ function Business({ say }) {
   ];
   return <>
     <div className="grid g2">
-      <Stat label={t("control.m_signups")} value={(data.totals.signups || 0).toLocaleString()} sub={t("control.last_12")} />
-      <Stat label={t("control.m_transactions")} value={(data.totals.transactions || 0).toLocaleString()} sub={t("control.last_12")} />
-      <Stat label={t("control.m_money_moved")} value={ugx(data.totals.money_moved || 0)} sub={t("control.last_12")} />
-      <Stat label={t("control.m_fees_earned")} value={ugx(data.totals.fees_earned || 0)} sub={t("control.fee_note")} />
+      <Stat label={t("control.m_signups")} value={(data.totals.signups || 0).toLocaleString()} />
+      <Stat label={t("control.m_transactions")} value={(data.totals.transactions || 0).toLocaleString()} />
+      <Stat label={t("control.m_money_moved")} value={ugx(data.totals.money_moved || 0)} />
+      <Stat label={t("control.m_fees_earned")} value={ugx(data.totals.fees_earned || 0)} />
     </div>
     <div style={{ marginTop: 16 }}>
       <FilterChips options={METRICS.map((id) => ({ id, label: t(`control.m_${id}`) }))} activeId={metric} onChange={setMetric} />
     </div>
     {card(t(`control.m_${metric}`) + " · " + t("control.by_month_region"),
-      <ResponsiveTable columns={columns} data={rows} keyField="month" />)}
+      <ResponsiveTable columns={columns} data={rows} keyField="month" title={(r) => r.month} />)}
   </>;
 }
 
@@ -130,7 +130,7 @@ function Product({ say }) {
       {card(t("control.recs_title"), <>
         <p className="muted" style={{ marginTop: 0 }}>{t("control.recs_line", { shown: data.recommendations.shown, tapped: data.recommendations.tapped, share: pct(data.recommendations.tap_share) })}</p>
         {!versions || versions.error ? null : versions.length === 0 ? <div style={muted}>{t("control.recs_none")}</div> :
-          <ResponsiveTable keyField="id" data={versions} columns={[
+          <ResponsiveTable keyField="id" data={versions} title={(v) => new Date(v.created_at).toLocaleDateString()} columns={[
             { key: "created_at", label: t("admin.col_date"), render: (v) => <span style={mono}>{new Date(v.created_at).toLocaleDateString()}</span> },
             { key: "score", label: t("control.recs_score"), render: (v) => <span style={mono}>{v.score == null ? "—" : pct(v.score)} / {v.live_score == null ? "—" : pct(v.live_score)}</span> },
             { key: "holdout_people", label: t("control.recs_people"), render: (v) => <span style={mono}>{v.holdout_people}</span> },
@@ -156,31 +156,31 @@ function Sections({ say }) {
   </>);
   const s = data.supply, tr = data.traceability, mk = data.marketplace, fi = data.financing, pr = data.projects;
   return <>
-    <p className="muted" style={{ marginTop: 0 }}>{t("control.sections_note")}</p>
+    
     {block("supply", t("control.line_supply", { chains: s.active_chains, n: s.now }), <>
-      <Stat label={t("control.collections_month")} value={s.now} sub={`${t("control.vs_last_month")} ${change(s.now, s.before)}`} />
+      <Stat label={t("control.collections_month")} value={s.now} sub={change(s.now, s.before)} />
       <Stat label={t("control.kg_month")} value={`${(s.kg_now || 0).toLocaleString()} kg`} />
       <Stat label={t("control.paid_farmers_month")} value={ugx(s.paid_to_farmers_now || 0)} />
     </>)}
     {block("traceability", t("control.line_trace", { n: tr.now, lookups: tr.lookups_now }), <>
-      <Stat label={t("control.batches_month")} value={tr.now} sub={`${t("control.vs_last_month")} ${change(tr.now, tr.before)}`} />
+      <Stat label={t("control.batches_month")} value={tr.now} sub={change(tr.now, tr.before)} />
       <Stat label={t("control.batch_events_month")} value={tr.batch_events_now} />
-      <Stat label={t("control.lookups_month")} value={tr.lookups_now} sub={`${t("control.vs_last_month")} ${change(tr.lookups_now, tr.lookups_before)}`} />
+      <Stat label={t("control.lookups_month")} value={tr.lookups_now} sub={change(tr.lookups_now, tr.lookups_before)} />
     </>)}
     {block("marketplace", t("control.line_market", { listings: mk.listings_on_sale, n: mk.now }), <>
-      <Stat label={t("control.quote_requests_month")} value={mk.now} sub={`${t("control.vs_last_month")} ${change(mk.now, mk.before)}`} />
-      <Stat label={t("control.orders_month")} value={mk.orders_now} sub={`${t("control.vs_last_month")} ${change(mk.orders_now, mk.orders_before)}`} />
+      <Stat label={t("control.quote_requests_month")} value={mk.now} sub={change(mk.now, mk.before)} />
+      <Stat label={t("control.orders_month")} value={mk.orders_now} sub={change(mk.orders_now, mk.orders_before)} />
       <Stat label={t("control.order_value_month")} value={ugx(mk.order_value_now || 0)} />
     </>)}
     {block("financing", t("control.line_finance", { open: fi.open, n: fi.now }), <>
       <Stat label={t("control.fin_open")} value={fi.open} sub={ugx(fi.open_amount || 0)} />
-      <Stat label={t("control.fin_new_month")} value={fi.now} sub={`${t("control.vs_last_month")} ${change(fi.now, fi.before)}`} />
+      <Stat label={t("control.fin_new_month")} value={fi.now} sub={change(fi.now, fi.before)} />
       <Stat label={t("control.fin_approved_month")} value={fi.approved_now} sub={ugx(fi.approved_amount_now || 0)} />
     </>)}
     {block("projects", t("control.line_projects", { n: pr.active, farmers: pr.farmers }), <>
       <Stat label={t("control.proj_active")} value={pr.active} sub={t("control.proj_new", { n: pr.new_now })} />
       <Stat label={t("control.proj_farmers")} value={pr.farmers} />
-      <Stat label={t("control.proj_activities_month")} value={pr.now} sub={`${t("control.vs_last_month")} ${change(pr.now, pr.before)}`} />
+      <Stat label={t("control.proj_activities_month")} value={pr.now} sub={change(pr.now, pr.before)} />
     </>)}
   </>;
 }
@@ -201,7 +201,7 @@ function AuditLog({ say }) {
     { key: "who", label: t("control.col_who") },
   ];
   return <>
-    <p className="muted" style={{ marginTop: 0 }}>{t("control.order_note")}</p>
+    
     <div className="row" style={{ gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("control.audit_search")}
         aria-label={t("control.audit_search")} style={{ flex: "1 1 240px", maxWidth: 360 }} />
@@ -214,7 +214,7 @@ function AuditLog({ say }) {
       {rows === null ? <div style={muted}>{t("common.loading")}</div>
         : rows.error ? null
         : rows.length === 0 ? <div style={muted}>{t("control.audit_none")}</div>
-        : <ResponsiveTable columns={columns} data={rows} keyField="id" />}
+        : <ResponsiveTable columns={columns} data={rows} keyField="id" title={(r) => r.target} />}
     </div>
   </>;
 }

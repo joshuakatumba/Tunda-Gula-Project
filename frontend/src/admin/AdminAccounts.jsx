@@ -77,11 +77,11 @@ export default function AdminAccounts({ listings, setListings, say }) {
         {t("admin.remove")}
       </button> }
   ];
-  return <><Head title={t("admin.accounts_title")} /><div className="card" style={{ padding: 0 }}>{loadingAccounts ? <div style={{ textAlign: "center", color: "var(--color-slate)", padding: "24px" }}>{t("admin.loading_accounts")}</div> : accountData.length === 0 ? <div style={{ textAlign: "center", color: "var(--color-slate)", padding: "24px" }}>{t("admin.no_accounts")}</div> : <ResponsiveTable columns={accountColumns} data={accountData} keyField="id" />}</div><h2 style={{ marginTop: "32px", marginBottom: "16px", fontSize: "20px", fontWeight: 700, color: "var(--color-obsidian)" }}>
+  return <><Head title={t("admin.accounts_title")} /><div className="card" style={{ padding: 0 }}>{loadingAccounts ? <div style={{ textAlign: "center", color: "var(--color-slate)", padding: "24px" }}>{t("admin.loading_accounts")}</div> : accountData.length === 0 ? <div style={{ textAlign: "center", color: "var(--color-slate)", padding: "24px" }}>{t("admin.no_accounts")}</div> : <ResponsiveTable columns={accountColumns} data={accountData} keyField="id" title={(r) => r.name} />}</div><h2 style={{ marginTop: "32px", marginBottom: "16px", fontSize: "20px", fontWeight: 700, color: "var(--color-obsidian)" }}>
         {t("admin.active_listings")}
       </h2><div className="card" style={{ padding: 0 }}>{listings.length === 0 ? <div style={{ textAlign: "center", color: "var(--color-slate)", padding: "24px" }}>
             {t("admin.no_active_listings")}
-          </div> : <ResponsiveTable columns={listingColumns} data={listings} keyField="id" />}</div>{acting && <ReasonModal
+          </div> : <ResponsiveTable columns={listingColumns} data={listings} keyField="id" title={(r) => tp(r.name)} />}</div>{acting && <ReasonModal
     title={`${ACTIONS[acting.action].label}: ${acting.row.name}`}
     note={t(`admin.act_note_${acting.action}`)}
     confirmLabel={ACTIONS[acting.action].label}

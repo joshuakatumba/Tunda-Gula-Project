@@ -30,14 +30,14 @@ export default function Settings() {
   const Page = { general: General, team: Team, kyc: Kyc, settlement: Settlement, wallet: Wallet, billing: Billing, audit: Audit }[section] || General;
   return (
     <>
-      <PageHeader title={t("ws.nav.settings")} description={t("ws.st.sub")} />
+      <PageHeader title={t("ws.nav.settings")} />
       <Tabs value={section} onChange={(v) => navigate(to(`settings/${v}`))} options={tabs} />
       <Page />
     </>
   );
 }
 
-function CategoryPicker({ label, hint, value, onChange }) {
+function CategoryPicker({ label, value, onChange }) {
   const { t } = useI18n();
   return (
     <div className="full ws-field">
@@ -48,7 +48,6 @@ function CategoryPicker({ label, hint, value, onChange }) {
             onChange={() => onChange(value.includes(c) ? value.filter((x) => x !== c) : [...value, c])} />
         ))}
       </div>
-      <small>{hint}</small>
     </div>
   );
 }
@@ -91,8 +90,8 @@ function General() {
     { name: "email", label: t("ws.f.email"), type: "email" },
     { name: "website", label: t("ws.st.website"), type: "url" },
     { name: "address", label: t("ws.st.address") },
-    { name: "description", label: t("ws.st.about"), type: "textarea", hint: t("ws.st.about_hint") },
-    ...(has("trace_branding") ? [{ name: "brand_color", label: t("ws.st.brand_color"), hint: t("ws.st.brand_color_hint") }] : []),
+    { name: "description", label: t("ws.st.about"), type: "textarea" },
+    ...(has("trace_branding") ? [{ name: "brand_color", label: t("ws.st.brand_color") }] : []),
   ];
   return (
     <div className="ws-stack" style={{ gap: 24, maxWidth: 820 }}>
@@ -109,8 +108,8 @@ function General() {
         <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0 }}>
           <AutoForm fields={fields} form={form} />
           <div className="ws-form" style={{ marginTop: 16 }}>
-            <CategoryPicker label={t("ws.st.sells")} hint={t("ws.st.sells_hint")} value={form.values.sells_categories} onChange={form.set("sells_categories")} />
-            <CategoryPicker label={t("ws.st.buys")} hint={t("ws.st.buys_hint")} value={form.values.buys_categories} onChange={form.set("buys_categories")} />
+            <CategoryPicker label={t("ws.st.sells")} value={form.values.sells_categories} onChange={form.set("sells_categories")} />
+            <CategoryPicker label={t("ws.st.buys")} value={form.values.buys_categories} onChange={form.set("buys_categories")} />
           </div>
         </fieldset>
         {editable && <div style={{ marginTop: 24 }}><Button variant="primary" loading={form.busy} onClick={save}>{t("ws.save")}</Button></div>}
@@ -135,7 +134,7 @@ function Team() {
       <Card pad={false} title={t("ws.st.members", { n: rows.length, max: org.max_members })} action={can(ADMIN) && <Button size="sm" variant="primary" icon={UserPlus} onClick={() => setInviting(true)} style={{ marginLeft: "auto" }}>{t("ws.st.add_member")}</Button>}>
         <Table rows={rows} loading={list.loading} error={list.error} onRetry={list.reload}
           columns={[
-            { key: "user_name", label: t("ws.f.name"), render: (m) => (<>{m.user_name}<span className="sub">{m.user_email || m.user_phone}</span></>) },
+            { key: "user_name", label: t("ws.f.name"), render: (m) => m.user_name },
             { key: "role", label: t("org.role"), render: (m) => (can(ADMIN) && (role === "owner" || m.role !== "owner")
               ? <div style={{ width: 180 }}><Select value={m.role} options={assignable.map((r) => [r, t(`org.role_${r}`)])} onChange={(e) => changeRole(m, e.target.value)} aria-label={t("org.role")} /></div>
               : t(`org.role_${m.role}`)) },
@@ -144,14 +143,8 @@ function Team() {
           ]}
           empty={<Empty icon={UserPlus} title={t("ws.st.no_members")} />} />
       </Card>
-      <Card title={t("ws.st.roles_title")}>
-        <dl className="ws-dl">
-          {ROLES.map((r) => (<React.Fragment key={r}><dt>{t(`org.role_${r}`)}</dt><dd>{t(`ws.st.role_d_${r}`)}</dd></React.Fragment>))}
-        </dl>
-      </Card>
       {inviting && <FormModal title={t("ws.st.add_member")} onClose={() => setInviting(false)} submitLabel={t("ws.st.add")}
         initial={{ identifier: "", role: "clerk" }}
-        intro={<p className="ws-muted" style={{ margin: 0 }}>{t("ws.st.invite_help")}</p>}
         fields={[
           { name: "identifier", label: t("ws.st.identifier"), required: true, full: true },
           { name: "role", label: t("org.role"), type: "select", options: assignable.map((r) => [r, t(`org.role_${r}`)]), full: true },
@@ -190,17 +183,16 @@ function Kyc() {
   };
   return (
     <>
-      <div className="ws-alert" style={{ marginBottom: 16 }}><ShieldCheck size={16} style={{ marginTop: 2 }} /><span>{t("ws.st.kyc_help")}</span></div>
       <Card pad={false} title={t("ws.st.documents")} action={can(ADMIN) && <Button size="sm" variant="primary" icon={FileUp} onClick={() => setUploading(true)} style={{ marginLeft: "auto" }}>{t("ws.st.upload")}</Button>}>
         <Table rows={asList(list.data)} loading={list.loading} error={list.error} onRetry={list.reload}
           columns={[
-            { key: "title", label: t("ws.st.document"), render: (d) => (<><a href={d.file} target="_blank" rel="noreferrer" className="ws-link-btn">{d.title}</a><span className="sub">{t(`ws.doc.${d.doc_type}`)}{d.is_kyc ? ` · KYC` : ""}</span></>) },
+            { key: "title", label: t("ws.st.document"), render: (d) => (<><a href={d.file} target="_blank" rel="noreferrer" className="ws-link-btn">{d.title}</a></>) },
             { key: "status", label: t("ws.status"), render: (d) => (<><StatusBadge status={d.status} />{d.review_note && <span className="sub">{d.review_note}</span>}</>) },
             { key: "expires_at", label: t("ws.st.expires"), render: (d) => date(d.expires_at) },
-            { key: "created_at", label: t("ws.st.uploaded_on"), render: (d) => (<>{date(d.created_at)}<span className="sub">{d.uploaded_by_name}</span></>) },
+            { key: "created_at", label: t("ws.st.uploaded_on"), render: (d) => date(d.created_at) },
             { key: "_actions", label: "", render: (d) => can(ADMIN) && <Button size="sm" variant="ghost" icon={Trash2} onClick={() => setDeleting(d)} aria-label={t("ws.delete")} /> },
           ]}
-          empty={<Empty icon={FileUp} title={t("ws.st.no_docs")} text={t("ws.st.no_docs_text")} action={can(ADMIN) && <Button size="sm" variant="primary" onClick={() => setUploading(true)}>{t("ws.st.upload")}</Button>} />} />
+          empty={<Empty icon={FileUp} title={t("ws.st.no_docs")} />} />
       </Card>
       {uploading && (
         <FormModalUpload form={form} onClose={() => setUploading(false)} onSave={upload} />
@@ -218,9 +210,9 @@ function FormModalUpload({ form, onClose, onSave }) {
     <Modal title={t("ws.st.upload")} onClose={onClose} footer={<><Button onClick={onClose}>{t("ws.cancel")}</Button><Button variant="primary" loading={busy} onClick={onSave}>{t("ws.st.upload")}</Button></>}>
       <div className="ws-form">
         <Field label={t("ws.st.doc_type")} error={errors.doc_type} full><Select value={values.doc_type} onChange={set("doc_type")} options={DOC_TYPES.map((d) => [d, t(`ws.doc.${d}`)])} /></Field>
-        <Field label={t("ws.st.doc_title")} error={errors.title} hint={t("ws.st.doc_title_hint")}><Input value={values.title} onChange={set("title")} /></Field>
+        <Field label={t("ws.st.doc_title")} error={errors.title}><Input value={values.title} onChange={set("title")} /></Field>
         <Field label={t("ws.st.expires")} error={errors.expires_at}><Input type="date" value={values.expires_at} onChange={set("expires_at")} /></Field>
-        <Field label={t("ws.st.file")} error={errors.file} hint={t("ws.st.file_hint")} full><input type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => set("file")(e.target.files?.[0] || null)} /></Field>
+        <Field label={t("ws.st.file")} error={errors.file} full><input type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => set("file")(e.target.files?.[0] || null)} /></Field>
       </div>
     </Modal>
   );
@@ -229,20 +221,20 @@ function FormModalUpload({ form, onClose, onSave }) {
 function Settlement() {
   const { t } = useI18n();
   return (
-    <ResourcePage endpoint="settlement-accounts" title={t("ws.st.settlement")} description={t("ws.st.settlement_sub")} writeRoles={FINANCE} deletable searchable={false}
-      createLabel={t("ws.st.add_account")} emptyIcon={Landmark} emptyTitle={t("ws.st.no_accounts")} emptyText={t("ws.st.no_accounts_text")}
+    <ResourcePage endpoint="settlement-accounts" title={t("ws.st.settlement")} writeRoles={FINANCE} deletable searchable={false}
+      createLabel={t("ws.st.add_account")} emptyIcon={Landmark} emptyTitle={t("ws.st.no_accounts")}
       defaults={{ kind: "mobile_money", is_default: false }}
       fields={[
         { name: "kind", label: t("ws.st.acct_kind"), type: "select", options: [["mobile_money", t("collection.method_mobile_money")], ["bank", t("collection.method_bank")]], required: true },
-        { name: "provider", label: t("ws.st.provider"), required: true, hint: t("ws.st.provider_hint") },
+        { name: "provider", label: t("ws.st.provider"), required: true },
         { name: "account_name", label: t("ws.st.acct_name"), required: true },
         { name: "account_number", label: t("ws.st.acct_number"), required: true },
         { name: "branch", label: t("ws.st.branch") },
         { name: "is_default", label: t("ws.st.default"), type: "check", full: true },
       ]}
       columns={[
-        { key: "provider", label: t("ws.st.provider"), render: (a) => (<>{a.provider}<span className="sub">{t(`collection.method_${a.kind}`)}</span></>) },
-        { key: "account_name", label: t("ws.st.acct_name"), render: (a) => (<>{a.account_name}<span className="sub">{a.account_number}{a.branch ? ` · ${a.branch}` : ""}</span></>) },
+        { key: "provider", label: t("ws.st.provider"), render: (a) => a.provider },
+        { key: "account_name", label: t("ws.st.acct_name"), render: (a) => (<>{a.account_name}<span className="sub">{a.account_number}</span></>) },
         { key: "is_default", label: "", render: (a) => a.is_default && <Badge tone="brand">{t("ws.st.default")}</Badge> },
       ]} />
   );
@@ -265,12 +257,12 @@ function Wallet() {
       <Card pad={false} title={t("ws.st.w_recent")}>
         <Table rows={data.recent} columns={[
           { key: "created_at", label: t("ws.date"), render: (p) => date(p.created_at) },
-          { key: "order", label: t("ws.nav.orders"), render: (p) => (<>{p.order}<span className="sub">{p.item}</span></>) },
+          { key: "order", label: t("ws.nav.orders"), render: (p) => p.order },
           { key: "gross", label: t("ws.st.w_gross"), num: true, render: (p) => ugx(p.gross) },
           { key: "commission", label: t("ws.st.w_commission"), num: true, render: (p) => ugx(p.commission) },
           { key: "net", label: t("ws.st.w_net"), num: true, render: (p) => <b>{ugx(p.net)}</b> },
           { key: "status", label: t("ws.status"), render: (p) => <StatusBadge status={p.status} /> },
-        ]} empty={<Empty icon={WalletIcon} title={t("ws.st.w_none")} text={t("ws.st.w_none_text")} />} />
+        ]} empty={<Empty icon={WalletIcon} title={t("ws.st.w_none")} />} />
       </Card>
     </div>
   );
@@ -316,10 +308,7 @@ function Billing() {
           const up = order.indexOf(p.plan) > order.indexOf(org.plan);
           return (
             <div key={p.plan} className={`price-card ${current ? "hl" : ""}`}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 16 }}>{t(`org.plan_${p.plan}`)}</div>
-                <div className="ws-small ws-muted">{t(`ws.plan_d.${p.plan}`)}</div>
-              </div>
+              <div style={{ fontWeight: 700, fontSize: 16 }}>{t(`org.plan_${p.plan}`)}</div>
               <div className="amt">{free ? t("site.free") : price ? ugx(price) : t("ws.st.contact_us")}{price && !free ? <span className="ws-small ws-muted" style={{ fontWeight: 500 }}> / {t(period === "monthly" ? "ws.st.mo" : "ws.st.yr")}</span> : null}</div>
               <PlanLimits limits={p.limits} />
               <ul>{FEATURE_ORDER.filter((f) => p.features.includes(f)).map((f) => <li key={f}><CheckIcon size={16} /> {t(`ws.feature.${f}`)}</li>)}</ul>
@@ -332,7 +321,6 @@ function Billing() {
           );
         })}
       </div>
-      <p className="ws-small ws-muted" style={{ margin: 0 }}>{t("ws.st.billing_note")}</p>
       {confirming && <Confirm title={t("ws.st.change_to", { plan: t(`org.plan_${confirming.plan}`) })}
         text={order.indexOf(confirming.plan) > order.indexOf(org.plan) ? t("ws.st.upgrade_text") : t("ws.st.downgrade_text")}
         confirmLabel={t("ws.confirm")} onClose={() => setConfirming(null)}

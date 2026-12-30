@@ -1,0 +1,105 @@
+/* Page-level rules: menus, cards and sheets that pages own. Loaded last, from App.jsx. */
+
+/* ── workspace side menu: every item looks the same; the section color shows only on hover and on the open page ── */
+.ws .ws-group .ws-group-h,
+.ws .ws-group[data-tone] .ws-group-h { color: var(--color-slate); }
+.ws .ws-group[data-tone] .ws-group-h::before,
+.more-sec-h::before { content: none; display: none; }
+.more-sec-h { color: var(--color-slate); }
+.ws .ws-link,
+.ws .ws-link.active { font-size: 15px; font-weight: 500; color: var(--color-slate); }
+.ws .ws-link svg,
+.ws .ws-group[data-tone] .ws-link svg { color: currentColor; }
+.ws .ws-link:hover { background: var(--color-fog); color: var(--color-obsidian); }
+.ws .ws-link.active { background: var(--color-linen-mist); color: var(--color-forest-ink); }
+.ws .ws-group[data-tone] .ws-link:hover,
+.ws .ws-group[data-tone] .ws-link.active { background: var(--sec-soft); color: var(--sec); }
+.more-sec[data-tone] .sidebar-nav-item svg { color: currentColor; }
+
+/* ── the legacy app's menu button shows on phones too ── */
+.tg-menu-wrap { display: contents; }
+.tg-menu-wrap > .desktop-only { display: block; }
+
+/* ── money lines up ── */
+.ws-num, .mk-price, .cart-price, .quote-total, .ws-kpi .v, .ws-table td.num, .tg-num { font-variant-numeric: tabular-nums; }
+
+/* ── product cards: photo, name, price ── */
+.mk-card .mk-body { gap: 4px; }
+.mk-card .mk-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── product detail sheet ── */
+.pd-sheet { display: flex; flex-direction: column; gap: 16px; }
+.pd-img { aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: var(--color-fog); display: grid; place-items: center; color: var(--color-pebble); }
+.pd-img img { width: 100%; height: 100%; object-fit: cover; }
+.pd-price { font-size: 22px; font-weight: 700; color: var(--color-forest-ink); font-variant-numeric: tabular-nums; }
+.pd-price small { font-size: 13px; font-weight: 400; color: var(--color-slate); }
+.pd-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
+.pd-dl dt { color: var(--color-slate); }
+.pd-dl dd { margin: 0; color: var(--color-obsidian); font-variant-numeric: tabular-nums; }
+.pd-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pd-actions > * { flex: 1 1 140px; }
+
+/* Buyer listing cards (legacy app): name and price only */
+.listing .tg-card-body { padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.listing .tg-card-name { margin: 0; font-size: 14px; font-weight: 600; color: var(--color-obsidian); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.listing .tg-card-price { font-size: 15px; font-weight: 700; color: var(--color-forest-ink); font-variant-numeric: tabular-nums; }
+.listing .tg-card-price small { font-size: 11px; font-weight: 400; color: var(--color-pebble); }
+
+/* Tap cards: one line on the list, details in a sheet when tapped */
+.tg-tap-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px;
+  padding: 16px 20px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  transition: transform .2s var(--ease-link, ease), box-shadow .2s var(--ease-link, ease); }
+.tg-tap-card:hover { border-color: rgba(0,0,0,.14); }
+.tg-tap-card:active { transform: scale(.985); }
+.tg-tap-card:focus-visible { outline: 2px solid var(--color-forest-ink); outline-offset: 2px; }
+.tg-tap-title { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-tap-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-tomato, #b3261e); }
+.tg-facts { display: grid; gap: 14px; margin: 0; }
+.tg-facts > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.tg-facts dt { color: var(--color-slate); font-size: 14px; }
+.tg-facts dd { margin: 0; font-weight: 600; }
+
+/* Empty states: centred, balanced, room to breathe */
+html .ws-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  gap: 12px; padding: 28px 24px 32px; }
+html .ws-empty > div:last-child { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+html .ws-empty .ic { width: 48px; height: 48px; }
+html .ws-empty h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-secondary, #454745); text-wrap: balance; }
+html .ws-empty :is(.ws-btn, button, a.ws-btn) { min-height: 44px; padding: 0 22px; font-size: 14px; }
+html .ws-card .ws-empty { padding-top: 20px; }
+/* A product tile that opens its details when tapped. */
+.tg-tap-tile { display: flex; flex-direction: column; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; overflow: hidden; }
+.tg-tap-tile:focus-visible { outline: 2px solid var(--color-forest-ink); outline-offset: 2px; }
+/* Phone views of tables: one line per row (see the Table in workspace/ui.jsx). */
+.tg-phone-only { display: none !important; }
+@media (max-width: 767px) {
+  .tg-phone-only { display: flex !important; }
+  .tg-wide-only { display: none !important; }
+}
+.tg-tap-list { flex-direction: column; gap: 8px; padding: 12px; }
+.tg-tap-title .sub { display: none; }
+.tg-sheet-title .sub, .tg-facts .sub { display: block; font-size: 14px; font-weight: 400; color: var(--color-slate); }
+.tg-facts dd { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.tg-stat-tap:active { transform: scale(.985); }
+.tg-stat-tap:focus-visible { outline: 2px solid var(--color-forest-ink); outline-offset: 2px; }
+
+/* Tables: whole words, short headers on one line, actions side by side */
+html .tbl th { white-space: nowrap; }
+html .tbl td { overflow-wrap: normal; word-break: normal; }
+html .tbl td .row { flex-wrap: nowrap !important; align-items: center; }
+html .tbl td:last-child { white-space: nowrap; }
+
+/* Profit calculator: one even row of fields, same height, button lined up */
+.tg-calc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
+.tg-calc .ws-field { margin: 0; min-width: 0; }
+html .tg-calc :is(input, select, .ws-input, .ws-select) { height: 48px; min-height: 48px; width: 100%; }
+html .tg-calc select { padding-right: 40px; text-overflow: ellipsis; }
+html .tg-calc > button { height: 48px; min-height: 48px; padding: 0 24px; white-space: nowrap; }
+@media (max-width: 767px) {
+  .tg-calc { grid-template-columns: 1fr 1fr; }
+  .tg-calc > button { grid-column: 1 / -1; width: 100%; }
+}
+/* a disabled main button stays dark, just faded, not grey */
+html :is(.ws-btn.primary, .btn-primary, button.primary):disabled { background: var(--tg-ink, #111); color: #fff; opacity: .35; }
+@media (max-width: 767px) { html .ws-top .vici-ctls { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } } /* no bottom bar for sellers */
+html .live .vici-ctls, html .ws-top .vici-ctls { } @media (max-width: 767px) { html .live, html .live.small { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } html .ws .ws-content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } }

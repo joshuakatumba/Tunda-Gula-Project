@@ -145,15 +145,19 @@ class OrgMembership(models.Model):
         return f"{self.user.name} @ {self.organization.name} ({self.role})"
 
     ADMIN_REFUSED = "The TundaGula admin account cannot join an organization's team."
+    BUYER_REFUSED = "Business workspaces are for farmers and cooperatives. Buyers buy with their own account."
 
     def clean(self):
         from accounts.permissions import is_platform_admin
         from django.core.exceptions import ValidationError
         if self.is_active and self.user_id and is_platform_admin(self.user):
             raise ValidationError(self.ADMIN_REFUSED)
+        if self.is_active and self.user_id and getattr(self.user, "role", None) == "buyer":
+            raise ValidationError(self.BUYER_REFUSED)
 
     def save(self, *args, **kwargs):
         # Rule R3: the admin never holds an active membership, whichever path saves it.
+        # Rule R3b: nor does a buyer; workspaces are for sellers only.
         self.clean()
         super().save(*args, **kwargs)
 

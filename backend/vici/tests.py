@@ -389,9 +389,9 @@ class SunbirdConversationTests(OrgTestBase):
     def test_a_false_claim_or_invented_figure_is_never_shown(self):
         none = '{"tool": "none", "args": {}}'
         for lie in ("I have recorded the purchase.", "You have 41 farmers."):
-            r, _ = self._ask(none, lie, lie)
+            r, _ = self._ask(none, lie, lie, text="Tell me a story")
             self.assertEqual((r.json()["reply"], r.json()["code"]), ("", "empty"))
-        r, _ = self._ask(none, "I've saved it.", "Tell me the farmer and the price.")
+        r, _ = self._ask(none, "I've saved it.", "Tell me the farmer and the price.", text="Tell me a story")
         self.assertEqual(r.json()["reply"], "Tell me the farmer and the price.")
 
     def test_what_the_records_say_is_not_a_claim(self):
@@ -404,13 +404,15 @@ class SunbirdConversationTests(OrgTestBase):
             self.assertFalse(small_brain.trustworthy(lie, records), lie)
 
     def test_unknown_tools_are_refused(self):
-        r, _ = self._ask('{"tool": "delete_everything", "args": {}}', "I can help with purchases.")
+        r, _ = self._ask('{"tool": "delete_everything", "args": {}}', "I can help with purchases.", text="Tell me a story")
         self.assertEqual((r.json()["reply"], r.json()["tools_used"]), ("I can help with purchases.", []))
 
     def test_luganda_is_translated_both_ways(self):
         with mock.patch("vici.sunbird.translate", side_effect=["How many farmers?", "Temuli balimi."]):
-            r, brain = self._ask('{"tool": "find_farmers", "args": {}}', "There are no farmers yet.", text="Abalimi bameka?", lang="lg")
+            r, brain = self._ask("There are no farmers yet.", text="Abalimi bameka?", lang="lg")
         self.assertEqual((r.json()["reply"], r.json()["question_english"]), ("Temuli balimi.", "How many farmers?"))
+        self.assertEqual(r.json()["tools_used"], ["find_farmers"])  # the word reader routed it; no model was asked
+        self.assertEqual(brain.call_count, 1)
         self.assertIn("How many farmers?", brain.call_args_list[0].args[0][-1]["content"])
 
     @override_settings(ANTHROPIC_API_KEY="test-key")
@@ -423,7 +425,7 @@ class SunbirdConversationTests(OrgTestBase):
         claude.beta.messages.create.side_effect = refused
         with mock.patch("vici.agent._client", return_value=claude):
             for _ in range(2):
-                r, _ = self._ask('{"tool": "none", "args": {}}', "Hello.", text="Hi")
+                r, _ = self._ask("Hello.", text="Hi")
                 self.assertEqual(r.json()["reply"], "Hello.")
         self.assertEqual(claude.beta.messages.create.call_count, 1)  # then Claude rests for a while
         cache.clear()
@@ -482,3 +484,313 @@ class SunbirdSpeechTests(SimpleTestCase):
             sunbird.wake(chat=True)
             self.assertEqual(thread.call_count, 3)
         cache.clear()
+
+
+# ── understanding, the next step, and learning from use ─────────────────────
+# Rules (stated as logic, tested below):
+#   U1 read(t).intent = i  for every eval case (t, i) in at least 90% of cases, in each of the four languages.
+#   U2 normalise(t) fixes known misspellings, elisions (b'emmwanyi) and "kilo 40" without changing numbers.
+#   U3 a synonym is used ⇔ its status is approved.
+#   N1 next.params.count = the count in the database; next is None when nothing waits.
+#   N2 a role that may not see money never gets a money step.
+#   L1 asked again in similar words right after an answer ⇒ one REPHRASED miss; text is redacted.
+#   L2 vici_improve proposes a phrase only when seen ≥ min_seen, and queues it as pending, never approved.
+#   H1 a tool input that breaks its schema is never run: is_error, and nothing is prepared.
+#   H2 an answer cut off at max_tokens shows only whole sentences; no tool from that turn runs.
+
+from . import evaluation, nudges, understand  # noqa: E402
+from .agent import definitions_for, invalid_input, use_tool  # noqa: E402
+from .models import ViciMiss, ViciSynonym  # noqa: E402
+
+
+class UnderstandTests(OrgTestBase):
+    def test_eval_set_is_understood_in_every_language(self):
+        allowed = {d["name"] for d in definitions_for("owner")}
+        results = [evaluation.offline(c, allowed) for c in evaluation.load()]
+        self.assertGreaterEqual(evaluation.summary(results)["intent"], 0.9)
+        for lang, score in evaluation.by_language(results).items():
+            self.assertGreaterEqual(score, 0.85, lang)
+        before = [evaluation.baseline(c, allowed) for c in evaluation.load()]
+        self.assertLess(evaluation.summary(before)["intent"], evaluation.summary(results)["intent"])
+
+    def test_normalising(self):
+        self.assertEqual(understand.normalise("Wher can I sel my COFEE??"), "where can i sell my coffee")
+        self.assertIn("40 kg", understand.normalise("Wandiika kilo 40 eza kasooli"))
+        self.assertIn("b emmwanyi", understand.normalise("Abaguzi b'emmwanyi"))
+        self.assertEqual(understand.read("abalimi abalima emmwanyi").normal, "abalimi abalima emmwanyi")
+
+    def test_reads_crops_regions_and_numbers(self):
+        r = understand.read("Ebbeeyi ya kasooli mu Gulu erinnya?")
+        self.assertEqual((r.intent, r.args), ("price_trends", {"crop": "Maize", "region": "northern"}))
+        r = understand.read("Record 35 kg of beans from Okello at 4,200")
+        self.assertEqual(r.args, {"crop": "Beans", "weight_kg": 35, "price_per_kg": 4200, "farmer": "Okello"})
+        self.assertIsNone(understand.read("Tell me a story").intent)
+        self.assertEqual(understand.read("How do I record a purchase?").intent, "help")
+
+    def test_only_approved_synonyms_are_used(self):
+        cache.clear()
+        ViciSynonym.objects.create(phrase="nfuna ssente", intent="payout_summary")
+        self.assertIsNone(understand.read("nfuna ssente").intent)
+        ViciSynonym.objects.update(status=ViciSynonym.Status.APPROVED)
+        cache.clear()
+        self.assertEqual(understand.read("nfuna ssente").intent, "payout_summary")
+        cache.clear()
+
+
+class NextStepTests(OrgTestBase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_counts_come_from_the_database_and_respect_roles(self):
+        self.assertIsNone(nudges.next_step(self.org, OrgMembership.objects.get(organization=self.org, user=self.owner)))
+        cache.clear()
+        for kg in (100, 200):
+            CollectionRecord.objects.create(organization=self.org, centre=self.centre, outgrower=self.farmer,
+                                            recorded_by=self.owner, crop_name="Maize", weight_kg=kg, price_per_kg=1000,
+                                            net_payable=kg * 1000)
+        step = nudges.next_step(self.org, OrgMembership.objects.get(organization=self.org, user=self.owner))
+        self.assertEqual((step["key"], step["params"], step["ask"]), ("vici.next_unpaid", {"count": 2}, "vici.ask_unpaid"))
+        self.assertIsNone(nudges.next_step(self.org, OrgMembership.objects.get(organization=self.org, user=self.owner), used=["payout_summary"]))
+        viewer, client = self.add_member("viewer")
+        self.assertIsNone(nudges.next_step(self.org, OrgMembership.objects.get(organization=self.org, user=viewer)))
+        self.assertEqual(client.get(f"/api/v1/vici/org/{self.org.slug}/next/").json(), {"next": None})
+
+
+@override_settings(ANTHROPIC_API_KEY="test-key", SUNBIRD_API_KEY="", VICI_LOCAL_URL="")
+class HarnessAndLearningTests(OrgTestBase):
+    def _chat(self, messages, *responses):
+        fake = mock.Mock()
+        fake.beta.messages.create.side_effect = list(responses)
+        with mock.patch("vici.agent._client", return_value=fake):
+            r = self.c.post(f"/api/v1/vici/org/{self.org.slug}/chat/", {"messages": messages}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json(), fake
+
+    def test_bad_tool_input_is_never_run(self):
+        tools = definitions_for("owner")
+        self.assertIsNotNone(invalid_input("prepare_purchase", {"weight_kg": "lots"}, tools))
+        self.assertIsNotNone(invalid_input("list_purchases", {"surprise": 1}, tools))
+        self.assertIsNotNone(invalid_input("no_such_tool", {}, tools))
+        self.assertIsNone(invalid_input("list_purchases", {"days": 7, "payout_status": "pending"}, tools))
+        content, is_error, action = use_tool("prepare_purchase", {"farmer": "x", "crop": "maize", "weight_kg": "lots",
+                                                                  "price_per_kg": 1}, self.org, "owner")
+        self.assertEqual((is_error, action), (True, None))
+
+    def test_cut_off_answer_shows_whole_sentences_and_runs_no_tool(self):
+        call = SimpleNamespace(type="tool_use", id="t1", name="workspace_overview", input={})
+        text = SimpleNamespace(type="text", text="You have 3 farmers. The biggest unpaid bal")
+        body, fake = self._chat([{"role": "user", "content": "How are we doing?"}], _resp("max_tokens", [text, call]))
+        self.assertEqual((body["reply"], body["tools_used"]), ("You have 3 farmers.", []))
+        sent = fake.beta.messages.create.call_args.kwargs
+        self.assertEqual(sent["thinking"], {"type": "adaptive"})
+        self.assertIn("Word reader", sent["system"][1]["text"])
+        self.assertEqual(sent["system"][0]["cache_control"], {"type": "ephemeral"})
+
+    def test_answer_carries_one_next_step(self):
+        cache.clear()
+        CollectionRecord.objects.create(organization=self.org, centre=self.centre, outgrower=self.farmer,
+                                        recorded_by=self.owner, crop_name="Maize", weight_kg=10, price_per_kg=1000,
+                                        net_payable=10000)
+        ok = SimpleNamespace(type="text", text="Fine.")
+        body, _ = self._chat([{"role": "user", "content": "How many farmers grow maize?"}], _resp("end_turn", [ok]))
+        self.assertEqual(body["next"]["key"], "vici.next_unpaid")
+        cache.clear()
+
+    def test_asking_again_and_thumbs_down_are_noted(self):
+        ok = SimpleNamespace(type="text", text="Sorry.")
+        self._chat([{"role": "user", "content": "ssente zaffe ziri wa"},
+                    {"role": "assistant", "content": "I don't know."},
+                    {"role": "user", "content": "Which farmers have we not paid? Call 0772 123 456"}], _resp("end_turn", [ok]))
+        miss = ViciMiss.objects.get(kind=ViciMiss.Kind.REPHRASED)
+        self.assertEqual((miss.intent, miss.earlier), ("payout_summary", "ssente zaffe ziri wa"))
+        self.assertIn("[phone]", miss.text)
+        r = self.c.post(f"/api/v1/vici/org/{self.org.slug}/feedback/",
+                        {"question": "where sell", "reply": "No idea.", "lang": "en"}, format="json")
+        self.assertEqual(r.status_code, 204)
+        self.assertTrue(ViciMiss.objects.filter(kind=ViciMiss.Kind.THUMBS_DOWN).exists())
+
+    def test_improve_proposes_and_queues_for_review_only(self):
+        for _ in range(2):
+            ViciMiss.objects.create(organization=self.org, kind=ViciMiss.Kind.REPHRASED, text="Which farmers are unpaid?",
+                                    earlier="ensimbi zange ziri wa", intent="payout_summary")
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "review.json"
+            call_command("vici_improve", out=str(out), stdout=StringIO())
+            report = json.loads(out.read_text())
+        self.assertIn("ensimbi", {p["phrase"] for p in report["proposed_synonyms"]})
+        self.assertTrue(report["proposed_eval_cases"])
+        self.assertFalse(ViciSynonym.objects.exclude(status=ViciSynonym.Status.PENDING).exists())
+        self.assertTrue(ViciSynonym.objects.filter(phrase="ensimbi", intent="payout_summary").exists())
+
+    def test_evaluate_scores_offline_without_network(self):
+        out = StringIO()
+        with mock.patch("vici.agent._client", side_effect=AssertionError("no API call offline")):
+            call_command("vici_evaluate", "--baseline", stdout=out)
+        self.assertIn("now (word reader)", out.getvalue())
+        with self.assertRaises(CommandError):
+            call_command("vici_evaluate", "--live", "--org", self.org.slug, stdout=StringIO())  # no --yes
+
+
+# ── a record said to Vici: card, one tap, undo (R1–R7 in record_tasks.py) ──────
+
+from datetime import date, timedelta  # noqa: E402
+
+from inventory.models import StockMovement  # noqa: E402
+from inventory.services import ledger_stock  # noqa: E402
+from listings.models import FarmExpense, FarmIncome, Listing  # noqa: E402
+
+from . import record_parser, record_tasks, spoken_records  # noqa: E402
+
+
+class LugandaRecordParseTests(SimpleTestCase):
+    """Ten things a farmer says in Luganda, read with no model."""
+
+    TODAY = date(2026, 12, 30)
+    PRODUCTS = [(1, "Tomatoes", "kg"), (2, "Maize", "kg"), (3, "Beans", "bag"), (4, "Cows", "head"), (6, "Matooke", "bunch")]
+
+    def test_ten_luganda_records(self):
+        y = (self.TODAY - timedelta(days=1)).isoformat()
+        t = self.TODAY.isoformat()
+        for text, kind, quantity, amount, listing, day in [
+            ("Leero nkungudde ennyaanya 20", "harvest", 20, None, 1, t),
+            ("Jjo nkungudde kasooli kilo ebikumi bibiri", "harvest", 200, None, 2, y),
+            ("Nkungudde ebijanjaalo ensawo ttaano", "harvest", 5, None, 3, t),
+            ("Ntunze ente bbiri ku bukadde busatu", "sale", 2, 3_000_000, 4, t),
+            ("Nsasudde abapakasi emitwalo etaano", "expense", None, 50_000, None, t),
+            ("Ngulidde ebigimusa emitwalo kkumi na ttaano jjo", "expense", None, 150_000, None, y),
+            ("Ennyaanya kilo kkumi zivunze", "loss", 10, None, 1, t),
+            ("Ente emu efudde leero", "loss", 1, None, 4, t),
+            ("Twongedde kasooli kilo amakumi ataano mu sitoowa", "stock", 50, None, 2, t),
+            ("Leero ntunze matooke enkota amakumi abiri ku mitwalo kkumi na munaana", "sale", 20, 180_000, 6, t),
+        ]:
+            r = record_parser.task(text, self.TODAY, self.PRODUCTS)
+            self.assertIsNotNone(r, text)
+            self.assertEqual((r["kind"], r["quantity"], r["amount"], r["listing"], r["date"]),
+                             (kind, quantity, amount, listing, day), text)
+
+    def test_r4_r6_no_future_and_no_questions(self):
+        r = record_parser.task("Enkya nja kukungula ennyaanya 30", self.TODAY, self.PRODUCTS)
+        self.assertTrue(r["future"])
+        self.assertIn("date", r["missing"])  # the card cannot be saved until a past day is chosen
+        for text in ("Twatunze ssente meka jjo?", "Twatunze ki jjo", "how many tomatoes did we harvest",
+                     "Nnaguze kasooli kilo 200 okuva ewa Nambi ku 1200", "Buy 500 kg maize at 1200 by March",
+                     "add a farmer Sarah 0772555001"):
+            self.assertIsNone(record_parser.task(text, self.TODAY, self.PRODUCTS), text)
+
+
+@override_settings(ANTHROPIC_API_KEY="test-key", SUNBIRD_API_KEY="", VICI_LOCAL_URL="")
+class RecordTaskTests(OrgTestBase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        Organization.objects.filter(pk=self.org.pk).update(plan="premium")
+        self.org.refresh_from_db()
+        self.tomatoes = Listing.objects.create(seller=self.owner, organization=self.org, name="Tomatoes",
+                                               category="Vegetables", quantity=120, unit="kg", price=2000,
+                                               district="Wakiso")
+
+    def _say(self, text, client=None):
+        with mock.patch("vici.agent._client", side_effect=AssertionError("a record needs no model")):
+            r = (client or self.c).post(f"/api/v1/vici/org/{self.org.slug}/chat/",
+                                        {"messages": [{"role": "user", "content": text}], "lang": "lg"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()
+
+    def _save(self, record, client=None):
+        keep = ("kind", "amount", "quantity", "listing", "product", "unit", "category", "date")
+        body = {k: v for k, v in record.items() if k in keep and v not in (None, "")}
+        return (client or self.c).post("/api/v1/vici/records/save/", {**body, "org": self.org.slug}, format="json")
+
+    def _undo(self, token, client=None):
+        return (client or self.c).post("/api/v1/vici/records/undo/", {"undo": token, "org": self.org.slug}, format="json")
+
+    def _writes(self):
+        return StockMovement.objects.count(), FarmIncome.objects.count(), FarmExpense.objects.count()
+
+    def test_r1_the_card_writes_nothing_and_one_save_writes_once(self):
+        before = self._writes()
+        body = self._say("Leero nkungudde ennyaanya 20")
+        self.assertEqual(body["code"], "record")
+        rec = body["action"]["record"]
+        self.assertEqual((rec["kind"], rec["quantity"], rec["listing"], rec["missing"]),
+                         ("harvest", 20, self.tomatoes.pk, []))
+        action = actions.prepare("prepare_record", {"kind": "harvest", "product": "tomatoes", "quantity": 20},
+                                 self.org, "owner")
+        self.assertEqual(action["record"]["listing"], self.tomatoes.pk)
+        self.assertEqual(self._writes(), before)  # neither the words nor Claude's tool wrote anything
+        r = self._save(rec)
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual((r.json()["stock"]["stock_left"], ledger_stock(self.tomatoes.pk)), (140, 140))
+        self.assertEqual(self._writes(), (before[0] + 1, before[1], before[2]))
+
+    def test_r2_plan_and_role_gate(self):
+        viewer, viewer_c = self.add_member("viewer")
+        self.assertEqual(self._say("Leero nkungudde ennyaanya 20", viewer_c)["code"], "record_role")
+        rec = {"kind": "harvest", "quantity": 20, "listing": self.tomatoes.pk}
+        self.assertEqual(self._save(rec, viewer_c).status_code, 403)
+        with self.assertRaises(PermissionError):
+            actions.prepare("prepare_record", {"kind": "harvest"}, self.org, "viewer")
+        _, accountant_c = self.add_member("accountant")
+        self.assertEqual(self._save(rec, accountant_c).status_code, 403)  # money role, but no stock role
+        self.assertEqual(self._save({"kind": "expense", "amount": 5000}, accountant_c).status_code, 201)
+        Organization.objects.filter(pk=self.org.pk).update(plan="starter")
+        self.org.refresh_from_db()
+        self.assertEqual(self._say("Leero nkungudde ennyaanya 20")["code"], "record_plan")
+        self.assertEqual(self._save(rec).status_code, 403)
+        with self.assertRaises(actions.NotReady):
+            actions.prepare("prepare_record", {"kind": "harvest"}, self.org, "owner")
+        self.assertEqual(ledger_stock(self.tomatoes.pk), 120)
+
+    def test_r3_stock_never_goes_below_zero(self):
+        self.assertEqual(self._save({"kind": "loss", "quantity": 500, "listing": self.tomatoes.pk}).status_code, 400)
+        harvest = self._save({"kind": "harvest", "quantity": 20, "listing": self.tomatoes.pk}).json()
+        self.assertEqual(self._save({"kind": "loss", "quantity": 130, "listing": self.tomatoes.pk}).status_code, 201)
+        self.assertEqual(self._undo(harvest["undo"]).status_code, 400)  # taking 20 back from 10 would go below zero
+        self.assertEqual(ledger_stock(self.tomatoes.pk), 10)
+
+    def test_r4_no_record_in_the_future(self):
+        with self.assertRaises(actions.NotReady):
+            actions.prepare("prepare_record", {"kind": "harvest", "quantity": 1, "product": "Tomatoes",
+                                               "date": "2999-01-01"}, self.org, "owner")
+        r = self._save({"kind": "harvest", "quantity": 1, "listing": self.tomatoes.pk, "date": "2999-01-01"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_r5_undo_reverses_exactly_once_and_only_by_its_maker(self):
+        body = self._say("Ntunze ennyaanya kilo 20 ku mitwalo ena")
+        rec = body["action"]["record"]
+        self.assertEqual((rec["kind"], rec["quantity"], rec["amount"]), ("sale", 20, 40000))
+        saved = self._save(rec).json()
+        self.assertEqual((ledger_stock(self.tomatoes.pk), FarmIncome.objects.count()), (100, 1))
+        _, manager_c = self.add_member("manager")
+        self.assertEqual(self._undo(saved["undo"], manager_c).status_code, 403)
+        r = self._undo(saved["undo"])
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual((ledger_stock(self.tomatoes.pk), FarmIncome.objects.count()), (120, 0))
+        back = StockMovement.objects.filter(listing=self.tomatoes).order_by("-id").first()
+        self.assertEqual((back.direction, back.reason, back.quantity), ("in", "adjustment", 20))
+        self.assertEqual(self._undo(saved["undo"]).status_code, 400)  # only once
+        self.assertEqual(ledger_stock(self.tomatoes.pk), 120)
+        late = self._save({"kind": "expense", "amount": 5000}).json()
+        with mock.patch("vici.spoken_records.UNDO_SECONDS", -1):
+            self.assertEqual(self._undo(late["undo"]).status_code, 400)
+        self.assertEqual(FarmExpense.objects.count(), 1)
+
+    def test_r6_questions_go_to_the_model(self):
+        for text in ("Twatunze ennyaanya mmeka jjo?", "How much did we sell this week",
+                     "Record 35 kg of beans from Okello at 4,200"):
+            self.assertIsNone(record_tasks.from_chat([{"role": "user", "content": text}], self.org,
+                                                     OrgMembership.objects.get(user=self.owner), self.owner), text)
+
+    def test_r7_next_step_counts_buyers_for_that_crop(self):
+        from trade.models import BuyerRequest
+
+        buyer = make_user("Buyer", role="buyer")
+        BuyerRequest.objects.create(buyer=buyer, product_name="Tomatoes", category="Vegetables", quantity=500, unit="kg",
+                                    district="Kampala", deadline=date.today() + timedelta(days=7))
+        r = self._save({"kind": "harvest", "quantity": 20, "listing": self.tomatoes.pk}).json()
+        self.assertEqual(r["next"]["key"], "vici.next_buyers")
+        self.assertEqual((r["next"]["params"]["count"], r["next"]["params"]["crop"]), (1, "Tomatoes"))

@@ -1,0 +1,141 @@
+/*
+ * Vici's chat panel. A floating card over a dimmed page: soft shadows instead of lines,
+ * round corners, room to breathe, 44px targets. It opens from the corner button: first wider,
+ * then a moment later taller. On phones it is a bottom sheet you pull down to close.
+ */
+
+.vx-panel, .vx-scrim {
+  --vx-ink: var(--color-forest-ink);
+  --vx-lime: var(--color-lime-voltage);
+  --vx-soft: var(--color-linen-mist);
+  --vx-muted: var(--color-slate);
+  --vx-card: var(--surface-card);
+  --vx-text: var(--text-primary);
+  --vx-wash: color-mix(in srgb, var(--color-fog) 55%, var(--surface-card));
+  --vx-shadow: 0 1px 2px rgba(14, 15, 12, .06), 0 24px 64px -12px rgba(14, 15, 12, .28);
+  --vx-w: cubic-bezier(0.2, 0, 0, 1);
+  --vx-h: cubic-bezier(0.3, 0.65, 0.05, 1);
+  --vx-link: cubic-bezier(0.19, 1, 0.22, 1);
+  /* the workspace tokens that shared parts (buttons, fields, the confirm card) read */
+  --g-50: #f5f7f3; --g-100: var(--color-fog); --g-200: var(--border-subtle); --g-300: #c9ccc6;
+  --g-400: var(--color-pebble); --g-500: var(--color-slate); --g-600: #555755; --g-700: var(--color-charcoal);
+  --g-900: var(--color-obsidian); --brand: var(--color-forest-ink); --brand-2: var(--color-spruce);
+  --accent: var(--color-lime-voltage); --accent-soft: var(--color-linen-mist); --danger: var(--color-alarm-red);
+  --danger-soft: #fbe9ea; --r-sm: 10px; --r: var(--radius-inputs); --r-lg: var(--radius-cards);
+  --r-xl: var(--radius-largecards); --r-pill: var(--radius-buttons); --sh-1: var(--shadow-lg); --sh-2: var(--shadow-xl);
+}
+.vx-panel, .vx-panel * { box-sizing: border-box; }
+
+/* ── the dimmed page ─────────────────────────────── */
+.vx-scrim { position: fixed; inset: 0; z-index: 94; background: rgba(14, 15, 12, .32); backdrop-filter: blur(2px); animation: vx-fade 200ms var(--vx-w) both; }
+.vx-scrim.out { animation: vx-fade-out 180ms ease both; }
+
+/* ── the panel ───────────────────────────────────── */
+.vx-panel {
+  position: fixed; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 95;
+  width: min(420px, calc(100vw - 48px)); height: min(680px, calc(100dvh - 48px));
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 28px; background: var(--vx-card); color: var(--vx-text); box-shadow: var(--vx-shadow);
+  font-family: var(--font-inter); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums;
+  transform-origin: bottom right;
+  animation: vx-wide 220ms var(--vx-w) both, vx-tall 320ms 60ms var(--vx-h) both;
+}
+.vx-panel > * { animation: vx-fade 180ms 150ms both; }
+.vx-panel.out { animation: vx-leave 180ms var(--vx-w) both; }
+.vx-panel.dragging { transition: none; }
+@keyframes vx-wide { from { width: 172px; border-radius: 28px; } }
+@keyframes vx-tall { from { height: 56px; } }
+@keyframes vx-fade { from { opacity: 0; } }
+@keyframes vx-fade-out { to { opacity: 0; } }
+@keyframes vx-leave { to { opacity: 0; transform: translateY(12px) scale(.98); } }
+@keyframes vx-rise { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } }
+body:has(> .vx-panel) .ws-top .vici-ctls { display: none; }
+
+/* header */
+.vx-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 20px; flex: none; touch-action: none; }
+.vx-head h2 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--vx-text); }
+.vx-tools { margin-left: auto; display: flex; gap: 2px; }
+.vx-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--vx-ink); color: var(--vx-lime); flex: none; }
+.vx-mark.big { width: 56px; height: 56px; }
+.vx-grab { display: none; }
+
+/* icon buttons: 44px targets, no borders */
+.vx-icon { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--vx-muted); cursor: pointer; transition: background-color .15s var(--vx-link), color .15s var(--vx-link), transform .12s ease; }
+.vx-icon:hover { background: var(--vx-wash); color: var(--vx-text); }
+.vx-icon:active:not(:disabled) { transform: scale(.94); }
+.vx-icon:disabled { opacity: .4; cursor: default; }
+.vx-icon.on, .vx-icon[aria-pressed="true"] { color: var(--vx-ink); background: var(--vx-soft); }
+.vx-icon.rec { color: #fff; background: var(--color-alarm-red); animation: vx-pulse 1.6s ease-in-out infinite; }
+:is(.vx-icon, .vx-send, .vx-next):focus-visible { outline: 2px solid var(--vx-ink); outline-offset: 2px; }
+@keyframes vx-pulse { 50% { box-shadow: 0 0 0 6px rgba(220, 50, 50, .18); } }
+
+/* conversation */
+.vx-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 16px; display: flex; flex-direction: column; gap: 20px; scrollbar-width: thin; }
+.vx-body[hidden], .vx-form[hidden] { display: none; }
+.vx-empty { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px 0; text-align: center; }
+.vx-empty p { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--vx-text); text-wrap: balance; }
+.vx-q { align-self: flex-end; max-width: 85%; padding: 10px 16px; border-radius: 20px 20px 6px 20px; background: var(--vx-ink); color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; animation: vx-rise 220ms var(--vx-w) both; }
+.vx-a { display: flex; flex-direction: column; gap: 8px; animation: vx-rise 260ms var(--vx-w) both; }
+.vx-text { white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.vx-text a { color: var(--vx-ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--vx-lime); text-decoration-thickness: 2px; text-underline-offset: 3px; transition: text-decoration-color .2s var(--vx-link); }
+.vx-text a:hover { text-decoration-color: var(--vx-ink); }
+.vx-acts { display: flex; gap: 0; margin-left: -12px; opacity: .7; transition: opacity .15s ease; }
+.vx-a:hover .vx-acts, .vx-acts:focus-within { opacity: 1; }
+.vx-acts .vx-icon { width: 36px; height: 36px; }
+@media (pointer: coarse) { .vx-acts .vx-icon { width: 44px; height: 44px; } .vx-acts { opacity: 1; } }
+
+/* the one next step */
+.vx-next { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 10px 16px 10px 18px; border: 0; border-radius: 999px; background: var(--vx-soft); color: var(--vx-ink); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgba(14, 15, 12, .06); transition: transform .12s ease, box-shadow .2s var(--vx-link); animation: vx-rise 260ms 120ms var(--vx-w) both; }
+.vx-empty .vx-next { align-self: center; }
+.vx-next:hover { box-shadow: 0 6px 18px -6px rgba(22, 51, 0, .35); }
+.vx-next:active { transform: scale(.98); }
+.vx-next svg { flex: none; transition: transform .2s var(--vx-link); }
+.vx-next:hover svg { transform: translateX(3px); }
+
+/* thinking: three calm dots */
+.vx-typing { display: flex; gap: 6px; padding: 8px 0; }
+.vx-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--vx-muted); opacity: .35; animation: vx-dot 1.2s ease-in-out infinite; }
+.vx-typing span:nth-child(2) { animation-delay: .15s; }
+.vx-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes vx-dot { 30% { opacity: .9; transform: translateY(-3px); } }
+
+.vx-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 16px; background: #fbe9ea; color: #8a1c1c; font-size: 14px; }
+
+/* the input: a pill with a round send button */
+.vx-form { flex: none; padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.vx-input { display: flex; align-items: flex-end; gap: 4px; padding: 4px 4px 4px 18px; border-radius: 26px; background: var(--vx-wash); transition: box-shadow .2s var(--vx-link), background-color .2s ease; }
+.vx-input:focus-within { background: var(--vx-card); box-shadow: 0 0 0 1.5px var(--vx-ink), 0 8px 24px -10px rgba(14, 15, 12, .25); }
+.vx-input textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 132px; padding: 11px 0; border: 0; outline: 0; background: transparent; color: var(--vx-text); font: inherit; line-height: 22px; resize: none; }
+.vx-input textarea::placeholder { color: var(--vx-muted); }
+.vx-send { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--vx-ink); color: #fff; cursor: pointer; transition: transform .12s ease, opacity .15s ease, background-color .15s ease; }
+.vx-send:disabled { opacity: .25; cursor: default; }
+.vx-send:active:not(:disabled) { transform: scale(.92); }
+.vx-note { margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--vx-muted); }
+
+/* shared parts inside the panel, without lines */
+.vx-panel .vici-card { border: 0; border-radius: 20px; background: var(--vx-wash); box-shadow: none; padding: 16px; }
+.vx-panel .vici-card dl div { border-top: 0; }
+.vx-panel .vici-teach textarea { border-radius: 16px; }
+.vx-panel .vici-lessons li { border-top: 0; padding: 12px 16px; margin-bottom: 8px; border-radius: 16px; background: var(--vx-wash); }
+.vx-panel .vici-lessons li.pending { color: var(--vx-muted); font-style: italic; }
+
+/* ── phones: a bottom sheet ──────────────────────── */
+@media (max-width: 640px) {
+  .vx-panel {
+    right: 0; left: 0; bottom: 0; width: auto; height: min(92dvh, 760px);
+    border-radius: 28px 28px 0 0; transform-origin: bottom center;
+    padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+    animation: vx-sheet 340ms var(--vx-h) backwards; transition: transform 260ms var(--vx-h); /* backwards: a finished open must not hold the drag back */
+  }
+  .vx-panel.out { animation: vx-sheet-out 200ms var(--vx-w) both; }
+  .vx-head { padding-top: 18px; position: relative; cursor: grab; }
+  .vx-grab { display: block; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--color-fog); }
+  .vx-input textarea { font-size: 16px; } /* iOS zooms in on smaller text */
+}
+@keyframes vx-sheet { from { transform: translateY(100%); } }
+@keyframes vx-sheet-out { to { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .vx-panel, .vx-panel > *, .vx-scrim, .vx-q, .vx-a, .vx-next, .vx-typing span, .vx-icon.rec { animation: none; }
+}
+.vx-input textarea, .vx-input textarea:focus { border: 0; box-shadow: none; border-radius: 0; background: transparent; }

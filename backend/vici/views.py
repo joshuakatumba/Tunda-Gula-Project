@@ -11,9 +11,13 @@ from billing import limits
 from config import throttles
 from organizations.permissions import ADMIN_ROLES, ALL_ROLES, OrgScopedMixin, get_membership, record_audit
 
-from . import agent, local_model, spoken_records, sunbird, translator
+import logging
+
+from . import agent, local_model, nudges, record_tasks, spoken_records, sunbird, translator, understand
 from .languages import BUILT_IN, CODES, LANGUAGES
-from .models import OrgLesson, Phrase, TranslationCorrection
+from .models import OrgLesson, Phrase, TranslationCorrection, ViciMiss
+
+log = logging.getLogger(__name__)
 
 LANGS = CODES
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
@@ -129,12 +133,21 @@ class ChatView(OrgScopedMixin, APIView):
     def post(self, request, org_slug=None):
         s = ChatSerializer(data=request.data)
         s.is_valid(raise_exception=True)
+        # A record ("Leero nkungudde ennyaanya 20") is read by plain rules into a card: no model, no AI question used.
+        card = record_tasks.from_chat(s.validated_data["messages"], self.org, self.membership, request.user)
+        if card:
+            return Response(card)
         limits.take_org(self.org, "ai_questions")
         try:
-            return Response(self._answer(**s.validated_data))
+            result = self._answer(**s.validated_data)
         except agent.ViciUnavailable as exc:
             limits.give_back_org(self.org, "ai_questions")
             return _unavailable(str(exc))
+        learn_from(self.org, s.validated_data["messages"], result, s.validated_data["lang"])
+        step = nudges.next_step(self.org, self.membership, result.get("tools_used") or [])
+        if step:
+            result["next"] = step
+        return Response(result)
 
     def _answer(self, messages, lang, spoken):
         """
@@ -162,6 +175,68 @@ class ChatView(OrgScopedMixin, APIView):
             except sunbird.SunbirdUnavailable:
                 pass  # an English answer is better than none
         return result
+
+
+def _words(text):
+    return set(understand.normalise(text).split())
+
+
+def learn_from(org, messages, result, lang):
+    """
+    Note the moments Vici missed, for `manage.py vici_improve`: a message no request was read in and
+    that got no lookup, and a question asked again in other words right after an answer.
+    Learning must never cost the person their answer, so any failure here is only logged.
+    """
+    try:
+        last = messages[-1]
+        text = last.get("english") or last["content"]
+        if len(text.split()) < 2:
+            return  # "yes", "ok", a number: replies, not requests
+        reading = understand.read(text)
+        if not reading.intent and not result.get("tools_used") and not result.get("action"):
+            ViciMiss.objects.create(organization=org, kind=ViciMiss.Kind.NO_INTENT, lang=lang, text=text,
+                                    reply=result.get("reply") or "")
+        if len(messages) >= 3 and messages[-2]["role"] == "assistant" and messages[-3]["role"] == "user":
+            before = messages[-3].get("english") or messages[-3]["content"]
+            a, b = _words(before), _words(text)
+            earlier = understand.read(before)
+            close = len(a & b) / max(1, len(a | b)) >= 0.35
+            if close or (not earlier.intent and reading.intent):
+                ViciMiss.objects.create(organization=org, kind=ViciMiss.Kind.REPHRASED, lang=lang, text=text,
+                                        earlier=before, reply=messages[-2]["content"], intent=reading.intent or "",
+                                        earlier_intent=earlier.intent or "")
+    except Exception:
+        log.exception("Vici: could not note a miss")
+
+
+class FeedbackSerializer(serializers.Serializer):
+    question = serializers.CharField(max_length=4000)
+    reply = serializers.CharField(max_length=4000, allow_blank=True)
+    lang = serializers.ChoiceField(choices=LANGS, default="en")
+
+
+class FeedbackView(OrgScopedMixin, APIView):
+    """POST /vici/org/<slug>/feedback/ — thumbs down on an answer. Kept redacted for review, 90 days."""
+
+    throttle_classes = [throttles.Vici]
+    write_roles = ALL_ROLES
+
+    def post(self, request, org_slug=None):
+        s = FeedbackSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        ViciMiss.objects.create(organization=self.org, kind=ViciMiss.Kind.THUMBS_DOWN, lang=d["lang"],
+                                text=d["question"], reply=d["reply"], intent=understand.read(d["question"]).intent or "")
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class NextView(OrgScopedMixin, APIView):
+    """GET /vici/org/<slug>/next/ — the one next step Vici offers when it opens, or null."""
+
+    throttle_classes = [throttles.Vici]
+
+    def get(self, request, org_slug=None):
+        return Response({"next": nudges.next_step(self.org, self.membership)})
 
 
 class TranslateSerializer(serializers.Serializer):
@@ -388,7 +463,7 @@ class RecordDraftView(_OrgFromRequest, APIView):
 
 
 class RecordSaveSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=["sale", "expense", "harvest", "loss"])
+    kind = serializers.ChoiceField(choices=["sale", "expense", "harvest", "loss", "stock"])
     amount = serializers.IntegerField(min_value=1, max_value=spoken_records.MAX_INCOME, required=False, allow_null=True)
     quantity = serializers.IntegerField(min_value=1, max_value=spoken_records.MAX_QUANTITY, required=False,
                                         allow_null=True)
@@ -415,4 +490,26 @@ class RecordSaveView(_OrgFromRequest, APIView):
         if org:
             record_audit(request, org, "records.spoken", summary=f"Recorded by voice: {result['summary']}",
                          data={k: result[k] for k in ("stock", "income", "expense")})
+            result["next"] = record_tasks.next_after(org, membership, result["kind"], s.validated_data.get("listing"))
         return Response(result, status=status.HTTP_201_CREATED)
+
+
+class RecordUndoSerializer(serializers.Serializer):
+    undo = serializers.CharField(max_length=500)
+    org = serializers.CharField(max_length=64, required=False, allow_blank=True)
+
+
+class RecordUndoView(_OrgFromRequest, APIView):
+    """POST /vici/records/undo/ {undo, org} — take back a record saved moments ago (R5)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [throttles.Vici]
+
+    def post(self, request):
+        s = RecordUndoSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        org, membership = self.org_of(request)
+        result = spoken_records.undo(request.user, org, membership, s.validated_data["undo"])
+        if org:
+            record_audit(request, org, "records.spoken_undone", summary="Undid a record made by voice", data=result)
+        return Response(result)

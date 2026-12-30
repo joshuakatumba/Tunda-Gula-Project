@@ -4,12 +4,15 @@ import { Stat } from "../components/Stat";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
+import { Sheet } from "../components/Sheet";
+import { TapCard, Facts } from "../components/TapCard";
 
 export default function SellerRatings({ session }) {
   const { t, tp } = useI18n();
   const [ratings, setRatings] = useState([]);
   const [summary, setSummary] = useState({ avg_rating: 0, total_reviews: 0, repeat_buyers: 0, total_buyers: 0 });
   const [loading, setLoading] = useState(true);
+  const [picked, setPicked] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -46,28 +49,25 @@ export default function SellerRatings({ session }) {
         <Stat label={t("seller.repeat_buyers")} value={String(summary.repeat_buyers)} />
       </div>
 
-      <div className="card" style={{ marginTop: 16 }}>
-        {loading ? (
-          <div style={{ padding: 20, textAlign: "center", color: "var(--color-slate)" }}>{t("common.loading")}</div>
-        ) : ratings.length === 0 ? (
-          <div style={{ textAlign: "center", padding: 32, color: "var(--color-slate)" }}>{t("seller.no_reviews")}</div>
-        ) : (
-          <div className="stack" style={{ gap: 12 }}>
-            {ratings.map((r) => (
-              <div key={r.id} style={{ borderBottom: "1px solid var(--color-fog)", paddingBottom: 10 }}>
-                <div className="between" style={{ alignItems: "center" }}>
-                  <strong style={{ fontSize: 14 }}>{r.buyer_name}</strong>
-                  <span style={{ color: "var(--color-forest-ink)", fontSize: 13, fontWeight: 700 }}>
-                    {"★".repeat(r.stars)}
-                  </span>
-                </div>
-                {r.item_name && <div style={{ fontSize: 12, color: "var(--color-slate)" }}>{tp(r.item_name)}</div>}
-                {r.comment && <p style={{ margin: "4px 0 0", fontSize: 13 }}>{r.comment}</p>}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {loading ? (
+        <div className="card" style={{ marginTop: 16, padding: 20, textAlign: "center", color: "var(--color-slate)" }}>{t("common.loading")}</div>
+      ) : ratings.length === 0 ? (
+        <div className="card" style={{ marginTop: 16, textAlign: "center", padding: 32, color: "var(--color-slate)" }}>{t("seller.no_reviews")}</div>
+      ) : (
+        <div className="stack" style={{ gap: 8, marginTop: 16 }}>
+          {ratings.map((r) => (
+            <TapCard key={r.id} title={r.buyer_name} onClick={() => setPicked(r)} />
+          ))}
+        </div>
+      )}
+      {picked && (
+        <Sheet title={picked.buyer_name} onClose={() => setPicked(null)}>
+          <Facts rows={[
+            [t("seller.rating"), <span style={{ color: "var(--color-forest-ink)" }}>{"★".repeat(picked.stars)}</span>],
+          ]} />
+          {picked.comment && <p style={{ margin: "16px 0 0", fontSize: 15 }}>{picked.comment}</p>}
+        </Sheet>
+      )}
     </>
   );
 }

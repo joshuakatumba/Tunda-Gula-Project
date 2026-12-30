@@ -17,7 +17,7 @@ export default function Messages() {
 
   return (
     <>
-      <PageHeader title={t("ws.nav.messages")} description={t("ws.msg.sub")} />
+      <PageHeader title={t("ws.nav.messages")} />
       <div className="ws-grid chat">
         <Card pad={false}>
           {list.loading && !convos.length ? <Skeleton /> : list.error ? <ErrorNote error={list.error} onRetry={list.reload} /> : convos.length ? (
@@ -27,14 +27,12 @@ export default function Messages() {
                   onClick={() => setParams({ c: String(c.id) })}>
                   <div className="main">
                     <div className="t" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.other_party || c.subject}</div>
-                    <div className="s" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.subject}</div>
-                    <div className="s" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.last_message}</div>
                   </div>
-                  {c.unread > 0 && <b className="ws-badge brand">{c.unread}</b>}
+                  {c.unread > 0 && <span className="tg-tap-dot" aria-label={String(c.unread)} />}
                 </div>
               ))}
             </div>
-          ) : <Empty icon={MessageSquare} title={t("ws.msg.none")} text={t("ws.msg.none_text")} />}
+          ) : <Empty icon={MessageSquare} title={t("ws.msg.none")} />}
         </Card>
         {openId ? <Thread key={openId} id={openId} onSent={list.reload} /> : null}
       </div>
@@ -72,14 +70,13 @@ function Thread({ id, onSent }) {
   return (
     <Card pad={false}>
       <div style={{ padding: 16, borderBottom: "1px solid var(--g-100)" }}>
-        <div style={{ fontWeight: 600 }}>{data.conversation.other_party}</div>
-        <div className="ws-small ws-muted">{data.conversation.subject}</div>
+        <div style={{ fontWeight: 600 }}>{data.conversation.other_party || data.conversation.subject}</div>
       </div>
       <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8, maxHeight: "55dvh", overflowY: "auto" }}>
         {data.messages.map((m) => (
           <div key={m.id} style={{ alignSelf: m.is_mine ? "flex-end" : "flex-start", maxWidth: "78%" }}>
             <Translatable text={m.body} enabled={translate && !m.is_mine} style={{ background: m.is_mine ? "var(--brand)" : "var(--g-100)", color: m.is_mine ? "#fff" : "var(--g-900)", padding: "8px 12px", borderRadius: 12, whiteSpace: "pre-wrap" }} />
-            <div className="ws-small ws-muted" style={{ textAlign: m.is_mine ? "right" : "left", marginTop: 4 }}>{m.is_mine ? t("ws.msg.you") : m.sender_name} · {dateTime(m.created_at)}</div>
+            <div className="ws-small ws-muted" style={{ textAlign: m.is_mine ? "right" : "left", marginTop: 4 }}>{dateTime(m.created_at)}</div>
           </div>
         ))}
         <div ref={end} />

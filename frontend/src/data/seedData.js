@@ -17,7 +17,7 @@ export const SEED_ORDERS = [
   { id: "ORD-5512", type: "order", buyer: "Nakato Catering", buyerId: "B-01", sellerId: "S-01", seller: "David Ssemakula", item: "Fresh tomatoes", qty: 60, unit: "kg", price: 3e3, status: "delivered", mode: "Motorcycle", paid: true, provider: "MTN", rated: true, stars: 5, placed: "11 Jul" },
   { id: "ORD-5513", type: "order", buyer: "Nakato Catering", buyerId: "B-01", sellerId: "S-03", seller: "Kato Farms Ltd", item: "Maize grain, dried", qty: 400, unit: "kg", price: 1650, status: "out_for_delivery", mode: "Motor truck", paid: true, provider: "Airtel", rated: false, placed: "16 Jul" },
   { id: "ORD-5514", type: "order", buyer: "Kampala Fresh Mart", buyerId: "B-02", sellerId: "S-01", seller: "David Ssemakula", item: "Sweet potatoes", qty: 200, unit: "kg", price: 1900, status: "accepted", mode: "Motor truck", paid: true, provider: "MTN", rated: false, placed: "18 Jul" },
-  { id: "PRE-3301", type: "preorder", buyer: "Nakato Catering", buyerId: "B-01", sellerId: "S-01", seller: "David Ssemakula", item: "Green peppers (harvest 12 Aug)", qty: 180, unit: "kg", price: 4200, status: "reserved", paid: true, provider: "MTN", depositPct: 30, rated: false, placed: "09 Jul" }
+  { id: "PRE-3301", type: "preorder", buyer: "Nakato Catering", buyerId: "B-01", sellerId: "S-01", seller: "David Ssemakula", item: "Green peppers", harvest: "2026-08-12", qty: 180, unit: "kg", price: 4200, status: "reserved", paid: true, provider: "MTN", depositPct: 30, rated: false, placed: "09 Jul" }
 ];
 export const SEED_PENDING = [
   { id: "S-11", name: "Aisha Namutebi", type: "smallholder", nin: "CF9204119XKJ2E", phone: "+256 77 \u2022\u2022 \u2022\u2022 412", district: "Nakaseke", ninMatch: true, otp: true, gps: true, submitted: "18 Jul, 09:12" },

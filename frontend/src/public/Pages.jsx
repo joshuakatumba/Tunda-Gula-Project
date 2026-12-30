@@ -33,11 +33,7 @@ export function Pricing() {
             const free = p.plan === "starter"; // Starter is free
             return (
               <div key={p.plan} className={`price-card ${p.plan === "premium" ? "hl" : ""}`}>
-                <div className="ws-row" style={{ justifyContent: "space-between" }}>
-                  <div style={{ fontWeight: 700, fontSize: 18 }}>{t(`org.plan_${p.plan}`)}</div>
-                  {p.plan === "premium" && <Badge tone="brand">{t("site.popular")}</Badge>}
-                </div>
-                <div className="ws-muted">{t(`ws.plan_d.${p.plan}`)}</div>
+                <div style={{ fontWeight: 700, fontSize: 18 }}>{t(`org.plan_${p.plan}`)}</div>
                 <div className="amt">{free ? t("site.free") : price ? ugx(price) : t("ws.st.contact_us")}{price && !free ? <span className="ws-small ws-muted" style={{ fontWeight: 500 }}> / {t(period === "monthly" ? "ws.st.mo" : "ws.st.yr")}</span> : null}</div>
                 {p.trial_days && !free ? <div className="ws-small ws-muted">{t("site.trial", { n: p.trial_days })}</div> : null}
                 <PlanLimits limits={p.limits} />
@@ -51,7 +47,6 @@ export function Pricing() {
           })}
         </div>
       )}
-      <p className="ws-small ws-muted" style={{ marginTop: 24 }}>{t("site.pricing_note")}</p>
     </section>
     </>
   );
@@ -77,13 +72,8 @@ export function Solution() {
           {[1, 2, 3, 4].map((n) => (
             <div key={n} className="site-feature">
               <h3>{t(`site.sol.${slug}.f${n}`)}</h3>
-              <p>{t(`site.sol.${slug}.f${n}_d`)}</p>
             </div>
           ))}
-        </div>
-        <div className="ws-card" style={{ marginTop: 32, padding: 24 }}>
-          <div className="ws-label">{t("site.who_for")}</div>
-          <p style={{ margin: "8px 0 0", fontSize: 16 }}>{t(`site.sol.${slug}.who`)}</p>
         </div>
       </section>
     </>
@@ -119,7 +109,6 @@ export function TracePage() {
     return (
       <section className="site-sec">
         <h1 className="site-h2">{t("site.trace_not_found")}</h1>
-        <p className="site-lead">{t("site.trace_not_found_d", { code })}</p>
         <div style={{ marginTop: 24 }}>{lookup}</div>
       </section>
     );
@@ -130,22 +119,20 @@ export function TracePage() {
       <div className="ws-row" style={{ gap: 16, alignItems: "flex-start" }}>
         {data.branding?.logo && <img src={data.branding.logo} alt="" width={56} height={56} style={{ borderRadius: 12, objectFit: "cover" }} />}
         <div style={{ flex: 1, minWidth: 240 }}>
-          <div className="site-eyebrow" style={brand ? { color: brand } : undefined}>{t("site.trace_verified_batch")}</div>
-          <h1 className="site-h1" style={{ marginTop: 8 }}>{data.crop_name}</h1>
+          <h1 className="site-h1" style={brand ? { color: brand } : undefined}>{data.crop_name}</h1>
           <div className="ws-row" style={{ marginTop: 12 }}>
             <code style={{ fontSize: 16 }}>{data.batch_code}</code>
-            <Badge>{t("ws.f.grade")} {data.grade}</Badge>
             {data.organization_verified && <Badge tone="ok"><ShieldCheck size={12} /> {t("site.org_verified")}</Badge>}
           </div>
-          <p className="site-lead" style={{ fontSize: 16 }}>{t("site.trace_by", { org: data.organization, type: t(`ws.orgtype.${data.org_type}`) })}</p>
+          <p className="site-lead" style={{ fontSize: 16 }}>{data.organization}</p>
         </div>
         {qr && <img src={qr} alt="" width={120} height={120} className="ws-qr" />}
       </div>
       <div className="ws-grid k4" style={{ marginTop: 32 }}>
         <Kpi label={t("site.trace_volume")} value={`${num(data.total_kg)} kg`} />
-        <Kpi label={t("site.trace_farmers")} value={num(data.farmer_count)} sub={(data.source_districts || []).join(", ")} />
-        <Kpi label={t("site.trace_collected")} value={date(data.first_collected_at)} sub={data.last_collected_at && data.last_collected_at !== data.first_collected_at ? t("site.trace_to", { d: date(data.last_collected_at) }) : ""} />
-        <Kpi label={t("site.trace_centre")} value={data.centre || "—"} sub={data.district} />
+        <Kpi label={t("site.trace_farmers")} value={num(data.farmer_count)} />
+        <Kpi label={t("site.trace_collected")} value={date(data.first_collected_at)} />
+        <Kpi label={t("site.trace_centre")} value={data.centre || "—"} />
       </div>
       <div className="ws-grid c2" style={{ marginTop: 32, alignItems: "start" }}>
         <Card title={t("ws.tr.timeline")}>
@@ -175,7 +162,6 @@ export function TracePage() {
           </Card>
         </div>
       </div>
-      <p className="ws-small ws-muted" style={{ marginTop: 32 }}>{t("site.trace_privacy")}</p>
     </section>
   );
 }
@@ -187,7 +173,7 @@ export function National() {
   const [from, setFrom] = useState(new Date(Date.now() - 365 * 864e5 + 864e5).toISOString().slice(0, 10));
   const [to, setTo] = useState(today());
   const { data, loading, error, reload } = useFetch(user ? `/org/national/summary/?from=${from}&to=${to}` : null);
-  if (!user) return <section className="site-sec"><Empty title={t("site.nat_signin")} text={t("site.nat_signin_d")} /></section>;
+  if (!user) return <section className="site-sec"><Empty title={t("site.nat_signin")} /></section>;
   const download = () => api.download(`/org/national/summary/?from=${from}&to=${to}&format=csv`, `national-summary-${from}-${to}.csv`).catch((e) => toast.error(e.message));
   return (
     <>
@@ -201,14 +187,14 @@ export function National() {
       {loading ? <Skeleton rows={8} /> : error ? <ErrorNote error={error.status === 403 ? { message: t("site.nat_forbidden") } : error} onRetry={reload} /> : data && (
         <div className="ws-stack" style={{ gap: 24 }}>
           <div className="ws-grid k4">
-            <Kpi label={t("site.nat_farmers")} value={num(data.totals.farmers)} sub={t("site.nat_women", { n: num(data.totals.female_farmers) })} />
-            <Kpi label={t("site.nat_kg")} value={`${num(data.totals.kg_purchased)} kg`} sub={ugx(data.totals.purchases_ugx)} />
+            <Kpi label={t("site.nat_farmers")} value={num(data.totals.farmers)} />
+            <Kpi label={t("site.nat_kg")} value={`${num(data.totals.kg_purchased)} kg`} />
             <Kpi label={t("site.nat_paid")} value={ugx(data.totals.paid_to_farmers_ugx)} />
             <Kpi label={t("site.nat_trained")} value={num(data.totals.farmers_trained)} />
-            <Kpi label={t("site.nat_orgs")} value={num(data.totals.organizations)} sub={t("site.nat_verified", { n: num(data.verified_organizations) })} />
+            <Kpi label={t("site.nat_orgs")} value={num(data.totals.organizations)} />
             <Kpi label={t("site.nat_batches")} value={num(data.batches_created)} />
             <Kpi label={t("site.nat_credit")} value={ugx(data.inputs_on_credit_ugx)} />
-            <Kpi label={t("site.nat_finance")} value={ugx(data.financing.approved_ugx)} sub={t("site.nat_finance_sub", { n: data.financing.applications, v: ugx(data.financing.requested_ugx) })} />
+            <Kpi label={t("site.nat_finance")} value={ugx(data.financing.approved_ugx)} />
           </div>
           <Card title={t("site.nat_by_district")} pad={false}>
             <Table rowKey="district" rows={data.districts} columns={[
@@ -222,7 +208,6 @@ export function National() {
               { key: "farmers_trained", label: t("site.nat_trained"), num: true, render: (d) => num(d.farmers_trained) },
             ]} empty={<Empty title={t("site.nat_empty")} />} />
           </Card>
-          <p className="ws-small ws-muted" style={{ margin: 0 }}>{t("site.nat_note")}</p>
         </div>
       )}
     </section>

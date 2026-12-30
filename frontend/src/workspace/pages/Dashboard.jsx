@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
+import { Sheet } from "../../components/Sheet";
+import { Facts } from "../../components/TapCard";
 import { Link } from "react-router-dom";
-import { AlertCircle, CheckCircle2, Circle, Eye, Megaphone, ShoppingBag } from "../../icons";
+import { AlertCircle, CheckCircle2, Circle, Megaphone, ShoppingBag } from "../../icons";
 import { useI18n } from "../../context/I18nContext";
 import { useOrg } from "../Shell";
 import { Card, Empty, ErrorNote, Kpi, PageHeader, Skeleton, date, num, ugx, useFetch } from "../ui";
@@ -9,6 +11,8 @@ export default function Dashboard() {
   const { t } = useI18n();
   const { org, base, to } = useOrg();
   const { data, loading, error, reload } = useFetch(`${base}/dashboard/`);
+  const [sheet, setSheet] = useState(null);
+  const show = (title, facts, path, action) => setSheet({ title, facts, path, action });
   if (loading && !data) return <Skeleton rows={8} />;
   if (error) return <ErrorNote error={error} onRetry={reload} />;
   const { checklist, kpis, attention, buyer_interest: interest, sourcing } = data;
@@ -19,7 +23,7 @@ export default function Dashboard() {
 
   return (
     <div className="ws-stack" style={{ gap: 24 }}>
-      <PageHeader title={t("ws.dash.hello", { name: org.name })} description={t("ws.dash.sub")} />
+      <PageHeader title={t("ws.dash.hello", { name: org.name })} />
 
       {done < steps.length && (
         <Card title={t("ws.dash.setup", { done, total: steps.length })}>
@@ -35,9 +39,9 @@ export default function Dashboard() {
       )}
 
       <div className="ws-grid k4">
-        <Kpi label={t("ws.dash.farmers")} value={num(kpis.farmers)} sub={t("ws.dash.limit", { n: num(org.max_farmers) })} />
-        <Kpi label={t("ws.dash.collected")} value={`${num(kpis.collected_kg_30d)} kg`} sub={t("ws.last_30")} />
-        <Kpi label={t("ws.dash.unpaid")} value={ugx(kpis.unpaid_ugx)} tone="wait" sub={t("ws.dash.unpaid_sub")} />
+        <Kpi label={t("ws.dash.farmers")} value={num(kpis.farmers)} />
+        <Kpi label={t("ws.dash.collected")} value={`${num(kpis.collected_kg_30d)} kg`} />
+        <Kpi label={t("ws.dash.unpaid")} value={ugx(kpis.unpaid_ugx)} tone="wait" />
         <Kpi label={t("ws.dash.open_batches")} value={num(kpis.open_batches)} />
       </div>
 
@@ -45,39 +49,33 @@ export default function Dashboard() {
         <Card title={t("ws.dash.attention")} pad={false}>
           {attention.length ? (
             <div className="ws-list">
-              {attention.map((a) => (
+              {attention.map((a) => a.amount ? (
+                <Row key={a.kind} icon={<AlertCircle size={18} color="var(--warn)" />} title={t(`ws.dash.att_${a.kind}`, { n: num(a.count) })} dot
+                  onClick={() => show(t(`ws.dash.att_${a.kind}`, { n: num(a.count) }), [[t("ws.total"), ugx(a.amount)]], to(a.path))} />
+              ) : (
                 <Link key={a.kind} to={to(a.path)} className="ws-list-item click">
                   <AlertCircle size={18} color="var(--warn)" />
-                  <div className="main">
-                    <div className="t">{t(`ws.dash.att_${a.kind}`, { n: num(a.count) })}</div>
-                    {a.amount ? <div className="s">{ugx(a.amount)}</div> : null}
-                  </div>
-                  <span className="ws-link-btn">{t("ws.open")}</span>
+                  <div className="main"><div className="t">{t(`ws.dash.att_${a.kind}`, { n: num(a.count) })}</div></div>
+                  <span className="tg-tap-dot" />
                 </Link>
               ))}
             </div>
-          ) : <Empty icon={CheckCircle2} title={t("ws.dash.all_clear")} text={t("ws.dash.all_clear_text")} />}
+          ) : <Empty icon={CheckCircle2} title={t("ws.dash.all_clear")} />}
         </Card>
 
-        <Card title={t("ws.dash.interest")} pad={false} action={<span className="ws-row ws-muted ws-small" style={{ marginLeft: "auto" }}><Eye size={14} /> {t("ws.dash.views", { n: num(interest.views) })}</span>}>
+        <Card title={t("ws.dash.interest")} pad={false}>
           {interest.inquiries.length || interest.buyer_requests.length ? (
             <div className="ws-list">
               {interest.inquiries.map((i) => (
-                <Link key={`i${i.id}`} to={to("messages")} className="ws-list-item click">
-                  <ShoppingBag size={18} color="var(--g-500)" />
-                  <div className="main"><div className="t">{i.buyer}</div><div className="s">{t(`ws.inquiry.${i.kind}`)} · {i.product}</div></div>
-                  <span className="ws-small ws-muted">{date(i.created_at)}</span>
-                </Link>
+                <Row key={`i${i.id}`} icon={<ShoppingBag size={18} color="var(--g-500)" />} title={i.buyer}
+                  onClick={() => show(i.buyer, [[t("ws.f.product_name"), i.product], [t("ws.date"), date(i.created_at)]], to("messages"))} />
               ))}
               {interest.buyer_requests.map((r) => (
-                <Link key={`r${r.id}`} to={to("marketplace/requests")} className="ws-list-item click">
-                  <Megaphone size={18} color="var(--g-500)" />
-                  <div className="main"><div className="t">{r.product} · {num(r.quantity)} {r.unit}</div><div className="s">{r.buyer} · {r.district || "—"} · {t("ws.by_date", { d: date(r.deadline) })}</div></div>
-                  <span className="ws-link-btn">{t("ws.quote")}</span>
-                </Link>
+                <Row key={`r${r.id}`} icon={<Megaphone size={18} color="var(--g-500)" />} title={r.product} dot
+                  onClick={() => show(r.product, [[t("ws.f.quantity"), `${num(r.quantity)} ${r.unit}`], [t("auth.role.buyer"), r.buyer]], to("marketplace/requests"), t("ws.quote"))} />
               ))}
             </div>
-          ) : <Empty icon={Megaphone} title={t("ws.dash.no_interest")} text={t("ws.dash.no_interest_text")} />}
+          ) : <Empty icon={Megaphone} title={t("ws.dash.no_interest")} />}
         </Card>
       </div>
 
@@ -86,29 +84,43 @@ export default function Dashboard() {
           {sourcing.suppliers.length ? (
             <div className="ws-list">
               {sourcing.suppliers.map((s) => (
-                <Link key={s.id} to={`/market/p/${s.slug}`} className="ws-list-item click">
-                  <div className="main"><div className="t">{s.product}</div><div className="s">{s.seller} · {s.district}</div></div>
-                  <span className="ws-num">{ugx(s.price)} {t("per", { unit: s.unit })}</span>
-                </Link>
+                <Row key={s.id} title={s.product}
+                  onClick={() => show(s.product, [[t("ws.f.price"), `${ugx(s.price)} ${t("per", { unit: s.unit })}`]], `/market/p/${s.slug}`)} />
               ))}
             </div>
-          ) : <Empty title={t("ws.dash.no_suppliers")} text={t("ws.dash.no_suppliers_text")}
+          ) : <Empty title={t("ws.dash.no_suppliers")}
             action={<Link className="ws-btn secondary sm" to={to("settings/general")}>{t("ws.dash.set_categories")}</Link>} />}
         </Card>
         <Card title={t("ws.dash.my_requests")} pad={false}>
           {sourcing.my_requests.length ? (
             <div className="ws-list">
               {sourcing.my_requests.map((r) => (
-                <Link key={r.id} to={to("marketplace/requests")} className="ws-list-item click">
-                  <div className="main"><div className="t">{r.product} · {num(r.quantity)} {r.unit}</div><div className="s">{t("ws.by_date", { d: date(r.deadline) })}</div></div>
-                  <span className="ws-badge brand">{t("ws.n_quotes", { n: r.quotes })}</span>
-                </Link>
+                <Row key={r.id} title={r.product} dot={r.quotes > 0}
+                  onClick={() => show(r.product, [[t("ws.f.quantity"), `${num(r.quantity)} ${r.unit}`], [t("q.tab_quotes"), t("ws.n_quotes", { n: r.quotes })]], to("marketplace/requests"))} />
               ))}
             </div>
-          ) : <Empty icon={Megaphone} title={t("ws.dash.no_requests")} text={t("ws.dash.no_requests_text")}
+          ) : <Empty icon={Megaphone} title={t("ws.dash.no_requests")}
             action={<Link className="ws-btn primary sm" to={to("marketplace/requests?new=1")}>{t("ws.quick.request")}</Link>} />}
         </Card>
       </div>
+
+      {sheet && (
+        <Sheet title={sheet.title} onClose={() => setSheet(null)}
+          footer={<Link className="ws-btn primary" to={sheet.path} onClick={() => setSheet(null)}>{sheet.action || t("ws.open")}</Link>}>
+          <Facts rows={sheet.facts} />
+        </Sheet>
+      )}
     </div>
+  );
+}
+
+/* One line of a dashboard list; tapping it opens its details. */
+function Row({ icon, title, dot, onClick }) {
+  return (
+    <button type="button" className="ws-list-item click" onClick={onClick} style={{ width: "100%", background: "none", border: 0, borderTop: "1px solid var(--g-100)", font: "inherit", color: "inherit", textAlign: "left" }}>
+      {icon}
+      <div className="main"><div className="t tg-tap-title" style={{ display: "block" }}>{title}</div></div>
+      {dot && <span className="tg-tap-dot" />}
+    </button>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { Head } from "../components/Head";
 import { Stat } from "../components/Stat";
+import { ResponsiveTable } from "../components/ResponsiveTable";
 const FarmMap = React.lazy(() => import("../components/FarmMap"));
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
@@ -57,25 +58,12 @@ export default function AdminDelivery() {
       </div>
 
       {stats?.districts?.length > 0 && (
-        <div className="card" style={{ marginTop: 16 }}>
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>{t("buyer.district")}</th>
-                <th>{t("seller.orders")}</th>
-                <th>{t("buyer.delivery")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.districts.map((r) => (
-                <tr key={r.district}>
-                  <td><strong>{r.district}</strong></td>
-                  <td style={{ fontFamily: "var(--font-monospace)" }}>{r.orders}</td>
-                  <td style={{ fontFamily: "var(--font-monospace)" }}>{ugx(r.delivery_fees)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="card" style={{ marginTop: 16, padding: 0 }}>
+          <ResponsiveTable keyField="district" data={stats.districts} title={(r) => r.district} columns={[
+            { key: "district", label: t("buyer.district"), render: (r) => <strong>{r.district}</strong> },
+            { key: "orders", label: t("seller.orders"), render: (r) => <span style={{ fontFamily: "var(--font-monospace)" }}>{r.orders}</span> },
+            { key: "fees", label: t("buyer.delivery"), render: (r) => <span style={{ fontFamily: "var(--font-monospace)" }}>{ugx(r.delivery_fees)}</span> },
+          ]} />
         </div>
       )}
     </>

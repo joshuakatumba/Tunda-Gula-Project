@@ -15,7 +15,7 @@ export const PROJECT = ["owner", "manager", "field_officer"];
  * Sidebar groups. `feature` marks plan-gated write features (shown with a lock
  * when missing); `orgTypes` hides items that only apply to some organizations;
  * `flag` hides a whole group (or one item) until the server switches it on (see api/features.js).
- * `tone` is the section's color (highlight, icon and heading), see workspace.css.
+ * `tone` is the section's color, shown only on the open page and on hover (styles/pages.css).
  */
 export const NAV = [
   {

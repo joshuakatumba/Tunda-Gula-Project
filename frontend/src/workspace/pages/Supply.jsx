@@ -54,14 +54,14 @@ function Farmers() {
   return (
     <>
       <ResourcePage key={reloadKey}
-        endpoint="outgrowers" title={t("ws.nav.farmers")} description={t("ws.scm.farmers_sub")} writeRoles={FIELD}
-        createLabel={t("ws.quick.farmer")} emptyIcon={Users} emptyTitle={t("ws.scm.no_farmers")} emptyText={t("ws.scm.no_farmers_text")} deletable
+        endpoint="outgrowers" title={t("ws.nav.farmers")} writeRoles={FIELD}
+        createLabel={t("ws.quick.farmer")} emptyIcon={Users} emptyTitle={t("ws.scm.no_farmers")} deletable
         headerExtra={can(FIELD) && <Button icon={Upload} onClick={() => setImporting(true)}>{t("ws.scm.import")}</Button>}
         defaults={{ consent_given: false }}
         filters={[{ name: "region", label: t("common.any_region"), options: REGIONS.map((r) => [r, t(`common.region_${r}`)]) }]}
         fields={[
           { name: "full_name", label: t("ws.f.full_name"), required: true },
-          { name: "phone", label: t("ws.f.phone"), type: "tel", required: true, hint: t("ws.f.phone_hint") },
+          { name: "phone", label: t("ws.f.phone"), type: "tel", required: true },
           { name: "gender", label: t("ws.f.gender"), type: "select", options: [["female", t("ws.female")], ["male", t("ws.male")]] },
           { name: "nin", label: t("ws.f.nin") },
           { name: "district", label: t("ws.f.district") },
@@ -73,9 +73,9 @@ function Farmers() {
           { name: "consent_given", label: t("ws.f.consent"), type: "check", full: true },
         ]}
         columns={[
-          { key: "full_name", label: t("ws.f.full_name"), render: (r) => (<>{r.full_name}<span className="sub">{r.phone}</span></>) },
-          { key: "district", label: t("ws.f.district"), render: (r) => (<>{r.district}<span className="sub">{r.village}</span></>) },
-          { key: "primary_crop", label: t("ws.f.primary_crop"), render: (r) => (<>{r.primary_crop || "—"}{r.acreage ? <span className="sub">{r.acreage} {t("ws.acres")}</span> : null}</>) },
+          { key: "full_name", label: t("ws.f.full_name"), render: (r) => r.full_name },
+          { key: "district", label: t("ws.f.district"), render: (r) => r.district },
+          { key: "primary_crop", label: t("ws.f.primary_crop"), render: (r) => r.primary_crop || "—" },
           { key: "consent_given", label: t("ws.f.consent_short"), render: (r) => (r.consent_given ? <Badge tone="ok">{t("ws.yes")}</Badge> : <Badge tone="warn">{t("ws.missing")}</Badge>) },
         ]}
       />
@@ -122,7 +122,6 @@ function ImportModal({ onClose, onDone }) {
       </Button>
     </>}>
       <div className="ws-stack">
-        <p className="ws-muted" style={{ margin: 0 }}>{t("ws.scm.import_help")}</p>
         <div><Button size="sm" icon={FileDown} onClick={template}>{t("ws.scm.template")}</Button></div>
         <Field label={t("ws.scm.csv_file")}><input type="file" accept=".csv,text/csv" onChange={(e) => { setFile(e.target.files?.[0] || null); setResult(null); }} /></Field>
         {result && (result.error_count ? (
@@ -147,7 +146,7 @@ function PayModal({ record, onClose, onDone }) {
       initial={{ payment_method: "mobile_money", payment_reference: "" }}
       fields={[
         { name: "payment_method", label: t("collection.payment_method"), type: "select", options: PAY_METHODS(t), required: true, full: true },
-        { name: "payment_reference", label: t("collection.payment_reference"), hint: t("collection.payment_hint"), full: true },
+        { name: "payment_reference", label: t("collection.payment_reference"), full: true },
       ]}
       onSubmit={async (v) => { await api.post(`${base}/collections/${record.id}/pay/`, clean(v)); toast.success(t("collection.paid_toast")); onDone(); }} />
   );
@@ -161,8 +160,8 @@ function Collections() {
   return (
     <>
       <ResourcePage key={key}
-        endpoint="collections" title={t("ws.nav.collections")} description={t("ws.scm.collections_sub")} writeRoles={FIELD}
-        createLabel={t("ws.quick.purchase")} emptyIcon={Scale} emptyTitle={t("ws.scm.no_collections")} emptyText={t("ws.scm.no_collections_text")}
+        endpoint="collections" title={t("ws.nav.collections")} writeRoles={FIELD}
+        createLabel={t("ws.quick.purchase")} emptyIcon={Scale} emptyTitle={t("ws.scm.no_collections")}
         editable={false}
         defaults={{ category: "Cereals", grade: "A", advance_deducted: 0 }}
         filters={[{ name: "payout_status", label: t("ws.all_statuses"), options: [["pending", t("collection.unpaid")], ["paid", t("collection.paid")]] }]}
@@ -176,12 +175,12 @@ function Collections() {
           { name: "weight_kg", label: t("ws.f.weight_kg"), type: "number", required: true },
           { name: "moisture_pct", label: t("ws.f.moisture"), type: "number", step: "0.1" },
           { name: "price_per_kg", label: t("ws.f.price_per_kg"), type: "number", required: true },
-          { name: "advance_deducted", label: t("ws.f.advance"), type: "number", hint: t("ws.f.advance_hint") },
+          { name: "advance_deducted", label: t("ws.f.advance"), type: "number" },
         ]}
         columns={[
           { key: "collected_at", label: t("ws.date"), render: (r) => dateTime(r.collected_at) },
-          { key: "outgrower_name", label: t("ws.f.farmer"), render: (r) => (<>{r.outgrower_name}<span className="sub">{r.centre_name}</span></>) },
-          { key: "crop_name", label: t("ws.f.crop"), render: (r) => (<>{r.crop_name}<span className="sub">{t("ws.f.grade")} {r.grade}{r.batch_code ? ` · ${r.batch_code}` : ""}</span></>) },
+          { key: "outgrower_name", label: t("ws.f.farmer"), render: (r) => r.outgrower_name },
+          { key: "crop_name", label: t("ws.f.crop"), render: (r) => r.crop_name },
           { key: "weight_kg", label: t("ws.f.weight_kg"), num: true, render: (r) => num(r.weight_kg) },
           { key: "net_payable", label: t("ws.f.net_payable"), num: true, render: (r) => ugx(r.net_payable) },
           { key: "payout_status", label: t("ws.status"), render: (r) => (r.payout_status === "paid" ? <Badge tone="ok">{t("collection.paid")}</Badge> : <Badge tone="warn">{t("collection.unpaid")}</Badge>) },
@@ -207,7 +206,7 @@ function Payouts() {
 
   return (
     <div className="ws-stack" style={{ gap: 24 }}>
-      <PageHeader title={t("ws.nav.payouts")} description={t("ws.scm.payouts_sub")}
+      <PageHeader title={t("ws.nav.payouts")}
         actions={<Button variant="primary" icon={Banknote} disabled={!sel.length} onClick={() => setPaying(true)}>{t("ws.scm.pay_selected", { n: sel.length, total: ugx(total) })}</Button>} />
       <Card title={t("ws.scm.awaiting_payment")} pad={false}>
         <Table rows={rows} loading={pending.loading} error={pending.error} onRetry={pending.reload}
@@ -218,7 +217,7 @@ function Payouts() {
             { key: "collected_at", label: t("ws.date"), render: (r) => date(r.collected_at) },
             { key: "net_payable", label: t("ws.f.net_payable"), num: true, render: (r) => ugx(r.net_payable) },
           ]}
-          empty={<Empty icon={Wallet} title={t("ws.scm.no_pending")} text={t("ws.scm.no_pending_text")} />} />
+          empty={<Empty icon={Wallet} title={t("ws.scm.no_pending")} />} />
       </Card>
       <Card title={t("ws.scm.payout_history")} pad={false}>
         <Table rows={asList(runs.data)} loading={runs.loading} error={runs.error} onRetry={runs.reload}
@@ -230,13 +229,13 @@ function Payouts() {
             { key: "total_amount", label: t("ws.total"), num: true, render: (r) => ugx(r.total_amount) },
             { key: "created_by_name", label: t("ws.by") },
           ]}
-          empty={<Empty icon={Banknote} title={t("ws.scm.no_runs")} text={t("ws.scm.no_runs_text")} />} />
+          empty={<Empty icon={Banknote} title={t("ws.scm.no_runs")} />} />
       </Card>
       {paying && <FormModal title={t("ws.scm.pay_selected", { n: sel.length, total: ugx(total) })} onClose={() => setPaying(false)} submitLabel={t("ws.scm.confirm_paid")}
         initial={{ payment_method: "mobile_money", reference: "" }}
         fields={[
           { name: "payment_method", label: t("collection.payment_method"), type: "select", options: PAY_METHODS(t), required: true, full: true },
-          { name: "reference", label: t("collection.payment_reference"), hint: t("ws.scm.run_ref_hint"), full: true },
+          { name: "reference", label: t("collection.payment_reference"), full: true },
         ]}
         onSubmit={async (v) => {
           await api.post(`${base}/payout-runs/`, { ...clean(v), records: sel });
@@ -251,8 +250,8 @@ function Payouts() {
 function Procurement() {
   const { t } = useI18n();
   return (
-    <ResourcePage endpoint="procurement" title={t("ws.nav.procurement")} description={t("ws.scm.procurement_sub")} writeRoles={ADMIN}
-      createLabel={t("ws.scm.new_po")} emptyIcon={ClipboardList} emptyTitle={t("ws.scm.no_po")} emptyText={t("ws.scm.no_po_text")}
+    <ResourcePage endpoint="procurement" title={t("ws.nav.procurement")} writeRoles={ADMIN}
+      createLabel={t("ws.scm.new_po")} emptyIcon={ClipboardList} emptyTitle={t("ws.scm.no_po")}
       defaults={{ category: "Cereals", status: "open", deadline: plusDays(30) }}
       filters={[{ name: "status", label: t("ws.all_statuses"), options: [["open", t("ws.status.open")], ["closed", t("ws.status.closed")], ["cancelled", t("ws.status.cancelled")]] }]}
       fields={[
@@ -266,7 +265,7 @@ function Procurement() {
         { name: "notes", label: t("ws.f.notes"), type: "textarea" },
       ]}
       columns={[
-        { key: "crop_name", label: t("ws.f.crop"), render: (r) => (<>{r.crop_name}<span className="sub">{r.centre_name || t("ws.any_centre")}</span></>) },
+        { key: "crop_name", label: t("ws.f.crop"), render: (r) => r.crop_name },
         { key: "progress", label: t("ws.scm.progress"), render: (r) => (<div style={{ minWidth: 140 }}><Bar value={r.fulfilled_kg} max={r.target_kg} /><span className="sub">{num(r.fulfilled_kg)} / {num(r.target_kg)} kg</span></div>) },
         { key: "price_per_kg", label: t("ws.f.price_per_kg"), num: true, render: (r) => ugx(r.price_per_kg) },
         { key: "deadline", label: t("ws.f.deadline"), render: (r) => date(r.deadline) },
@@ -278,8 +277,8 @@ function Procurement() {
 function Centres() {
   const { t } = useI18n();
   return (
-    <ResourcePage endpoint="centres" title={t("ws.nav.centres")} description={t("ws.scm.centres_sub")} writeRoles={ADMIN}
-      createLabel={t("ws.scm.new_centre")} emptyIcon={Warehouse} emptyTitle={t("ws.scm.no_centres")} emptyText={t("ws.scm.no_centres_text")}
+    <ResourcePage endpoint="centres" title={t("ws.nav.centres")} writeRoles={ADMIN}
+      createLabel={t("ws.scm.new_centre")} emptyIcon={Warehouse} emptyTitle={t("ws.scm.no_centres")}
       fields={[
         { name: "name", label: t("ws.f.name"), required: true },
         { name: "district", label: t("ws.f.district") },
@@ -289,7 +288,6 @@ function Centres() {
         { key: "name", label: t("ws.f.name") },
         { key: "district", label: t("ws.f.district") },
         { key: "manager_name", label: t("ws.f.manager"), render: (r) => r.manager_name || "—" },
-        { key: "location_note", label: t("ws.f.location_note"), render: (r) => r.location_note || "—" },
       ]} />
   );
 }
@@ -297,8 +295,8 @@ function Centres() {
 function Customers() {
   const { t } = useI18n();
   return (
-    <ResourcePage endpoint="customers" title={t("ws.nav.customers")} description={t("ws.scm.customers_sub")} writeRoles={FIELD} deletable
-      createLabel={t("ws.scm.new_customer")} emptyIcon={Building2} emptyTitle={t("ws.scm.no_customers")} emptyText={t("ws.scm.no_customers_text")}
+    <ResourcePage endpoint="customers" title={t("ws.nav.customers")} writeRoles={FIELD} deletable
+      createLabel={t("ws.scm.new_customer")} emptyIcon={Building2} emptyTitle={t("ws.scm.no_customers")}
       defaults={{ country: "UG" }}
       fields={[
         { name: "name", label: t("ws.f.company"), required: true },
@@ -310,8 +308,8 @@ function Customers() {
         { name: "notes", label: t("ws.f.notes"), type: "textarea" },
       ]}
       columns={[
-        { key: "name", label: t("ws.f.company"), render: (r) => (<>{r.name}<span className="sub">{r.contact_person}</span></>) },
-        { key: "phone", label: t("ws.f.phone"), render: (r) => (<>{r.phone || "—"}<span className="sub">{r.email}</span></>) },
+        { key: "name", label: t("ws.f.company"), render: (r) => r.name },
+        { key: "phone", label: t("ws.f.phone"), render: (r) => r.phone || "—" },
         { key: "district", label: t("ws.f.district"), render: (r) => [r.district, r.country].filter(Boolean).join(", ") || "—" },
       ]} />
   );
@@ -320,8 +318,8 @@ function Customers() {
 function Transporters() {
   const { t } = useI18n();
   return (
-    <ResourcePage endpoint="transporters" title={t("ws.nav.transporters")} description={t("ws.scm.transporters_sub")} writeRoles={FIELD} deletable
-      createLabel={t("ws.scm.new_transporter")} emptyIcon={Truck} emptyTitle={t("ws.scm.no_transporters")} emptyText={t("ws.scm.no_transporters_text")}
+    <ResourcePage endpoint="transporters" title={t("ws.nav.transporters")} writeRoles={FIELD} deletable
+      createLabel={t("ws.scm.new_transporter")} emptyIcon={Truck} emptyTitle={t("ws.scm.no_transporters")}
       fields={[
         { name: "company_or_driver", label: t("ws.f.company_or_driver"), required: true },
         { name: "phone", label: t("ws.f.phone"), type: "tel", required: true },
@@ -330,8 +328,8 @@ function Transporters() {
         { name: "capacity_kg", label: t("ws.f.capacity_kg"), type: "number" },
       ]}
       columns={[
-        { key: "company_or_driver", label: t("ws.f.company_or_driver"), render: (r) => (<>{r.company_or_driver}<span className="sub">{r.phone}</span></>) },
-        { key: "vehicle_type", label: t("ws.f.vehicle_type"), render: (r) => (<>{r.vehicle_type || "—"}<span className="sub">{r.plate_number}</span></>) },
+        { key: "company_or_driver", label: t("ws.f.company_or_driver"), render: (r) => r.company_or_driver },
+        { key: "vehicle_type", label: t("ws.f.vehicle_type"), render: (r) => r.vehicle_type || "—" },
         { key: "capacity_kg", label: t("ws.f.capacity_kg"), num: true, render: (r) => (r.capacity_kg ? num(r.capacity_kg) : "—") },
       ]} />
   );
@@ -341,12 +339,12 @@ function Inspections() {
   const { t } = useI18n();
   const results = [["pass", t("ws.status.pass")], ["conditional", t("ws.status.conditional")], ["fail", t("ws.status.fail")]];
   return (
-    <ResourcePage endpoint="inspections" title={t("ws.nav.inspections")} description={t("ws.scm.inspections_sub")} writeRoles={FIELD}
-      createLabel={t("ws.scm.new_inspection")} emptyIcon={ShieldCheck} emptyTitle={t("ws.scm.no_inspections")} emptyText={t("ws.scm.no_inspections_text")}
+    <ResourcePage endpoint="inspections" title={t("ws.nav.inspections")} writeRoles={FIELD}
+      createLabel={t("ws.scm.new_inspection")} emptyIcon={ShieldCheck} emptyTitle={t("ws.scm.no_inspections")}
       editable={false} defaults={{ result: "pass", grade: "A" }}
       fields={[
         { name: "batch", label: t("ws.f.batch"), type: "ref", ref: "batches", refLabel: (b) => `${b.batch_code} · ${b.crop_name}`, required: true, full: true },
-        { name: "inspector_name", label: t("ws.f.inspector"), hint: t("ws.f.inspector_hint") },
+        { name: "inspector_name", label: t("ws.f.inspector") },
         { name: "grade", label: t("ws.f.grade"), type: "select", options: ["A", "B", "C"] },
         { name: "moisture_pct", label: t("ws.f.moisture"), type: "number", step: "0.1" },
         { name: "foreign_matter_pct", label: t("ws.f.foreign_matter"), type: "number", step: "0.1" },
@@ -355,7 +353,7 @@ function Inspections() {
       ]}
       columns={[
         { key: "inspected_at", label: t("ws.date"), render: (r) => date(r.inspected_at) },
-        { key: "batch_code", label: t("ws.f.batch"), render: (r) => (<>{r.batch_code}<span className="sub">{r.crop_name}</span></>) },
+        { key: "batch_code", label: t("ws.f.batch"), render: (r) => r.batch_code },
         { key: "grade", label: t("ws.f.grade") },
         { key: "moisture_pct", label: t("ws.f.moisture"), num: true, render: (r) => (r.moisture_pct ? `${r.moisture_pct}%` : "—") },
         { key: "result", label: t("ws.f.result"), render: (r) => <StatusBadge status={r.result} /> },
@@ -372,8 +370,8 @@ function Inputs() {
   const itemLabel = (i) => `${i.name} (${i.unit})`;
   if (tab === "items") {
     return (
-      <ResourcePage key="items" subnav={sub} endpoint="input-items" title={t("ws.nav.inputs")} description={t("ws.scm.inputs_sub")} writeRoles={ADMIN}
-        createLabel={t("ws.scm.new_item")} emptyIcon={Sprout} emptyTitle={t("ws.scm.no_items")} emptyText={t("ws.scm.no_items_text")}
+      <ResourcePage key="items" subnav={sub} endpoint="input-items" title={t("ws.nav.inputs")} writeRoles={ADMIN}
+        createLabel={t("ws.scm.new_item")} emptyIcon={Sprout} emptyTitle={t("ws.scm.no_items")}
         defaults={{ category: "seed", unit: "kg", is_active: true }}
         fields={[
           { name: "name", label: t("ws.f.name"), required: true },
@@ -383,7 +381,7 @@ function Inputs() {
           { name: "is_active", label: t("ws.f.active"), type: "check" },
         ]}
         columns={[
-          { key: "name", label: t("ws.f.name"), render: (r) => (<>{r.name}<span className="sub">{t(`ws.input.${r.category}`)}</span></>) },
+          { key: "name", label: t("ws.f.name"), render: (r) => r.name },
           { key: "unit_cost", label: t("ws.f.unit_cost"), num: true, render: (r) => `${ugx(r.unit_cost)}/${r.unit}` },
           { key: "stock", label: t("ws.scm.in_stock"), num: true, render: (r) => (<span style={r.stock <= 0 ? { color: "var(--danger)" } : undefined}>{num(r.stock)} {r.unit}</span>) },
           { key: "is_active", label: t("ws.status"), render: (r) => (r.is_active ? <Badge tone="ok">{t("ws.f.active")}</Badge> : <Badge>{t("ws.hidden")}</Badge>) },
@@ -392,19 +390,19 @@ function Inputs() {
   }
   if (tab === "stock") {
     return (
-      <ResourcePage key="stock" subnav={sub} endpoint="input-stock" title={t("ws.nav.inputs")} description={t("ws.scm.stock_sub")} writeRoles={FIELD}
-        createLabel={t("ws.scm.new_movement")} emptyIcon={Sprout} emptyTitle={t("ws.scm.no_movements")} emptyText={t("ws.scm.no_movements_text")}
+      <ResourcePage key="stock" subnav={sub} endpoint="input-stock" title={t("ws.nav.inputs")} writeRoles={FIELD}
+        createLabel={t("ws.scm.new_movement")} emptyIcon={Sprout} emptyTitle={t("ws.scm.no_movements")}
         editable={false} defaults={{ kind: "receipt" }} searchable={false}
         fields={[
           { name: "item", label: t("ws.f.item"), type: "ref", ref: "input-items", refLabel: itemLabel, required: true, full: true },
           { name: "kind", label: t("ws.f.movement"), type: "select", options: [["receipt", t("ws.scm.receipt")], ["adjustment", t("ws.scm.adjustment")]], required: true },
-          { name: "quantity", label: t("ws.f.quantity"), type: "number", required: true, hint: t("ws.scm.qty_sign_hint") },
+          { name: "quantity", label: t("ws.f.quantity"), type: "number", required: true },
           { name: "centre", label: t("ws.f.centre"), type: "ref", ref: "centres" },
           { name: "note", label: t("ws.f.notes"), type: "textarea" },
         ]}
         columns={[
           { key: "created_at", label: t("ws.date"), render: (r) => dateTime(r.created_at) },
-          { key: "item_name", label: t("ws.f.item"), render: (r) => (<>{r.item_name}<span className="sub">{r.centre_name}</span></>) },
+          { key: "item_name", label: t("ws.f.item"), render: (r) => r.item_name },
           { key: "kind", label: t("ws.f.movement"), render: (r) => t(`ws.scm.${r.kind}`) },
           { key: "quantity", label: t("ws.f.quantity"), num: true, render: (r) => (<span style={{ color: r.quantity < 0 ? "var(--danger)" : "var(--ok)" }}>{r.quantity > 0 ? "+" : ""}{num(r.quantity)} {r.item_unit}</span>) },
           { key: "created_by_name", label: t("ws.by") },
@@ -412,8 +410,8 @@ function Inputs() {
     );
   }
   return (
-    <ResourcePage key="dist" subnav={sub} endpoint="input-distributions" title={t("ws.nav.inputs")} description={t("ws.scm.dist_sub")} writeRoles={FIELD}
-      createLabel={t("ws.scm.new_distribution")} emptyIcon={Sprout} emptyTitle={t("ws.scm.no_distributions")} emptyText={t("ws.scm.no_distributions_text")}
+    <ResourcePage key="dist" subnav={sub} endpoint="input-distributions" title={t("ws.nav.inputs")} writeRoles={FIELD}
+      createLabel={t("ws.scm.new_distribution")} emptyIcon={Sprout} emptyTitle={t("ws.scm.no_distributions")}
       editable={false} defaults={{ on_credit: true }}
       fields={[
         { name: "item", label: t("ws.f.item"), type: "ref", ref: "input-items", refLabel: itemLabel, required: true },
@@ -439,19 +437,19 @@ function InputCredit() {
   const { data, loading, error, reload } = useFetch(`${base}/input-credit/`);
   return (
     <div className="ws-stack" style={{ gap: 24 }}>
-      <PageHeader title={t("ws.nav.input_credit")} description={t("ws.scm.credit_sub")} />
+      <PageHeader title={t("ws.nav.input_credit")} />
       {loading && !data ? <Skeleton /> : error ? <ErrorNote error={error} onRetry={reload} /> : (
         <>
           <div className="ws-grid k4">
-            <Kpi label={t("ws.scm.outstanding")} value={ugx(data.total_outstanding)} tone="wait" sub={t("ws.scm.farmers_owing", { n: data.farmers.length })} />
+            <Kpi label={t("ws.scm.outstanding")} value={ugx(data.total_outstanding)} tone="wait" />
           </div>
           <Card pad={false}>
             <Table rowKey="outgrower" rows={data.farmers} columns={[
-              { key: "name", label: t("ws.f.farmer"), render: (r) => (<>{r.name}<span className="sub">{r.phone} · {r.district}</span></>) },
+              { key: "name", label: t("ws.f.farmer"), render: (r) => r.name },
               { key: "items", label: t("ws.scm.distributions"), num: true },
               { key: "issued", label: t("ws.scm.issued"), num: true, render: (r) => ugx(r.issued) },
               { key: "outstanding", label: t("ws.scm.outstanding"), num: true, render: (r) => <b>{ugx(r.outstanding)}</b> },
-            ]} empty={<Empty icon={CreditCard} title={t("ws.scm.no_credit")} text={t("ws.scm.no_credit_text")} />} />
+            ]} empty={<Empty icon={CreditCard} title={t("ws.scm.no_credit")} />} />
           </Card>
         </>
       )}
@@ -467,7 +465,7 @@ function FarmerMap() {
   const max = useMemo(() => Math.max(1, ...((data?.district_counts || []).map((d) => d.n))), [data]);
   return (
     <div className="ws-stack" style={{ gap: 24 }}>
-      <PageHeader title={t("ws.nav.map")} description={t("ws.scm.map_sub")} />
+      <PageHeader title={t("ws.nav.map")} />
       {loading && !data ? <Skeleton /> : error ? <ErrorNote error={error} onRetry={reload} /> : (
         <div className="ws-grid aside">
           <Card pad={false}>
@@ -480,7 +478,7 @@ function FarmerMap() {
                   </Marker>
                 ))}
               </MapContainer>
-            ) : <Empty icon={MapPin} title={t("ws.scm.no_gps")} text={t("ws.scm.no_gps_text")}
+            ) : <Empty icon={MapPin} title={t("ws.scm.no_gps")}
               action={<Button size="sm" variant="primary" onClick={() => navigate(to("scm/farmers"))}>{t("ws.nav.farmers")}</Button>} />}
           </Card>
           <Card title={t("ws.scm.by_district")}>

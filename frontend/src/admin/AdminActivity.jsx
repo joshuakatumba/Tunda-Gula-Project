@@ -7,7 +7,7 @@ import { ENDPOINTS } from "../api/endpoints";
 import { formatApiError } from "../utils/errorHandler";
 import { useI18n } from "../context/I18nContext";
 
-const mono = { fontFamily: "var(--font-monospace)" };
+const mono = { fontVariantNumeric: "tabular-nums" }; // numbers line up, same font as the text
 const muted = { textAlign: "center", color: "var(--color-slate)", padding: 24 };
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
@@ -31,12 +31,12 @@ export default function AdminActivity({ say }) {
     <h3 className="admin-look-h" style={{ marginTop: 0 }}>{title}</h3>{body}
   </div>;
   const times = (r) => <span style={mono}>{r.count}</span>;
-  const table = (rows, columns, key) => rows.length === 0 ? <div style={muted}>{t("admin.activity_none")}</div>
-    : <ResponsiveTable columns={columns} data={rows.map((r, i) => ({ ...r, _k: `${key}-${i}` }))} keyField="_k" />;
+  const table = (rows, columns, key, title) => rows.length === 0 ? <div style={muted}>{t("admin.activity_none")}</div>
+    : <ResponsiveTable columns={columns} data={rows.map((r, i) => ({ ...r, _k: `${key}-${i}` }))} keyField="_k" title={title} />;
 
   return <>
     <Head title={t("admin.activity_title")} />
-    <p className="muted" style={{ marginTop: 0 }}>{t("admin.activity_privacy")}</p>
+    
     <div className="row" style={{ gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
       <label>{t("admin.activity_from")} <input type="date" value={start} max={end} onChange={(e) => setStart(e.target.value)} /></label>
       <label>{t("admin.activity_to")} <input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></label>
@@ -53,17 +53,17 @@ export default function AdminActivity({ say }) {
         { key: "query", label: t("admin.activity_col_search"), render: (r) => <strong>{r.query}</strong> },
         { key: "count", label: t("admin.activity_col_times"), render: times },
         { key: "avg_results", label: t("admin.activity_col_found"), render: (r) => <span style={mono}>{r.avg_results}</span> },
-      ], "top"))}
+      ], "top", (r) => r.query))}
       {card(t("admin.activity_empty_searches"), table(data.no_result_searches, [
         { key: "query", label: t("admin.activity_col_search"), render: (r) => r.query ? <strong>{r.query}</strong> : <span className="muted">{t("admin.activity_filters_only")}</span> },
         { key: "category", label: t("admin.activity_col_category"), render: (r) => r.category ? t(`cat.${r.category}`) : "—" },
         { key: "count", label: t("admin.activity_col_times"), render: times },
-      ], "empty"))}
+      ], "empty", (r) => r.query || t("admin.activity_filters_only")))}
       {card(t("admin.activity_pages"), table(data.pages, [
         { key: "name", label: t("admin.activity_col_page"), render: (r) => <span style={mono}>{r.name}</span> },
         { key: "kind", label: t("admin.col_type"), render: (r) => t(`admin.activity_kind_${r.kind}`) },
         { key: "count", label: t("admin.activity_col_times"), render: times },
-      ], "pages"))}
+      ], "pages", (r) => r.name))}
       {card(t("admin.activity_by_hour"), <Bars rows={data.by_hour.map((r) => ({ label: String(r.hour).padStart(2, "0"), count: r.count }))} />)}
       {card(t("admin.activity_by_weekday"), <Bars rows={data.by_weekday.map((r) => ({ label: t(`admin.activity_day_${r.weekday}`), count: r.count }))} />)}
     </>}
