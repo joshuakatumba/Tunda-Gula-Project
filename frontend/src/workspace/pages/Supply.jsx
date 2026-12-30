@@ -14,6 +14,7 @@ import { REGIONS } from "../../data/regions";
 import { useOrg } from "../Shell";
 import { ADMIN, FIELD, FINANCE } from "../nav";
 import ResourcePage, { FormModal } from "../ResourcePage";
+import { useFeatures } from "../../api/features";
 import {
   asList, Badge, Bar, Button, Card, Check, clean, Empty, ErrorNote, Field, Kpi, Modal, PageHeader, Pager, Select,
   Skeleton, StatusBadge, Table, Tabs, date, dateTime, num, plusDays, ugx, useFetch,
@@ -38,6 +39,8 @@ export default function Supply() {
     customers: Customers, transporters: Transporters, inspections: Inspections, inputs: Inputs,
     "input-credit": InputCredit, map: FarmerMap,
   };
+  const { financing } = useFeatures();
+  if (section === "input-credit" && !financing) return <Farmers />;
   const Page = map[section] || Farmers;
   return <Page />;
 }

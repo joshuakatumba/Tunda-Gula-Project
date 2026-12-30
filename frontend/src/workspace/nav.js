@@ -14,7 +14,7 @@ export const PROJECT = ["owner", "manager", "field_officer"];
 /**
  * Sidebar groups. `feature` marks plan-gated write features (shown with a lock
  * when missing); `orgTypes` hides items that only apply to some organizations;
- * `flag` hides a whole group until the server switches it on (see api/features.js).
+ * `flag` hides a whole group (or one item) until the server switches it on (see api/features.js).
  * `tone` is the section's color (highlight, icon and heading), see workspace.css.
  */
 export const NAV = [
@@ -45,7 +45,7 @@ export const NAV = [
       { path: "scm/transporters", label: "ws.nav.transporters", icon: Truck },
       { path: "scm/inspections", label: "ws.nav.inspections", icon: ShieldCheck },
       { path: "scm/inputs", label: "ws.nav.inputs", icon: Sprout },
-      { path: "scm/input-credit", label: "ws.nav.input_credit", icon: CreditCard },
+      { path: "scm/input-credit", label: "ws.nav.input_credit", icon: CreditCard, flag: "financing" },
       { path: "scm/map", label: "ws.nav.map", icon: Map },
     ],
   },
@@ -88,6 +88,6 @@ export function visibleItems(org, flags = {}) {
   const role = org?.my_role;
   return NAV.filter((g) => !g.flag || flags[g.flag]).map((g) => ({
     ...g,
-    items: g.items.filter((i) => (!i.roles || i.roles.includes(role)) && (!i.orgTypes || i.orgTypes.includes(org?.org_type))),
+    items: g.items.filter((i) => (!i.flag || flags[i.flag]) && (!i.roles || i.roles.includes(role)) && (!i.orgTypes || i.orgTypes.includes(org?.org_type))),
   })).filter((g) => g.items.length);
 }
