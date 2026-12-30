@@ -13,7 +13,6 @@ import { asList, Button, Skeleton } from "./ui";
 import { PriceRail } from "../components/PriceRail";
 import { AccountMenu } from "../components/AccountMenu";
 import { LanguageMenu } from "../components/LanguageMenu";
-import { BottomNav } from "../components/BottomNav";
 import Vici from "./vici/Vici";
 
 const OrgCtx = createContext(null);
@@ -234,12 +233,7 @@ export default function Shell() {
               </Suspense>
             </main>
         </div>
-        <BottomNav
-          tabs={tabs.map(asTab)}
-          sections={moreSections}
-          activeId={current?.path}
-          onChange={(path) => navigate(ctx.to(path))}
-        />
+        {/* No bottom bar: sellers use the menu (hamburger) on phones. */}
         {palette && <CommandPalette items={allItems.concat(SETTINGS_ITEM)} onClose={() => setPalette(false)} />}
       </div>
     </OrgCtx.Provider>

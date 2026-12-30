@@ -101,3 +101,4 @@ html .tg-calc > button { height: 48px; min-height: 48px; padding: 0 24px; white-
 }
 /* a disabled main button stays dark, just faded, not grey */
 html :is(.ws-btn.primary, .btn-primary, button.primary):disabled { background: var(--tg-ink, #111); color: #fff; opacity: .35; }
+@media (max-width: 767px) { html .ws-top .vici-ctls { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } } /* no bottom bar for sellers */
