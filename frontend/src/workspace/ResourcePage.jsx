@@ -175,7 +175,7 @@ export default function ResourcePage({
 
   return (
     <>
-      <PageHeader title={title} description={description} actions={<>
+      <PageHeader title={title} actions={<>
         {headerExtra}
         {canWrite && !locked && <Button variant="primary" icon={Plus} onClick={() => setEditing({})}>{createLabel}</Button>}
       </>} />
@@ -193,8 +193,7 @@ export default function ResourcePage({
           </div>
         )}
         <Table columns={cols} rows={rows} loading={list.loading} error={list.error} onRetry={list.reload} onRowClick={onRowClick}
-          empty={<Empty icon={emptyIcon} title={q ? t("ws.no_matches") : emptyTitle} text={q ? t("ws.no_matches_text") : emptyText}
-            action={!q && canWrite && !locked && <Button variant="primary" icon={Plus} onClick={() => setEditing({})}>{createLabel}</Button>} />} />
+          empty={<Empty icon={emptyIcon} title={q ? t("ws.no_matches") : emptyTitle} />} />
         <Pager data={list.data} page={page} setPage={setPage} />
       </Card>
       {editing && <FormModal title={editing.id ? t("ws.edit_x", { x: title }) : createLabel} fields={fields} initial={initial} onSubmit={save} onClose={() => setEditing(null)} />}

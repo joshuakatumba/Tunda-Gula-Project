@@ -4,7 +4,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Menu, Phone, Sprout, Wallet, X }
 import { EMOJI } from "../data/categories";
 import { REF_PRICES } from "../data/refPrices";
 import { useRegionalPrices, usePriceRegion } from "../data/regionalPrices";
-import { RegionPicker, PriceSource } from "../components/RegionPicker";
+import { RegionPicker } from "../components/RegionPicker";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
@@ -49,7 +49,6 @@ function Ways({ cards }) {
               <img src={c.img} alt="" loading="lazy" />
               <div className="lp-way-text">
                 <h3>{c.title}</h3>
-                <p>{c.text}</p>
                 <button className="lp-chip" tabIndex={pos === 0 ? 0 : -1} onClick={(e) => { e.stopPropagation(); c.go(); }}>
                   {c.btn}
                 </button>
@@ -143,7 +142,6 @@ export default function Landing({ onJoin, onLogin, signedIn }) {
 
         <div className="lp-hero-text">
           <h1>{t("lp.hero.title")}</h1>
-          <p>{t("lp.hero.text")}</p>
           <button className="lp-cta" onClick={() => onJoin("seller")}>
             <span>{t("lp.hero.sell")}</span>
             <span className="lp-cta-go"><ArrowRight size={20} /></span>
@@ -167,7 +165,7 @@ export default function Landing({ onJoin, onLogin, signedIn }) {
             <ul className="lp-prices">
               {shownPrices
                 ? shownPrices.slice(0, 4).map((p) => (
-                    <li key={`${p.name}-${p.unit}`}><span>{tp(p.name)} <small> {t("per", { unit: tu(p.unit) })}</small>{p.src && <PriceSource p={p.src} style={{ display: "block" }} />}</span><strong>{ugx(p.price)}</strong></li>
+                    <li key={`${p.name}-${p.unit}`}><span>{tp(p.name)} <small> {t("per", { unit: tu(p.unit) })}</small></span><strong className="tg-num">{ugx(p.price)}</strong></li>
                   ))
                 : [0, 1, 2, 3].map((i) => <li key={i}><span className="sk" style={{ width: "40%" }} /><span className="sk" style={{ width: 90 }} /></li>)}
             </ul>
@@ -206,7 +204,6 @@ export default function Landing({ onJoin, onLogin, signedIn }) {
                   <button key={l.id} className="lp-item" onClick={() => onJoin("buyer")}>
                     <Thumb src={l.thumbnail} alt={tp(l.name)} fallback={EMOJI[l.category]} size="100%" className="lp-item-img" />
                     <strong>{tp(l.name)}</strong>
-                    <span>{l.district}</span>
                     <b>{ugx(l.price)} <small> {t("per", { unit: tu(l.unit) })}</small></b>
                   </button>
                 ))}
@@ -218,7 +215,6 @@ export default function Landing({ onJoin, onLogin, signedIn }) {
         <img src="/images/band.jpg" alt="" loading="lazy" />
         <div className="lp-band-text">
           <h2>{t("lp.band")}</h2>
-          <p>{t("lp.band.text")}</p>
           <button className="lp-chip" onClick={() => onJoin("seller")}>{t("lp.hero.sell")}</button>
         </div>
       </section>

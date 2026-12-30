@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Loader2, TrendingUp, Download, Trash2, ShieldCheck, Mic } from "../icons";
+import { Loader2, Download, Trash2, ShieldCheck } from "../icons";
 import { ugx } from "../utils/helpers";
 import { Head } from "../components/Head";
 import { Stat } from "../components/Stat";
@@ -136,8 +136,8 @@ export default function SellerRecords({ say, session }) {
         action={
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             <SpeakRecord onSaved={load} />
-            <Button variant="outline" size="sm" onClick={exportCsv}>
-              <Download size={14} /> {t("seller.export_csv")}
+            <Button variant="outline" size="sm" onClick={exportCsv} aria-label={t("seller.export_csv")} title={t("seller.export_csv")}>
+              <Download size={16} />
             </Button>
             <Button variant="primary" size="sm" onClick={() => setAdding(true)}>
               {t("seller.add_expense")}
@@ -153,7 +153,6 @@ export default function SellerRecords({ say, session }) {
           label={t("seller.net_profit")}
           value={ugx(analytics?.net_profit ?? 0)}
           tone={(analytics?.net_profit ?? 0) < 0 ? "loss" : undefined}
-          sub={analytics ? `${analytics.margin_pct}%` : undefined}
         />
       </div>
 
@@ -188,22 +187,6 @@ export default function SellerRecords({ say, session }) {
         )}
       </div>}
 
-      {analytics?.insights?.length > 0 && (
-        <div className="card" style={{ marginTop: 14, padding: 14 }}>
-          <div className="row" style={{ gap: 8, marginBottom: 8, alignItems: "center" }}>
-            <TrendingUp size={16} color="var(--color-forest-ink)" />
-            <strong style={{ fontSize: 14 }}>{t("seller.insights")}</strong>
-          </div>
-          <div className="stack" style={{ gap: 6 }}>
-            {analytics.insights.map((ins, i) => (
-              <div key={i} style={{ fontSize: 13, color: "var(--color-charcoal)" }}>
-                • {ins.params ? t(`insight.${ins.type}`, { ...ins.params, crop: tp(ins.crop) }) : ins.text}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {analytics?.crops?.length > 0 && (
         <div className="card" style={{ marginTop: 14, padding: 14 }}>
           <strong style={{ fontSize: 14, display: "block", marginBottom: 10 }}>{t("seller.crop_profit")}</strong>
@@ -232,13 +215,11 @@ export default function SellerRecords({ say, session }) {
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 600 }}>{tp(e.crop_name)}</div>
                   <div style={{ fontSize: 12, color: "var(--color-slate)" }}>
-                    {e.income ? t("stock.speak_kind_sale") : t(`seller.exp_${e.category}`)}
-                    {e.income && e.quantity ? ` · ${e.quantity.toLocaleString()} ${tu(e.unit)}` : ""} · {e.date}
-                    {e.spoken && <> · <Mic size={11} aria-label={t("stock.speak")} /></>}
+                    {e.income ? t("stock.speak_kind_sale") : t(`seller.exp_${e.category}`)} · {e.date}
                   </div>
                 </div>
                 <div className="row" style={{ gap: 10, alignItems: "center" }}>
-                  <strong style={{ fontSize: 14, color: e.income ? "var(--color-forest-ink)" : "var(--color-alarm-red)" }}>{e.income ? "+" : "−"}{ugx(e.amount)}</strong>
+                  <strong className="tg-num" style={{ fontSize: 14, color: e.income ? "var(--color-forest-ink)" : "var(--color-alarm-red)" }}>{e.income ? "+" : "−"}{ugx(e.amount)}</strong>
                   <button onClick={() => handleDelete(e)} aria-label={t("common.delete")} style={{ background: "none", border: "none", color: "var(--color-slate)", cursor: "pointer", padding: 4 }}>
                     <Trash2 size={15} />
                   </button>

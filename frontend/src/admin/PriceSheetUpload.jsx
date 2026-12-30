@@ -29,7 +29,7 @@ export default function PriceSheetUpload({ say }) {
   return (
     <div className="card" style={{ marginBottom: 32 }}>
       <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "var(--color-obsidian)" }}>{t("prices.sheet_title")}</h3>
-      <p style={{ margin: "6px 0 16px", fontSize: "13px", color: "var(--color-slate)" }}>{t("prices.sheet_help")}</p>
+      <div style={{ height: 16 }} />
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <input type="file" accept=".csv,text/csv" onChange={(e) => { setFile(e.target.files?.[0] || null); setRes(null); }} aria-label={t("prices.sheet_title")} />
         <Button variant="primary" onClick={send} disabled={!file || busy}>{busy ? t("prices.sheet_sending") : t("prices.sheet_send")}</Button>

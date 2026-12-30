@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { dshort } from "../utils/helpers";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
@@ -35,19 +35,31 @@ export default function BuyerApp(props) {
   }, [say, t, tp, tu]);
   // Buying goes through Request a quote (rule Q2): one request per product. The seller confirms the price,
   // the buyer accepts it and pays on the My quotes page.
+  // One tap sends once; a product the seller refuses (for example below the minimum order) stays in the basket
+  // with its reason shown, and the ones already sent leave it, so trying again never asks twice.
+  const sending = useRef(false);
   const requestQuotes = useCallback(async () => {
-    try {
-      for (const c of cart) {
+    if (sending.current || !cart.length) return;
+    sending.current = true;
+    const failed = [];
+    let sent = 0;
+    for (const c of cart) {
+      try {
         await api.post("/trade/quotation-requests/", { listing: Number(String(c.id).replace("L-", "")), quantity: c.qty });
+        sent += 1;
+      } catch (err) {
+        failed.push(c);
+        say(`${tp(c.name)}: ${formatApiError(err)}`, "error");
       }
-      say(t("q.requested_title", { n: cart.length }), "success");
-      setCart([]);
+    }
+    sending.current = false;
+    setCart(failed);
+    if (sent) say(t("q.requested_title", { n: sent }), "success");
+    if (!failed.length) {
       setOpen(null);
       navigate("/market/quotes");
-    } catch (err) {
-      say(formatApiError(err), "error");
     }
-  }, [cart, say, t, navigate]);
+  }, [cart, say, t, tp, navigate]);
   const raiseDispute = useCallback(async (o, reason) => {
     try {
       const orderId = Number(String(o.id).replace("ORD-", "").replace("PRE-", ""));
@@ -137,6 +149,7 @@ export default function BuyerApp(props) {
     f={f}
     setF={setF}
     onOpen={setOpen}
+    onAdd={addToCart}
     cart={cart}
     cartTotal={cartTotal}
     onCheckout={requestQuotes}

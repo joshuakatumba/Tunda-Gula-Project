@@ -73,7 +73,7 @@ function BatchDrawer({ batch, onClose, onChanged }) {
           {qr && <img src={qr} alt="" width={96} height={96} className="ws-qr" />}
           <div className="ws-stack" style={{ gap: 4 }}>
             <div style={{ fontSize: 18, fontWeight: 700 }}>{batch.crop_name}</div>
-            <div className="ws-row">{batch.is_closed ? <Badge>{t("ws.tr.closed")}</Badge> : <Badge tone="ok">{t("ws.tr.open")}</Badge>}<Badge>{t("ws.f.grade")} {batch.grade}</Badge></div>
+            <div className="ws-row">{batch.is_closed ? <Badge>{t("ws.tr.closed")}</Badge> : <Badge tone="ok">{t("ws.tr.open")}</Badge>}</div>
             <div className="ws-row" style={{ marginTop: 8 }}>
               <Button size="sm" icon={QrCode} onClick={() => setLabel(true)}>{t("ws.tr.label")}</Button>
               <a className="ws-btn ghost sm" href={traceUrl(batch.batch_code)} target="_blank" rel="noreferrer"><ExternalLink size={16} /> {t("ws.tr.public_page")}</a>
@@ -113,7 +113,7 @@ function BatchDrawer({ batch, onClose, onChanged }) {
       {publishing && <FormModal title={t("ws.tr.publish")} onClose={() => setPublishing(false)} submitLabel={t("ws.tr.publish")}
         initial={{ quantity: batch.remaining_kg, price: "" }}
         fields={[
-          { name: "quantity", label: t("ws.tr.publish_qty"), type: "number", required: true, hint: t("ws.tr.max_kg", { n: num(batch.remaining_kg) }) },
+          { name: "quantity", label: `${t("ws.tr.publish_qty")} (${t("ws.tr.max_kg", { n: num(batch.remaining_kg) })})`, type: "number", required: true },
           { name: "price", label: t("ws.f.price_per_kg"), type: "number", required: true },
         ]}
         onSubmit={async (v) => { await api.post(`${base}/batches/${batch.id}/publish/`, { quantity: Number(v.quantity), price: Number(v.price) }); toast.success(t("ws.tr.published")); onChanged(); }} />}
@@ -133,20 +133,19 @@ function Batches() {
   const open = rows.find((b) => String(b.id) === openId);
   return (
     <>
-      <PageHeader title={t("ws.nav.batches")} description={t("ws.tr.batches_sub")} />
+      <PageHeader title={t("ws.nav.batches")} />
       <Card pad={false}>
         <div className="ws-toolbar"><Input className="search" style={{ maxWidth: 320 }} placeholder={t("ws.tr.search")} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label={t("ws.tr.search")} /></div>
         <Table rows={rows} loading={list.loading} error={list.error} onRetry={list.reload} onRowClick={(b) => setParams({ open: String(b.id) })}
           columns={[
             { key: "batch_code", label: t("ws.f.batch"), render: (b) => (<span style={{ fontFamily: "ui-monospace, monospace" }}>{b.batch_code}</span>) },
-            { key: "crop_name", label: t("ws.f.crop"), render: (b) => (<>{b.crop_name}<span className="sub">{b.centre_name}</span></>) },
+            { key: "crop_name", label: t("ws.f.crop"), render: (b) => b.crop_name },
             { key: "total_kg", label: t("ws.tr.total"), num: true, render: (b) => `${num(b.total_kg)} kg` },
             { key: "remaining_kg", label: t("ws.tr.remaining"), num: true, render: (b) => `${num(b.remaining_kg)} kg` },
             { key: "farmer_count", label: t("ws.tr.farmers"), num: true },
             { key: "is_closed", label: t("ws.status"), render: (b) => (b.is_closed ? <Badge>{t("ws.tr.closed")}</Badge> : <Badge tone="ok">{t("ws.tr.open")}</Badge>) },
-            { key: "created_at", label: t("ws.tr.started"), render: (b) => date(b.created_at) },
           ]}
-          empty={<Empty icon={Boxes} title={t("ws.tr.no_batches")} text={t("ws.tr.no_batches_text")} />} />
+          empty={<Empty icon={Boxes} title={t("ws.tr.no_batches")} />} />
         <Pager data={list.data} page={page} setPage={setPage} />
       </Card>
       {open && <BatchDrawer batch={open} onClose={() => setParams({})} onChanged={list.reload} />}
@@ -164,8 +163,8 @@ function Shipments() {
   const next = (s) => FLOW[FLOW.indexOf(s) + 1];
   return (
     <>
-      <ResourcePage key={key} endpoint="shipments" title={t("ws.nav.shipments")} description={t("ws.tr.shipments_sub")} writeRoles={FIELD}
-        createLabel={t("ws.quick.shipment")} emptyIcon={Route} emptyTitle={t("ws.tr.no_shipments")} emptyText={t("ws.tr.no_shipments_text")}
+      <ResourcePage key={key} endpoint="shipments" title={t("ws.nav.shipments")} writeRoles={FIELD}
+        createLabel={t("ws.quick.shipment")} emptyIcon={Route} emptyTitle={t("ws.tr.no_shipments")}
         editable={false}
         filters={[{ name: "status", label: t("ws.all_statuses"), options: FLOW.map((s) => [s, t(`logistics.status_${s}`)]) }]}
         fields={[
@@ -177,10 +176,10 @@ function Shipments() {
         ]}
         columns={[
           { key: "id", label: "#", render: (s) => `SHP-${s.id}` },
-          { key: "route", label: t("ws.tr.route"), render: (s) => (<>{s.origin} → {s.destination}<span className="sub">{s.batch_code || (s.order ? `ORD-${s.order}` : "")}</span></>) },
+          { key: "route", label: t("ws.tr.route"), render: (s) => `${s.origin} → ${s.destination}` },
           { key: "transporter_name", label: t("ws.f.transporter") },
           { key: "status", label: t("ws.status"), render: (s) => <StatusBadge status={s.status} label={t(`logistics.status_${s.status}`)} /> },
-          { key: "dispatched_at", label: t("ws.tr.dispatched"), render: (s) => (s.delivered_at ? (<>{dateTime(s.dispatched_at)}<span className="sub">{t("ws.tr.delivered_to", { who: s.received_by, d: dateTime(s.delivered_at) })}</span></>) : dateTime(s.dispatched_at)) },
+          { key: "dispatched_at", label: t("ws.tr.dispatched"), render: (s) => dateTime(s.dispatched_at) },
         ]}
         rowActions={(s) => can(FIELD) && next(s.status) && <Button size="sm" variant={next(s.status) === "delivered" ? "primary" : "secondary"} onClick={() => setMoving(s)}>{t(`ws.tr.to_${next(s.status)}`)}</Button>}
       />
@@ -189,7 +188,7 @@ function Shipments() {
           initial={{ received_by: "", delivery_note: "" }}
           fields={[
             { name: "received_by", label: t("ws.tr.received_by"), required: true, full: true },
-            { name: "delivery_note", label: t("ws.tr.delivery_note"), type: "textarea", hint: t("ws.tr.delivery_note_hint") },
+            { name: "delivery_note", label: t("ws.tr.delivery_note"), type: "textarea" },
           ]}
           onSubmit={async (v) => { await api.post(`${base}/shipments/${moving.id}/status/`, { status: "delivered", ...v }); toast.success(t("ws.updated")); setKey((k) => k + 1); }} />
       ) : (

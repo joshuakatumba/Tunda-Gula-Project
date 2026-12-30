@@ -25,7 +25,7 @@ export default function ReasonModal({ title, note, confirmLabel, onClose, onConf
       <Field label={t("admin.reason_label")}>
         <textarea rows={3} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder={t("admin.reason_ph")} />
       </Field>
-      <p className="muted" style={{ fontSize: 13 }}>{t("admin.reason_logged")}</p>
+      
       <Button variant="primary" style={{ width: "100%", marginTop: 8 }} disabled={!ok || busy} onClick={submit}>
         {confirmLabel || t("common.confirm")}
       </Button>

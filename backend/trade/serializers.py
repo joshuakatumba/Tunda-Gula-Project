@@ -138,12 +138,13 @@ class QuotationSerializer(serializers.ModelSerializer):
     is_expired = serializers.SerializerMethodField()
     seller_receives = serializers.SerializerMethodField()
     seller_rating = serializers.SerializerMethodField()
+    payment = serializers.SerializerMethodField()
 
     class Meta:
         model = Quotation
         fields = ["id", "request", "buyer_request", "listing", "product_name", "seller_name", "seller_rating", "buyer_name",
                   "quantity", "unit", "unit_price", "total", "incoterm", "valid_until", "notes", "status",
-                  "is_expired", "seller_receives", "order", "created_at"]
+                  "is_expired", "seller_receives", "order", "payment", "created_at"]
         read_only_fields = ["request", "buyer_request", "listing", "product_name", "status", "order", "created_at"]
 
     def get_seller_name(self, obj):
@@ -155,6 +156,21 @@ class QuotationSerializer(serializers.ModelSerializer):
     def get_seller_rating(self, obj):
         """How buyers rated this seller: the average and the count only (rule T7)."""
         return seller_summary(obj.seller_id, obj.seller_org_id)
+
+    def get_payment(self, obj):
+        """The order made from an accepted quote, with what the buyer pays and whether it is paid.
+
+        The buyer pays from the quote itself: /orders/<id>/ only lists a seller-role account's sales,
+        so a cooperative or farmer who buys could never reach the order to pay for it.
+        """
+        order = obj.order if obj.order_id else None
+        if order is None:
+            return None
+        return {
+            "id": order.id, "item_name": order.item_name, "quantity": order.quantity, "unit": order.unit,
+            "total": order.total, "delivery_fee": order.delivery_fee,
+            "is_paid": order.payments.filter(status__in=["held", "released"]).exists(),
+        }
 
     def get_seller_receives(self, obj):
         """What the seller is paid for this quote after the platform fee (rule Q10)."""

@@ -120,13 +120,12 @@ export default function SellerStock({ say, onOpenListings, onChanged }) {
 
   return (
     <>
-      <Head title={t("stock.title")} lede={t("stock.lede")} action={<SpeakRecord onSaved={() => { load(); onChanged?.(); }} />} />
+      <Head title={t("stock.title")} action={<SpeakRecord onSaved={() => { load(); onChanged?.(); }} />} />
       {loading ? (
         <div className="card" style={{ padding: 24, textAlign: "center", color: "var(--color-slate)" }}>{t("common.loading")}</div>
       ) : rows.length === 0 ? (
         <div className="card" style={{ textAlign: "center", padding: "40px 20px" }}>
-          <h2 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 8px" }}>{t("stock.empty")}</h2>
-          <p style={{ margin: "0 0 14px", color: "var(--color-slate)", fontSize: 14 }}>{t("stock.empty_text")}</p>
+          <h2 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 14px" }}>{t("stock.empty")}</h2>
           {onOpenListings && <Button variant="primary" onClick={onOpenListings}>{t("seller.add_listing")}</Button>}
         </div>
       ) : (
@@ -139,13 +138,11 @@ export default function SellerStock({ say, onOpenListings, onChanged }) {
                   {!p.is_active && <div style={{ fontSize: 12, color: "var(--color-slate)" }}>{t("stock.hidden")}</div>}
                 </div>
                 <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: 12, color: "var(--color-slate)" }}>{t("stock.left")}</div>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: p.stock_left > 0 ? "var(--color-obsidian)" : "var(--color-alarm-red)" }}>
+                  <div className="tg-num" style={{ fontSize: 22, fontWeight: 700, color: p.stock_left > 0 ? "var(--color-obsidian)" : "var(--color-alarm-red)" }}>
                     {p.stock_left.toLocaleString()} <span style={{ fontSize: 14, fontWeight: 500 }}>{tu(p.unit)}</span>
                   </div>
                 </div>
               </div>
-              {p.stock_left === 0 && <div style={{ fontSize: 13, color: "var(--color-alarm-red)", marginTop: 4 }}>{t("stock.none_left")}</div>}
               <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: "wrap" }}>
                 <Button variant="primary" size="sm" onClick={() => setMoving({ product: p, kind: "harvest" })}>
                   <Plus size={14} /> {t("stock.add_harvest")}
@@ -153,8 +150,8 @@ export default function SellerStock({ say, onOpenListings, onChanged }) {
                 <Button variant="outline" size="sm" disabled={p.stock_left === 0} onClick={() => setMoving({ product: p, kind: "loss" })}>
                   <Minus size={14} /> {t("stock.record_loss")}
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => showHistory(p)} aria-expanded={open === p.id}>
-                  <History size={14} /> {t("stock.history")}
+                <Button variant="outline" size="sm" onClick={() => showHistory(p)} aria-expanded={open === p.id} aria-label={t("stock.history")} title={t("stock.history")}>
+                  <History size={16} />
                 </Button>
               </div>
               {open === p.id && (

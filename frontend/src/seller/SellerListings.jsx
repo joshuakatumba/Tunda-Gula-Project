@@ -41,7 +41,6 @@ export default function SellerListings({ mine, setListings, onCreateListing, onR
         title={t("seller.listings")}
         action={
           <div className="row" style={{ gap: 8 }}>
-            {onOpenPlans && <Button variant="outline" size="sm" onClick={onOpenPlans}>{t("nav.harvest")}</Button>}
             <Button variant="primary" size="sm" onClick={onCreateListing}>{t("seller.add_short")}</Button>
           </div>
         }
@@ -50,8 +49,7 @@ export default function SellerListings({ mine, setListings, onCreateListing, onR
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))" }}>
         {mine.length === 0 ? (
           <div className="card" style={{ gridColumn: "1 / -1", textAlign: "center", padding: "40px 20px" }}>
-            <h2 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 12px" }}>{t("seller.no_listings")}</h2>
-            <Button variant="primary" onClick={onCreateListing}>{t("seller.add_listing")}</Button>
+            <h2 style={{ fontSize: 17, fontWeight: 700, margin: 0 }}>{t("seller.no_listings")}</h2>
           </div>
         ) : (
           mine.map((l) => (

@@ -1,0 +1,46 @@
+/* Page-level rules: menus, cards and sheets that pages own. Loaded last, from App.jsx. */
+
+/* ── workspace side menu: every item looks the same; the section color shows only on hover and on the open page ── */
+.ws .ws-group .ws-group-h,
+.ws .ws-group[data-tone] .ws-group-h { color: var(--color-slate); }
+.ws .ws-group[data-tone] .ws-group-h::before,
+.more-sec-h::before { content: none; display: none; }
+.more-sec-h { color: var(--color-slate); }
+.ws .ws-link,
+.ws .ws-link.active { font-size: 15px; font-weight: 500; color: var(--color-slate); }
+.ws .ws-link svg,
+.ws .ws-group[data-tone] .ws-link svg { color: currentColor; }
+.ws .ws-link:hover { background: var(--color-fog); color: var(--color-obsidian); }
+.ws .ws-link.active { background: var(--color-linen-mist); color: var(--color-forest-ink); }
+.ws .ws-group[data-tone] .ws-link:hover,
+.ws .ws-group[data-tone] .ws-link.active { background: var(--sec-soft); color: var(--sec); }
+.more-sec[data-tone] .sidebar-nav-item svg { color: currentColor; }
+
+/* ── the legacy app's menu button shows on phones too ── */
+.tg-menu-wrap { display: contents; }
+.tg-menu-wrap > .desktop-only { display: block; }
+
+/* ── money lines up ── */
+.ws-num, .mk-price, .cart-price, .quote-total, .ws-kpi .v, .ws-table td.num, .tg-num { font-variant-numeric: tabular-nums; }
+
+/* ── product cards: photo, name, price ── */
+.mk-card .mk-body { gap: 4px; }
+.mk-card .mk-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── product detail sheet ── */
+.pd-sheet { display: flex; flex-direction: column; gap: 16px; }
+.pd-img { aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: var(--color-fog); display: grid; place-items: center; color: var(--color-pebble); }
+.pd-img img { width: 100%; height: 100%; object-fit: cover; }
+.pd-price { font-size: 22px; font-weight: 700; color: var(--color-forest-ink); font-variant-numeric: tabular-nums; }
+.pd-price small { font-size: 13px; font-weight: 400; color: var(--color-slate); }
+.pd-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
+.pd-dl dt { color: var(--color-slate); }
+.pd-dl dd { margin: 0; color: var(--color-obsidian); font-variant-numeric: tabular-nums; }
+.pd-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pd-actions > * { flex: 1 1 140px; }
+
+/* Buyer listing cards (legacy app): name and price only */
+.listing .tg-card-body { padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.listing .tg-card-name { margin: 0; font-size: 14px; font-weight: 600; color: var(--color-obsidian); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.listing .tg-card-price { font-size: 15px; font-weight: 700; color: var(--color-forest-ink); font-variant-numeric: tabular-nums; }
+.listing .tg-card-price small { font-size: 11px; font-weight: 400; color: var(--color-pebble); }

@@ -98,7 +98,7 @@ function OrgLook({ slug, onClose, say }) {
   }, [slug]);
 
   return <Modal title={org ? org.name : t("common.loading")} onClose={onClose} wide>
-    <p className="admin-look-note">{t("admin.org_look_note")}</p>
+    
     {!org ? <div style={muted}>{t("common.loading")}</div> : <>
       <div style={{ color: "var(--color-slate)", marginBottom: 16 }}>
         {t(`ws.orgtype.${org.org_type}`)} · {org.district} · {t(`org.plan_${org.plan}`)}

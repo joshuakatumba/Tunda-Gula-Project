@@ -36,12 +36,12 @@ function ProjectList() {
   const { t } = useI18n();
   const navigate = useNavigate();
   return (
-    <ResourcePage endpoint="projects" title={t("ws.nav.projects")} description={t("ws.pr.sub")} writeRoles={PROJECT} feature="projects_create"
-      createLabel={t("ws.pr.new")} emptyIcon={FolderKanban} emptyTitle={t("ws.pr.none")} emptyText={t("ws.pr.none_text")}
+    <ResourcePage endpoint="projects" title={t("ws.nav.projects")} writeRoles={PROJECT} feature="projects_create"
+      createLabel={t("ws.pr.new")} emptyIcon={FolderKanban} emptyTitle={t("ws.pr.none")}
       editable={false} defaults={{ start_date: today(), status: "active" }} fields={projectFields(t)}
       onRowClick={(p) => navigate(String(p.id))}
       columns={[
-        { key: "title", label: t("ws.pr.title"), render: (p) => (<>{p.title}<span className="sub">{p.donor_or_partner || "—"}{p.is_owner ? "" : ` · ${t("ws.pr.shared_by", { org: p.owner_name })}`}</span></>) },
+        { key: "title", label: t("ws.pr.title"), render: (p) => p.title },
         { key: "progress", label: t("ws.pr.reach"), render: (p) => (<div style={{ minWidth: 140 }}><Bar value={p.participant_count} max={p.target_farmers || p.participant_count || 1} /><span className="sub">{num(p.participant_count)} / {num(p.target_farmers || 0)} {t("ws.pr.farmers")}</span></div>) },
         { key: "trained_count", label: t("ws.pr.trained"), num: true },
         { key: "dates", label: t("ws.pr.period"), render: (p) => `${date(p.start_date)} – ${p.end_date ? date(p.end_date) : "…"}` },
@@ -79,16 +79,16 @@ function ProjectDetail() {
   return (
     <div className="ws-stack" style={{ gap: 24 }}>
       <div><Link to={to("projects")} className="ws-link-btn"><ArrowLeft size={14} style={{ verticalAlign: -2 }} /> {t("ws.nav.projects")}</Link></div>
-      <PageHeader title={p.title} description={p.description || p.donor_or_partner}
+      <PageHeader title={p.title}
         actions={<>
           <Button icon={FileDown} onClick={download}>{t("ws.pr.report")}</Button>
           {editable && <Button onClick={() => setEditing(true)}>{t("ws.edit")}</Button>}
         </>} />
       <div className="ws-grid k4">
-        <Kpi label={t("ws.pr.reach")} value={`${num(p.participant_count)} / ${num(p.target_farmers || 0)}`} sub={t("ws.pr.farmers")} />
+        <Kpi label={t("ws.pr.reach")} value={`${num(p.participant_count)} / ${num(p.target_farmers || 0)}`} />
         <Kpi label={t("ws.pr.trained")} value={num(p.trained_count)} />
-        <Kpi label={t("ws.pr.budget")} value={p.budget_ugx ? ugx(p.budget_ugx) : "—"} sub={p.donor_or_partner} />
-        <Kpi label={t("ws.pr.period")} value={date(p.start_date)} sub={p.end_date ? t("ws.pr.until", { d: date(p.end_date) }) : t("ws.pr.open_ended")} />
+        <Kpi label={t("ws.pr.budget")} value={p.budget_ugx ? ugx(p.budget_ugx) : "—"} />
+        <Kpi label={t("ws.pr.period")} value={date(p.start_date)} />
       </div>
       <div>
         <Tabs value={tab} onChange={setTab} options={[["participants", t("ws.pr.participants")], ["activities", t("ws.pr.activities")]]} />
@@ -97,13 +97,11 @@ function ProjectDetail() {
             {can(FIELD) && <div className="ws-toolbar"><Button size="sm" icon={UserPlus} onClick={() => setAdding(true)}>{t("ws.pr.add_farmer")}</Button></div>}
             <Table rows={parts.data || []} loading={parts.loading} error={parts.error} onRetry={parts.reload}
               columns={[
-                { key: "outgrower_name", label: t("ws.f.farmer"), render: (r) => (<>{r.outgrower_name}<span className="sub">{r.outgrower_district}</span></>) },
+                { key: "outgrower_name", label: t("ws.f.farmer"), render: (r) => r.outgrower_name },
                 { key: "trained", label: t("ws.pr.trained"), render: (r) => <input type="checkbox" checked={r.trained} disabled={!can(FIELD)} onChange={() => toggle(r, "trained")} aria-label={t("ws.pr.trained")} /> },
                 { key: "inputs_received", label: t("ws.pr.inputs"), render: (r) => <input type="checkbox" checked={r.inputs_received} disabled={!can(FIELD)} onChange={() => toggle(r, "inputs_received")} aria-label={t("ws.pr.inputs")} /> },
-                { key: "notes", label: t("ws.f.notes"), render: (r) => r.notes || "—" },
-                { key: "updated_at", label: t("ws.updated_on"), render: (r) => date(r.updated_at) },
               ]}
-              empty={<Empty icon={UserPlus} title={t("ws.pr.no_participants")} text={t("ws.pr.no_participants_text")} />} />
+              empty={<Empty icon={UserPlus} title={t("ws.pr.no_participants")} />} />
           </Card>
         ) : (
           <Card pad={false}>
@@ -111,11 +109,10 @@ function ProjectDetail() {
             <Table rows={asList(acts.data)} loading={acts.loading} error={acts.error} onRetry={acts.reload}
               columns={[
                 { key: "date", label: t("ws.date"), render: (a) => date(a.date) },
-                { key: "title", label: t("ws.pr.activity"), render: (a) => (<>{a.title}<span className="sub">{t(`ws.pr.kind_${a.kind}`)} · {a.location || "—"}</span></>) },
+                { key: "title", label: t("ws.pr.activity"), render: (a) => a.title },
                 { key: "attendee_count", label: t("ws.pr.attendees"), num: true },
-                { key: "notes", label: t("ws.f.notes"), render: (a) => a.notes || "—" },
               ]}
-              empty={<Empty icon={CalendarPlus} title={t("ws.pr.no_activities")} text={t("ws.pr.no_activities_text")} />} />
+              empty={<Empty icon={CalendarPlus} title={t("ws.pr.no_activities")} />} />
           </Card>
         )}
       </div>

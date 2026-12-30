@@ -76,7 +76,7 @@ export default function SiteLayout({ children }) {
       <div className="site">
         <header className="topbar site-head">
           <div className="topbar-in">
-            <Link to="/" className="brand-btn"><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></Link>
+            <Link to="/" className="brand-btn"><div className="brand">Tunda<span>Gula</span></div></Link>
             <nav className={`site-nav ${mobile ? "open" : ""}`} aria-label={t("site.nav")}>
               <div ref={megaRef}>
                 <button className={mega ? "on" : ""} onClick={() => setMega((m) => !m)} aria-expanded={mega}>{t("site.solutions")} <ChevronDown size={14} /></button>
@@ -85,12 +85,12 @@ export default function SiteLayout({ children }) {
                     <div className="site-mega-in">
                       <Link to="/platform">
                         <div className="ic"><LayoutGrid size={18} /></div>
-                        <div><b>{t("site.overview")}</b><small>{t("site.sol_title")}</small></div>
+                        <div><b>{t("site.overview")}</b></div>
                       </Link>
                       {solutions.map((s) => (
-                        <Link key={s.slug} to={`/solutions/${s.slug}`} data-tone={s.tone} title={t(`site.sol.${s.slug}.short`)}>
+                        <Link key={s.slug} to={`/solutions/${s.slug}`} data-tone={s.tone}>
                           <div className="ic"><s.icon size={18} /></div>
-                          <div><b>{t(`site.sol.${s.slug}.name`)}</b><small>{t(`site.sol.${s.slug}.short`)}</small></div>
+                          <div><b>{t(`site.sol.${s.slug}.name`)}</b></div>
                         </Link>
                       ))}
                     </div>
@@ -159,7 +159,6 @@ function SiteFooter() {
       <div className="site-foot-in">
         <div>
           <div className="brand">Tunda<span>Gula</span></div>
-          <p style={{ maxWidth: 360, fontSize: 14 }}>{t("site.footer_about")}</p>
           <form onSubmit={subscribe} className="ws-row" style={{ marginTop: 16, flexWrap: "nowrap", maxWidth: 380 }}>
             <input className="ws-input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("site.newsletter_ph")} aria-label={t("site.newsletter_ph")} />
             <Button variant="accent" loading={busy} onClick={subscribe}>{t("site.subscribe")}</Button>

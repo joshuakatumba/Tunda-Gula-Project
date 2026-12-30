@@ -36,7 +36,7 @@ export default function AdminActivity({ say }) {
 
   return <>
     <Head title={t("admin.activity_title")} />
-    <p className="muted" style={{ marginTop: 0 }}>{t("admin.activity_privacy")}</p>
+    
     <div className="row" style={{ gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
       <label>{t("admin.activity_from")} <input type="date" value={start} max={end} onChange={(e) => setStart(e.target.value)} /></label>
       <label>{t("admin.activity_to")} <input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></label>
