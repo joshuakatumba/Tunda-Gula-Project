@@ -12,9 +12,9 @@ export const STATUS_LABEL = {
   reserved: "Reserved"
 };
 export const STATUS_TONE = {
-  placed: "b-grey",
-  accepted: "b-maize",
-  out_for_delivery: "b-maize",
+  placed: "b-clay",
+  accepted: "b-sky",
+  out_for_delivery: "b-sky",
   delivered: "b-green",
   reserved: "b-green"
 };

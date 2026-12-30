@@ -141,6 +141,7 @@ export default function SellerRecords({ say, session }) {
         <Stat
           label={t("seller.net_profit")}
           value={ugx(analytics?.net_profit ?? 0)}
+          tone={(analytics?.net_profit ?? 0) < 0 ? "loss" : undefined}
           sub={analytics ? `${analytics.margin_pct}%` : undefined}
         />
       </div>
@@ -170,7 +171,7 @@ export default function SellerRecords({ say, session }) {
         {credits.length > 0 && (
           <div className="row" style={{ marginTop: 10, gap: 6, flexWrap: "wrap" }}>
             {credits.slice(0, 3).map((c) => (
-              <Badge key={c.id} tone="b-maize">{t(`seller.exp_${c.item_type}`)}: {ugx(c.amount)}</Badge>
+              <Badge key={c.id} tone="b-gold">{t(`seller.exp_${c.item_type}`)}: {ugx(c.amount)}</Badge>
             ))}
           </div>
         )}

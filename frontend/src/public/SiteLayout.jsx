@@ -18,11 +18,11 @@ const Auth = React.lazy(() => import("../auth/Auth"));
 export const SOL_IMG = { "supply-chain": "/images/beans.jpg", traceability: "/images/produce.jpg", marketplace: "/images/stall.jpg", financing: "/images/tomato-farmer.jpg", projects: "/images/cassava.jpg", services: "/images/harvest.jpg", government: "/images/field.jpg" };
 
 export const SOLUTIONS = [
-  { slug: "supply-chain", icon: Users },
-  { slug: "traceability", icon: QrCode },
-  { slug: "marketplace", icon: Store },
-  { slug: "financing", icon: Landmark },
-  { slug: "projects", icon: FolderKanban },
+  { slug: "supply-chain", icon: Users, tone: "leaf" },
+  { slug: "traceability", icon: QrCode, tone: "sky" },
+  { slug: "marketplace", icon: Store, tone: "clay" },
+  { slug: "financing", icon: Landmark, tone: "gold" },
+  { slug: "projects", icon: FolderKanban, tone: "plum" },
   { slug: "services", icon: Truck },
   { slug: "government", icon: Building },
 ];
@@ -80,7 +80,7 @@ export default function SiteLayout({ children }) {
                         <div><b>{t("site.overview")}</b><small>{t("site.sol_title")}</small></div>
                       </Link>
                       {SOLUTIONS.map((s) => (
-                        <Link key={s.slug} to={`/solutions/${s.slug}`}>
+                        <Link key={s.slug} to={`/solutions/${s.slug}`} data-tone={s.tone} title={t(`site.sol.${s.slug}.short`)}>
                           <div className="ic"><s.icon size={18} /></div>
                           <div><b>{t(`site.sol.${s.slug}.name`)}</b><small>{t(`site.sol.${s.slug}.short`)}</small></div>
                         </Link>

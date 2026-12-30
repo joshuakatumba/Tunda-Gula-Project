@@ -15,9 +15,11 @@ html .chalk .c-move.down { color: #ff8a65; }
 html .mk-verified { color: var(--tg-sky); margin-left: 4px; vertical-align: -2px; }
 
 /* Status badges pick up the crop colors */
-html .ws-badge.info { background: var(--tg-sky-soft); color: var(--tg-sky); }
-html .ws-badge.warn { background: var(--tg-maize-soft); color: #8a5a00; }
-html .ws-badge.ok { background: var(--tg-leaf-soft); color: var(--tg-leaf); }
+html .ws-badge.info { background: var(--color-sky-soft); color: var(--color-sky); }
+html .ws-badge.warn { background: var(--color-clay-soft); color: var(--color-clay); }
+html .ws-badge.ok { background: var(--color-leaf-soft); color: var(--color-leaf); }
+html .ws-badge.danger { background: var(--color-tomato-soft); color: var(--color-tomato); }
+html .ws-badge.money { background: var(--color-gold-soft); color: var(--color-gold); }
 
 /* Hover must always be visible: a clear color step, text never fades into the fill */
 html .ws-btn, html .btn, html .btn-sm, html .lp-chip, html .lp-join, html .lp-login, html .cart-go, html .site-nav > a, html .site-nav > div > button {
@@ -105,8 +107,8 @@ html .ws-fold:hover { background: var(--color-lime-voltage); border-color: var(-
 html .page-fade { animation-fill-mode: backwards; }
 
 /* Under a quote form: what the seller receives after the fee */
-html .fee-note { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--tg-leaf-soft, #eef6e6); }
-html .fee-note b { font-size: 18px; color: var(--color-forest-ink, #163300); }
+html .fee-note { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--color-gold-soft); }
+html .fee-note b { font-size: 18px; font-weight: 600; color: var(--color-gold); }
 html .fee-note small { grid-column: 1 / -1; color: var(--color-slate, #5d6b57); }
 
 /* The admin's read-only look inside an organization */
@@ -116,3 +118,10 @@ html .admin-look-list { list-style: none; margin: 0; padding: 0; border: 1px sol
 html .admin-look-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: 14px; }
 html .admin-look-list li + li { border-top: 1px solid var(--color-fog, #e3e7df); }
 html .admin-look-list .muted { color: var(--color-slate, #5d6b57); white-space: nowrap; }
+
+/* Numbers by meaning: money gold, waiting clay, losses red, information sky */
+html .ws-kpi .v { font-weight: 600; }
+html .ws-kpi .v.money, html .mk-price, html .cart-price, html .price-card .amt { color: var(--color-gold); }
+html .ws-kpi .v.wait { color: var(--color-clay); }
+html .ws-kpi .v.loss { color: var(--color-tomato); }
+html .ws-kpi .v.info { color: var(--color-sky); }

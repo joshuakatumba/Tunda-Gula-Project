@@ -135,7 +135,7 @@ export default function Checkout({ cart, setCart, commission, onClose, onPay, se
       justifyContent: "center"
     }}
     onClick={() => updateQty(c.id, 1)}
-  ><Plus size={13} /></button></div><span style={{ fontWeight: 700, fontSize: "15px", color: "var(--color-forest-ink)" }}>{ugx(c.qty * c.price)}</span></div></div>)}</div>{
+  ><Plus size={13} /></button></div><span style={{ fontWeight: 700, fontSize: "15px", color: "var(--color-gold)" }}>{ugx(c.qty * c.price)}</span></div></div>)}</div>{
     /* Delivery Mode */
   }<Field label={t("buyer.delivery")}><div className="grid g3" style={{ gap: "8px" }}>{[
     { id: "Motorcycle", label: t("delivery.Motorcycle") },

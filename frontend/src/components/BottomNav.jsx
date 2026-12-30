@@ -1,12 +1,17 @@
-import { Bx } from "./Bx";
+import { Bx, TabIcon } from "./Bx";
 import React, { useState } from "react";
 import { MoreSheet } from "./MoreSheet";
 import { useI18n } from "../context/I18nContext";
 
-export const BottomNav = ({ tabs, moreTabs, activeId, onChange }) => {
+/**
+ * The phone bottom bar, the same everywhere: four tabs, then More.
+ * More lists `moreTabs`, or `sections` ({ id, label, tone, tabs }) with a colored heading each.
+ */
+export const BottomNav = ({ tabs, moreTabs, sections, activeId, onChange }) => {
   const { t } = useI18n();
   const [showMore, setShowMore] = useState(false);
-  const isMoreActive = moreTabs?.some((tab) => tab.id === activeId);
+  const extra = sections ? sections.flatMap((s) => s.tabs) : moreTabs || [];
+  const isMoreActive = extra.some((tab) => tab.id === activeId);
 
   return (
     <>
@@ -21,12 +26,12 @@ export const BottomNav = ({ tabs, moreTabs, activeId, onChange }) => {
               onClick={() => onChange(tab.id)}
               aria-label={tab.label}
             >
-              <Bx name={tab.icon} />
+              <TabIcon icon={tab.icon} />
               <span>{tab.label}</span>
             </button>
           );
         })}
-        {moreTabs && moreTabs.length > 0 && (
+        {extra.length > 0 && (
           <button
             type="button"
             className={`bottom-nav-item ${isMoreActive ? "active" : ""}`}
@@ -41,6 +46,7 @@ export const BottomNav = ({ tabs, moreTabs, activeId, onChange }) => {
       {showMore && (
         <MoreSheet
           tabs={moreTabs}
+          sections={sections}
           activeId={activeId}
           onChange={onChange}
           onClose={() => setShowMore(false)}

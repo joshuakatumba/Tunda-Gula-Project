@@ -261,11 +261,14 @@ function LegacyApp() {
     },
     seller: {
       tabs: [
-        { id: "listings", label: t("nav.listings"), icon: "bx-store-alt" },
-        { id: "stock", label: t("nav.stock"), icon: "bx-box" },
+        { id: "home", label: t("nav.home"), icon: "bx-home-alt-2" },
+        { id: "listings", label: t("nav.sell"), icon: "bx-store-alt" },
         { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
-        { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
-        { id: "records", label: t("nav.records"), icon: "bx-book-open" }
+        { id: "records", label: t("nav.money"), icon: "bx-wallet" }
+      ],
+      moreTabs: [
+        { id: "stock", label: t("nav.stock"), icon: "bx-box" },
+        { id: "payouts", label: t("nav.payouts"), icon: "bx-receipt" }
       ]
     },
     admin: {

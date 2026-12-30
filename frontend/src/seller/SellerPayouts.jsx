@@ -42,7 +42,7 @@ export default function SellerPayouts({ myOrders, gross, paidOut, commission }) 
                     <td style={{ fontFamily: "var(--font-monospace)" }}>{o.id}</td>
                     <td>{o.qty} {tu(o.unit)} {tp(o.item)}</td>
                     <td style={{ fontFamily: "var(--font-monospace)" }}>{ugx(g)}</td>
-                    <td style={{ fontFamily: "var(--font-monospace)", fontWeight: 700, color: "var(--color-forest-ink)" }}>
+                    <td style={{ fontFamily: "var(--font-monospace)", fontWeight: 600, color: "var(--color-gold)" }}>
                       {ugx(g * (1 - commission / 100))}
                     </td>
                     <td>

@@ -37,7 +37,7 @@ export default function Dashboard() {
       <div className="ws-grid k4">
         <Kpi label={t("ws.dash.farmers")} value={num(kpis.farmers)} sub={t("ws.dash.limit", { n: num(org.max_farmers) })} />
         <Kpi label={t("ws.dash.collected")} value={`${num(kpis.collected_kg_30d)} kg`} sub={t("ws.last_30")} />
-        <Kpi label={t("ws.dash.unpaid")} value={ugx(kpis.unpaid_ugx)} sub={t("ws.dash.unpaid_sub")} />
+        <Kpi label={t("ws.dash.unpaid")} value={ugx(kpis.unpaid_ugx)} tone="wait" sub={t("ws.dash.unpaid_sub")} />
         <Kpi label={t("ws.dash.open_batches")} value={num(kpis.open_batches)} />
       </div>
 
