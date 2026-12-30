@@ -101,7 +101,7 @@ html .ws-tabs button:hover { background: var(--color-fog); color: var(--text-pri
 html .ws-tabs button.on { background: var(--tg-ink); color: var(--tg-ink-text); font-weight: 500; }
 
 /* ── inputs: 48px, soft edge ────────────────────────────── */
-:where(html) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):not(.live *):not(.vici *):not(.otp *) {
+:where(html) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):not(.live *):not(.vici *):not(.otp *):not(.vx-input *) {
   min-height: 48px;
   border-radius: var(--radius-inputs);
   border: 1px solid rgba(0, 0, 0, 0.1);
@@ -112,8 +112,8 @@ html :is(.ws, .site, .ws-overlay, .ws-drawer) :is(input, select, textarea):is(.w
   height: 48px; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: var(--radius-inputs);
 }
 html :is(.ws, .site, .ws-overlay, .ws-drawer) textarea.ws-textarea:not([type="checkbox"]) { height: auto; }
-html :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--text-primary); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06); }
-:root[data-theme="dark"] :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) { border-color: rgba(255, 255, 255, 0.12); }
+html :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.vx-input *):focus { border-color: var(--text-primary); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06); }
+:root[data-theme="dark"] :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.vx-input *) { border-color: rgba(255, 255, 255, 0.12); }
 html .ws-field { gap: 8px; }
 html .ws-field > span { font-weight: 500; }
 html .ws-form { gap: 20px; }

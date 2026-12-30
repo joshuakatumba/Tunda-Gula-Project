@@ -138,3 +138,4 @@ body:has(> .vx-panel) .ws-top .vici-ctls { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .vx-panel, .vx-panel > *, .vx-scrim, .vx-q, .vx-a, .vx-next, .vx-typing span, .vx-icon.rec { animation: none; }
 }
+.vx-input textarea, .vx-input textarea:focus { border: 0; box-shadow: none; border-radius: 0; background: transparent; }
