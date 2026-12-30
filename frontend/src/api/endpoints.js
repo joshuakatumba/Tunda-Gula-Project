@@ -31,6 +31,7 @@ export const ENDPOINTS = {
   orderDispatch: (id) => `/orders/${id}/dispatch/`,
   orderDeliver: (id) => `/orders/${id}/deliver/`,
   orderRate: (id) => `/orders/${id}/rate/`,
+  orderRateBuyer: (id) => `/orders/${id}/rate-buyer/`,
   preorder: "/orders/preorder/",
   batchCheckout: "/orders/batch-checkout/",
   subscriptions: "/orders/subscriptions/",

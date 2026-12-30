@@ -2,6 +2,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from listings.models import Listing, ListingSpec
+from orders.ratings import buyer_summary, seller_summary
 from .models import BuyerRequest, CartItem, Conversation, Inquiry, Message, Quotation, QuotationRequest
 
 MONTHS = range(1, 13)
@@ -103,11 +104,12 @@ class QuotationRequestSerializer(serializers.ModelSerializer):
     buyer_name = serializers.SerializerMethodField()
     seller_name = serializers.SerializerMethodField()
     quotation_count = serializers.SerializerMethodField()
+    buyer_rating = serializers.SerializerMethodField()
 
     class Meta:
         model = QuotationRequest
         fields = ["id", "listing", "listing_slug", "product_name", "quantity", "unit", "comment", "buyer_name",
-                  "seller_name", "status", "quotation_count", "conversation", "created_at"]
+                  "buyer_rating", "seller_name", "status", "quotation_count", "conversation", "created_at"]
         read_only_fields = ["product_name", "unit", "status", "conversation", "created_at"]
 
     def get_buyer_name(self, obj):
@@ -118,6 +120,10 @@ class QuotationRequestSerializer(serializers.ModelSerializer):
 
     def get_quotation_count(self, obj):
         return obj.quotations.count()
+
+    def get_buyer_rating(self, obj):
+        """How sellers rated this buyer: the average and the count only (rule T7)."""
+        return buyer_summary(obj.buyer_id, obj.buyer_org_id)
 
     def validate_quantity(self, v):
         if v <= 0:
@@ -131,10 +137,11 @@ class QuotationSerializer(serializers.ModelSerializer):
     total = serializers.IntegerField(read_only=True)
     is_expired = serializers.SerializerMethodField()
     seller_receives = serializers.SerializerMethodField()
+    seller_rating = serializers.SerializerMethodField()
 
     class Meta:
         model = Quotation
-        fields = ["id", "request", "buyer_request", "listing", "product_name", "seller_name", "buyer_name",
+        fields = ["id", "request", "buyer_request", "listing", "product_name", "seller_name", "seller_rating", "buyer_name",
                   "quantity", "unit", "unit_price", "total", "incoterm", "valid_until", "notes", "status",
                   "is_expired", "seller_receives", "order", "created_at"]
         read_only_fields = ["request", "buyer_request", "listing", "product_name", "status", "order", "created_at"]
@@ -144,6 +151,10 @@ class QuotationSerializer(serializers.ModelSerializer):
 
     def get_is_expired(self, obj):
         return obj.valid_until < timezone.localdate()
+
+    def get_seller_rating(self, obj):
+        """How buyers rated this seller: the average and the count only (rule T7)."""
+        return seller_summary(obj.seller_id, obj.seller_org_id)
 
     def get_seller_receives(self, obj):
         """What the seller is paid for this quote after the platform fee (rule Q10)."""

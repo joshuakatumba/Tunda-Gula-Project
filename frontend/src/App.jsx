@@ -145,6 +145,7 @@ function LegacyApp() {
           provider: "MTN",
           rated: !!o.rating,
           stars: o.rating?.stars,
+          buyerStars: o.buyer_rating?.stars,
           placed: o.placed_at,
           depositPct: o.deposit_percentage,
           thumbnail: o.thumbnail || null,

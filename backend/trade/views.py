@@ -27,6 +27,7 @@ from config import throttles
 from listings.models import Listing
 from notifications.sms import send_sms
 from orders.models import Order
+from orders.ratings import seller_summary
 from orders.serializers import DELIVERY_FEES, OrderSerializer
 from organizations.models import OrgMembership, Organization
 from organizations.permissions import record_audit
@@ -203,6 +204,7 @@ class ProductDetailView(APIView):
                     Q(organization=org) if org else Q(seller=listing.seller, organization__isnull=True)).count(),
                 "followers": SupplierRelation.objects.filter(supplier_id=listing.seller_id,
                                                              kind=SupplierRelation.Kind.FOLLOW).count(),
+                "rating": seller_summary(listing.seller_id, listing.organization_id),
             },
         })
         related = public_listings().filter(category=listing.category).exclude(pk=listing.pk).order_by("-views_count")[:8]

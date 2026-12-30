@@ -1,11 +1,17 @@
 from django.contrib import admin
-from .models import Order, Rating
+from .models import BuyerRating, Order, Rating
 
 
 class RatingInline(admin.StackedInline):
     model = Rating
     extra = 0
     readonly_fields = ("buyer", "seller", "stars", "comment", "created_at")
+
+
+class BuyerRatingInline(admin.StackedInline):
+    model = BuyerRating
+    extra = 0
+    readonly_fields = ("buyer", "buyer_organization", "seller_organization", "rated_by", "stars", "comment", "created_at")
 
 
 @admin.register(Order)
@@ -16,7 +22,7 @@ class OrderAdmin(admin.ModelAdmin):
     )
     list_filter = ("status", "order_type", "delivery_mode")
     search_fields = ("item_name", "buyer__name", "seller__name")
-    inlines = [RatingInline]
+    inlines = [RatingInline, BuyerRatingInline]
 
     actions = ["mark_accepted", "mark_out_for_delivery", "mark_delivered"]
 
@@ -40,3 +46,10 @@ class RatingAdmin(admin.ModelAdmin):
     list_display = ("order", "buyer", "seller", "stars", "created_at")
     list_filter = ("stars",)
     search_fields = ("buyer__name", "seller__name", "comment")
+
+
+@admin.register(BuyerRating)
+class BuyerRatingAdmin(admin.ModelAdmin):
+    list_display = ("order", "buyer", "rated_by", "stars", "created_at")
+    list_filter = ("stars",)
+    search_fields = ("buyer__name", "rated_by__name", "comment")

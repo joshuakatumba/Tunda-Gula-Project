@@ -20,7 +20,7 @@ from rest_framework.views import APIView
 
 from listings.models import Listing
 from orders.models import Order
-from orders.serializers import OrderSerializer
+from orders.serializers import BuyerRatingSerializer, OrderSerializer
 from organizations.permissions import FINANCE_ROLES, OrgScopedMixin, check_plan_quota
 from organizations.views.core import OrgPagination
 
@@ -97,7 +97,8 @@ class OrgSalesOrderViewSet(OrgScopedMixin, mixins.ListModelMixin, mixins.Retriev
             "dispatch": (Order.Status.ACCEPTED, Order.Status.OUT_FOR_DELIVERY)}
 
     def get_queryset(self):
-        qs = Order.objects.filter(seller_organization=self.org).select_related("buyer", "seller", "listing", "organization")
+        qs = (Order.objects.filter(seller_organization=self.org)
+              .select_related("buyer", "seller", "listing", "organization", "rating", "buyer_rating"))
         if self.request.query_params.get("status"):
             qs = qs.filter(status=self.request.query_params["status"])
         return qs.order_by("-placed_at")
@@ -125,6 +126,15 @@ class OrgSalesOrderViewSet(OrgScopedMixin, mixins.ListModelMixin, mixins.Retriev
     @action(detail=True, methods=["post"], url_path="dispatch")
     def dispatch_order(self, request, org_slug=None, pk=None):
         return self._move(pk, "dispatch")
+
+    @action(detail=True, methods=["post"], url_path="rate-buyer")
+    def rate_buyer(self, request, org_slug=None, pk=None):
+        """An owner, manager or clerk rates the buyer of a delivered order for the cooperative (rules T1-T6)."""
+        from orders.ratings import rate_buyer
+        order = self.get_object()
+        rating = rate_buyer(order.pk, request.user, request.data)
+        self.audit("order.buyer_rated", order, f"Rated the buyer of order #{order.pk}: {rating.stars} stars")
+        return Response(BuyerRatingSerializer(rating).data, status=201)
 
 
 class OrgPurchaseOrderViewSet(OrgScopedMixin, mixins.ListModelMixin, viewsets.GenericViewSet):

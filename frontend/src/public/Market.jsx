@@ -12,6 +12,7 @@ import { useI18n } from "../context/I18nContext";
 import { useSite } from "./SiteLayout";
 import { FormModal } from "../workspace/ResourcePage";
 import { FeeNote } from "../components/FeeNote";
+import { RatingBadge } from "../components/RatingBadge";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Input, Pager, Seg, Select, Skeleton, Table, date, num, plusDays,
   ugx, useFetch,
@@ -191,7 +192,7 @@ export function ProductPage() {
         </div>
         <Card title={t("mk.supplier")}>
           <div className="ws-stack" style={{ gap: 8 }}>
-            <div className="ws-row"><b style={{ fontSize: 16 }}>{p.seller.name}</b>{p.seller.is_verified && <Badge tone="ok"><ShieldCheck size={12} /> {t("ws.verified")}</Badge>}</div>
+            <div className="ws-row"><b style={{ fontSize: 16 }}>{p.seller.name}</b>{p.seller.is_verified && <Badge tone="ok"><ShieldCheck size={12} /> {t("ws.verified")}</Badge>}<RatingBadge rating={p.seller.rating} who="seller" /></div>
             <div className="ws-small ws-muted"><MapPin size={12} style={{ verticalAlign: -1 }} /> {p.seller.district || "—"} · {t("mk.since", { y: p.seller.member_since })} · {t("mk.n_products", { n: p.seller.products })} · {t("mk.n_followers", { n: p.seller.followers })}</div>
             {p.seller.description && <p style={{ margin: 0 }}>{p.seller.description}</p>}
             {!v.is_seller && (
@@ -406,7 +407,7 @@ export function MyQuotes() {
             <li key={q.id} className={`quote-card q-${q.status}${q.is_expired ? " q-expired" : ""}`}>
               <div className="quote-main">
                 <b className="quote-name">{q.product_name}</b>
-                <span className="ws-small ws-muted">{q.seller_name}</span>
+                <span className="ws-small ws-muted">{q.seller_name} · <RatingBadge rating={q.seller_rating} who="seller" style={{ fontSize: "inherit" }} /></span>
                 <span className="ws-small">{num(q.quantity)} {q.unit} · {ugx(q.unit_price)} {t("per", { unit: q.unit })}</span>
                 <span className="ws-small ws-muted">{q.is_expired && q.status === "pending" ? t("q.expired") : t("ws.valid_until_d", { d: date(q.valid_until) })}</span>
               </div>
