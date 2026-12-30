@@ -41,7 +41,7 @@ export function useChat(org) {
       if (mine !== current.current) return null;
       const code = res.reply ? undefined : CODES.includes(res.code) ? res.code : "empty";
       const asked = res.question_english ? [...history.slice(0, -1), { ...history.at(-1), english: res.question_english }] : history;
-      const answer = { role: "assistant", content: res.reply, english: res.reply_english, code, action: res.action?.kind === "create" ? res.action : undefined };
+      const answer = { role: "assistant", content: res.reply, english: res.reply_english, code, action: res.action?.kind === "create" ? res.action : undefined, next: res.next || undefined };
       // A new card replaces one that was never confirmed.
       const settled = answer.action ? asked.map((m) => (m.action && !m.action.status ? { ...m, action: { ...m.action, status: "cancelled" } } : m)) : asked;
       setTurns([...settled, answer]);
@@ -87,6 +87,18 @@ export function useChat(org) {
   };
   const cancel = () => pending() && patchAction({ status: "cancelled" });
 
+  /** Thumbs down on answer i: noted for review, so Vici learns what it missed. */
+  const flag = (i) => {
+    const turns = turnsRef.current;
+    const answer = turns[i];
+    const question = turns.slice(0, i).findLast((m) => m.role === "user");
+    if (!answer || answer.down || !question) return;
+    setTurns(turns.map((m, j) => (j === i ? { ...m, down: true } : m)));
+    api.post(`/vici/org/${org.slug}/feedback/`, {
+      question: (question.english || question.content).slice(0, MAX_CHARS), reply: (answer.english || answer.content || "").slice(0, MAX_CHARS), lang,
+    }).catch(() => {});
+  };
+
   const retry = () => request(turnsRef.current, false);
   const reset = () => {
     current.current += 1;
@@ -95,5 +107,5 @@ export function useChat(org) {
     setBusy(false);
     setError(null);
   };
-  return { turns, busy, error, ask, retry, reset, pending, confirm, cancel };
+  return { turns, busy, error, ask, retry, reset, pending, confirm, cancel, flag };
 }

@@ -1,0 +1,126 @@
+{"id": "c001", "lang": "en", "text": "Where should I sell my beans this week?", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Beans"}, "facts": ["Beans"], "split": "train"}
+{"id": "c002", "lang": "en", "text": "where can i sell maize", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Maize"}, "facts": ["Maize"], "split": "train"}
+{"id": "c003", "lang": "en", "text": "wher shud i sel my cofee", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}
+{"id": "c004", "lang": "en", "text": "Which region pays most for tomatoes?", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Tomatoes"}, "facts": [], "split": "test"}
+{"id": "c005", "lang": "en", "text": "When is the best month to sell pineapples in Northern?", "intent": "price_pattern", "tool": "price_pattern", "args": {"crop": "Pineapples", "region": "northern"}, "facts": [], "split": "train"}
+{"id": "c006", "lang": "en", "text": "when should i sell groundnuts", "intent": "price_pattern", "tool": "price_pattern", "args": {"crop": "Groundnuts"}, "facts": [], "split": "train"}
+{"id": "c007", "lang": "en", "text": "Which crops are going up in price?", "intent": "price_trends", "tool": "price_trends", "args": {}, "facts": [], "split": "train"}
+{"id": "c008", "lang": "en", "text": "what is the price of maize in Gulu", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Maize", "region": "northern"}, "facts": [], "split": "test"}
+{"id": "c009", "lang": "en", "text": "prise of beans now", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Beans"}, "facts": [], "split": "train"}
+{"id": "c010", "lang": "en", "text": "What will maize cost next month?", "intent": "price_forecast", "tool": "price_forecast", "args": {"crop": "Maize"}, "facts": [], "split": "train"}
+{"id": "c011", "lang": "en", "text": "Who wants to buy my coffee?", "intent": "buyers_waiting", "tool": "buyers_waiting", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}
+{"id": "c012", "lang": "en", "text": "any buyers for cassava", "intent": "buyers_waiting", "tool": "buyers_waiting", "args": {"crop": "Cassava"}, "facts": [], "split": "test"}
+{"id": "c013", "lang": "en", "text": "How are we doing this month?", "intent": "workspace_overview", "tool": "workspace_overview", "args": {}, "facts": [], "split": "train"}
+{"id": "c014", "lang": "en", "text": "give me a summary of the last 30 days", "intent": "workspace_overview", "tool": "workspace_overview", "args": {}, "facts": [], "split": "train"}
+{"id": "c015", "lang": "en", "text": "Which farmers have we not paid?", "intent": "payout_summary", "tool": "payout_summary", "args": {}, "facts": [], "split": "train"}
+{"id": "c016", "lang": "en", "text": "how much money do we owe farmers", "intent": "payout_summary", "tool": "payout_summary", "args": {}, "facts": [], "split": "test"}
+{"id": "c017", "lang": "en", "text": "unpayed farmars", "intent": "payout_summary", "tool": "payout_summary", "args": {}, "facts": [], "split": "train"}
+{"id": "c018", "lang": "en", "text": "How many farmers grow coffee?", "intent": "find_farmers", "tool": "find_farmers", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}
+{"id": "c019", "lang": "en", "text": "find farmer Nakato", "intent": "find_farmers", "tool": "find_farmers", "args": {}, "facts": [], "split": "train"}
+{"id": "c020", "lang": "en", "text": "What did we buy last week?", "intent": "list_purchases", "tool": "list_purchases", "args": {"days": 7}, "facts": [], "split": "test"}
+{"id": "c021", "lang": "en", "text": "how many kilos did we buy today", "intent": "list_purchases", "tool": "list_purchases", "args": {"days": 1}, "facts": [], "split": "train"}
+{"id": "c022", "lang": "en", "text": "Record 35 kg of beans from Okello at 4200", "intent": "prepare_purchase", "tool": "prepare_purchase", "args": {"crop": "Beans", "weight_kg": 35, "price_per_kg": 4200, "farmer": "Okello"}, "facts": [], "split": "train"}
+{"id": "c023", "lang": "en", "text": "i bought 50kg maize from Apio Grace at 1100", "intent": "prepare_purchase", "tool": "prepare_purchase", "args": {"crop": "Maize", "weight_kg": 50, "price_per_kg": 1100}, "facts": [], "split": "train"}
+{"id": "c024", "lang": "en", "text": "Add a new farmer called Opio James 0781555444", "intent": "prepare_farmer", "tool": "prepare_farmer", "args": {}, "facts": [], "split": "test"}
+{"id": "c025", "lang": "en", "text": "Where is batch TG-AB12CD?", "intent": "get_batch", "tool": "get_batch", "args": {"batch_code": "TG-AB12CD"}, "facts": [], "split": "train"}
+{"id": "c026", "lang": "en", "text": "Are any trucks late?", "intent": "list_shipments", "tool": "list_shipments", "args": {}, "facts": [], "split": "train"}
+{"id": "c027", "lang": "en", "text": "which shipments are still in transit", "intent": "list_shipments", "tool": "list_shipments", "args": {}, "facts": [], "split": "train"}
+{"id": "c028", "lang": "en", "text": "How far are we on our buying targets?", "intent": "list_procurement_orders", "tool": "list_procurement_orders", "args": {}, "facts": [], "split": "test"}
+{"id": "c029", "lang": "en", "text": "which farmers took seeds on credit", "intent": "input_credit", "tool": "input_credit", "args": {}, "facts": [], "split": "train"}
+{"id": "c030", "lang": "en", "text": "How is the training project going?", "intent": "list_projects", "tool": "list_projects", "args": {}, "facts": [], "split": "train"}
+{"id": "c031", "lang": "en", "text": "What is in stock?", "intent": "my_stock", "tool": "my_stock", "args": {}, "facts": [], "split": "train"}
+{"id": "c032", "lang": "en", "text": "which products are sold out", "intent": "my_stock", "tool": "my_stock", "args": {}, "facts": [], "split": "test"}
+{"id": "c033", "lang": "en", "text": "Do we have quote requests waiting?", "intent": "quote_requests", "tool": "quote_requests", "args": {}, "facts": [], "split": "train"}
+{"id": "c034", "lang": "en", "text": "any new qoutes from buyers", "intent": "quote_requests", "tool": "quote_requests", "args": {}, "facts": [], "split": "train"}
+{"id": "c035", "lang": "en", "text": "Show me new orders", "intent": "market_orders", "tool": "market_orders", "args": {}, "facts": [], "split": "train"}
+{"id": "c036", "lang": "en", "text": "Open the payouts page", "intent": "open_page", "tool": "open_page", "args": {"page": "scm/payouts"}, "facts": [], "split": "test"}
+{"id": "c037", "lang": "en", "text": "take me to farmers", "intent": "open_page", "tool": "open_page", "args": {"page": "scm/farmers"}, "facts": [], "split": "train"}
+{"id": "c038", "lang": "en", "text": "Hello", "intent": "greeting", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c039", "lang": "en", "text": "thanks a lot", "intent": "greeting", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c040", "lang": "en", "text": "How do I record a purchase?", "intent": "help", "tool": "none", "args": {}, "facts": [], "split": "test"}
+{"id": "c041", "lang": "en", "text": "what can you do", "intent": "help", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c042", "lang": "lg", "text": "Ntunde wa ebijanjaalo byange?", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Beans"}, "facts": [], "split": "train"}
+{"id": "c043", "lang": "lg", "text": "kasooli nditunda wa?", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Maize"}, "facts": [], "split": "train"}
+{"id": "c044", "lang": "lg", "text": "Emmwanyi nnyinza kugitunda wa?", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Coffee"}, "facts": [], "split": "test"}
+{"id": "c045", "lang": "lg", "text": "ntunde ddi ennanaansi", "intent": "price_pattern", "tool": "price_pattern", "args": {"crop": "Pineapples"}, "facts": [], "split": "train"}
+{"id": "c046", "lang": "lg", "text": "Ebbeeyi ya kasooli erinnya?", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Maize"}, "facts": [], "split": "train"}
+{"id": "c047", "lang": "lg", "text": "ebbeeyi ya ennyaanya leero", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Tomatoes"}, "facts": [], "split": "train"}
+{"id": "c048", "lang": "lg", "text": "Omwezi ogujja kasooli anaaba ku bbeeyi ki?", "intent": "price_forecast", "tool": "price_forecast", "args": {"crop": "Maize"}, "facts": [], "split": "test"}
+{"id": "c049", "lang": "lg", "text": "Abaguzi b'emmwanyi bali ludda wa?", "intent": "buyers_waiting", "tool": "buyers_waiting", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}
+{"id": "c050", "lang": "lg", "text": "Tukola tutya omwezi guno?", "intent": "workspace_overview", "tool": "workspace_overview", "args": {}, "facts": [], "split": "train"}
+{"id": "c051", "lang": "lg", "text": "Abalimi ki be tetubasasula?", "intent": "payout_summary", "tool": "payout_summary", "args": {}, "facts": [], "split": "train"}
+{"id": "c052", "lang": "lg", "text": "ssente meka ze tubanjibwa abalimi", "intent": "payout_summary", "tool": "payout_summary", "args": {}, "facts": [], "split": "test"}
+{"id": "c053", "lang": "lg", "text": "Abalimi bameka abalima emmwanyi?", "intent": "find_farmers", "tool": "find_farmers", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}
+{"id": "c054", "lang": "lg", "text": "Twagula ki wiiki ewedde?", "intent": "list_purchases", "tool": "list_purchases", "args": {"days": 7}, "facts": [], "split": "train"}
+{"id": "c055", "lang": "lg", "text": "Wandiika kilo 40 eza kasooli okuva ewa Nakato ku 1200", "intent": "prepare_purchase", "tool": "prepare_purchase", "args": {"crop": "Maize", "weight_kg": 40, "price_per_kg": 1200}, "facts": [], "split": "train"}
+{"id": "c056", "lang": "lg", "text": "Wandiisa omulimi omupya Ssekandi 0772111222", "intent": "prepare_farmer", "tool": "prepare_farmer", "args": {}, "facts": [], "split": "test"}
+{"id": "c057", "lang": "lg", "text": "Emmotoka ezitwala ebintu zituuse?", "intent": "list_shipments", "tool": "list_shipments", "args": {}, "facts": [], "split": "train"}
+{"id": "c058", "lang": "lg", "text": "ebigendererwa byaffe eby'okugula bitambula bitya", "intent": "list_procurement_orders", "tool": "list_procurement_orders", "args": {}, "facts": [], "split": "train"}
+{"id": "c059", "lang": "lg", "text": "Ani yatwala ensigo ku bbanja?", "intent": "input_credit", "tool": "input_credit", "args": {}, "facts": [], "split": "train"}
+{"id": "c060", "lang": "lg", "text": "Pulojekiti zaffe zitambula zitya?", "intent": "list_projects", "tool": "list_projects", "args": {}, "facts": [], "split": "test"}
+{"id": "c061", "lang": "lg", "text": "Biki ebiri mu sitoowa?", "intent": "my_stock", "tool": "my_stock", "args": {}, "facts": [], "split": "train"}
+{"id": "c062", "lang": "lg", "text": "Abasaba ebbeeyi bameka?", "intent": "quote_requests", "tool": "quote_requests", "args": {}, "facts": [], "split": "train"}
+{"id": "c063", "lang": "lg", "text": "Oda empya ziriwo?", "intent": "market_orders", "tool": "market_orders", "args": {}, "facts": [], "split": "train"}
+{"id": "c064", "lang": "lg", "text": "Ggulawo omuko gw'okusasula", "intent": "open_page", "tool": "open_page", "args": {"page": "scm/payouts"}, "facts": [], "split": "test"}
+{"id": "c065", "lang": "lg", "text": "Oli otya Vici", "intent": "greeting", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c066", "lang": "lg", "text": "Webale nnyo", "intent": "greeting", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c067", "lang": "lg", "text": "Nkola ntya okuwandiisa omulimi?", "intent": "help", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c068", "lang": "lg", "text": "ekibinja TG-77QWE kiri wa", "intent": "get_batch", "tool": "get_batch", "args": {"batch_code": "TG-77QWE"}, "facts": [], "split": "test"}
+{"id": "c069", "lang": "lg", "text": "ebijanjalo nditunda wa", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Beans"}, "facts": [], "split": "train"}
+{"id": "c070", "lang": "nyn", "text": "Ebihimba byangye ningurisa nkahi?", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Beans"}, "facts": [], "split": "train"}
+{"id": "c071", "lang": "nyn", "text": "Ebicooli ngurise nkahi?", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Maize"}, "facts": [], "split": "train"}
+{"id": "c072", "lang": "nyn", "text": "Omwani ningurisa ryari?", "intent": "price_pattern", "tool": "price_pattern", "args": {"crop": "Coffee"}, "facts": [], "split": "test"}
+{"id": "c073", "lang": "nyn", "text": "Omuhendo gw'ebicooli nigweyongyera?", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Maize"}, "facts": [], "split": "train"}
+{"id": "c074", "lang": "nyn", "text": "Okwezi okurikwija omuhendo gw'omwani nigwija kuba ki?", "intent": "price_forecast", "tool": "price_forecast", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}
+{"id": "c075", "lang": "nyn", "text": "Abaguzi b'omwani nibaha?", "intent": "buyers_waiting", "tool": "buyers_waiting", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}
+{"id": "c076", "lang": "nyn", "text": "Agandi Vici", "intent": "greeting", "tool": "none", "args": {}, "facts": [], "split": "test"}
+{"id": "c077", "lang": "nyn", "text": "Webare munonga", "intent": "greeting", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c078", "lang": "nyn", "text": "Emirimo neegyenda ota okwezi oku?", "intent": "workspace_overview", "tool": "workspace_overview", "args": {}, "facts": [], "split": "train"}
+{"id": "c079", "lang": "nyn", "text": "Abahingi abu tutakasasuire ni bahi? tetunabasasura", "intent": "payout_summary", "tool": "payout_summary", "args": {}, "facts": [], "split": "train"}
+{"id": "c080", "lang": "nyn", "text": "Abahingi b'omwani ni bangahi?", "intent": "find_farmers", "tool": "find_farmers", "args": {"crop": "Coffee"}, "facts": [], "split": "test"}
+{"id": "c081", "lang": "nyn", "text": "Tukagura ki omu wiiki ehwaire?", "intent": "list_purchases", "tool": "list_purchases", "args": {"days": 7}, "facts": [], "split": "train"}
+{"id": "c082", "lang": "nyn", "text": "Handiika omuhingi omuhyaka Tumusiime 0701234567", "intent": "prepare_farmer", "tool": "prepare_farmer", "args": {}, "facts": [], "split": "train"}
+{"id": "c083", "lang": "nyn", "text": "Ebiri omu stoo ni biki?", "intent": "my_stock", "tool": "my_stock", "args": {}, "facts": [], "split": "train"}
+{"id": "c084", "lang": "nyn", "text": "Ninkora nta kwongyera omuhingi?", "intent": "help", "tool": "none", "args": {}, "facts": [], "split": "test"}
+{"id": "c085", "lang": "nyn", "text": "Ebitakuri ningurisa nkahi", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Sweet potatoes"}, "facts": [], "split": "train"}
+{"id": "c086", "lang": "nyn", "text": "Omuhendo gw'enyanya", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Tomatoes"}, "facts": [], "split": "train"}
+{"id": "c087", "lang": "nyn", "text": "Motoka ezirikutwara ebintu zihikire?", "intent": "list_shipments", "tool": "list_shipments", "args": {}, "facts": [], "split": "train"}
+{"id": "c088", "lang": "nyn", "text": "Ebyokuhinga aha ibanja", "intent": "input_credit", "tool": "input_credit", "args": {}, "facts": [], "split": "test"}
+{"id": "c089", "lang": "nyn", "text": "Oda empyaka zirimu?", "intent": "market_orders", "tool": "market_orders", "args": {}, "facts": [], "split": "train"}
+{"id": "c090", "lang": "sw", "text": "Niuze wapi maharage yangu?", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Beans"}, "facts": [], "split": "train"}
+{"id": "c091", "lang": "sw", "text": "nauza wapi mahindi", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Maize"}, "facts": [], "split": "train"}
+{"id": "c092", "lang": "sw", "text": "Niuze lini kahawa?", "intent": "price_pattern", "tool": "price_pattern", "args": {"crop": "Coffee"}, "facts": [], "split": "test"}
+{"id": "c093", "lang": "sw", "text": "Ni mwezi gani bora kuuza nanasi?", "intent": "price_pattern", "tool": "price_pattern", "args": {"crop": "Pineapples"}, "facts": [], "split": "train"}
+{"id": "c094", "lang": "sw", "text": "Bei ya mahindi inapanda?", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Maize"}, "facts": [], "split": "train"}
+{"id": "c095", "lang": "sw", "text": "bei ya nyanya leo", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Tomatoes"}, "facts": [], "split": "train"}
+{"id": "c096", "lang": "sw", "text": "Bei ya mahindi itakuwa ngapi mwezi ujao?", "intent": "price_forecast", "tool": "price_forecast", "args": {"crop": "Maize"}, "facts": [], "split": "test"}
+{"id": "c097", "lang": "sw", "text": "Nani anataka kununua kahawa yangu?", "intent": "buyers_waiting", "tool": "buyers_waiting", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}
+{"id": "c098", "lang": "sw", "text": "Habari Vici", "intent": "greeting", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c099", "lang": "sw", "text": "Asante sana", "intent": "greeting", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c100", "lang": "sw", "text": "Tunaendeleaje mwezi huu?", "intent": "workspace_overview", "tool": "workspace_overview", "args": {}, "facts": [], "split": "test"}
+{"id": "c101", "lang": "sw", "text": "Wakulima gani hatujawalipa?", "intent": "payout_summary", "tool": "payout_summary", "args": {}, "facts": [], "split": "train"}
+{"id": "c102", "lang": "sw", "text": "Tunadaiwa pesa ngapi na wakulima?", "intent": "payout_summary", "tool": "payout_summary", "args": {}, "facts": [], "split": "train"}
+{"id": "c103", "lang": "sw", "text": "Wakulima wangapi wanaolima kahawa?", "intent": "find_farmers", "tool": "find_farmers", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}
+{"id": "c104", "lang": "sw", "text": "Tulinunua nini wiki iliyopita?", "intent": "list_purchases", "tool": "list_purchases", "args": {"days": 7}, "facts": [], "split": "test"}
+{"id": "c105", "lang": "sw", "text": "Andika kilo 30 za maharage kutoka kwa Achieng kwa 3500", "intent": "prepare_purchase", "tool": "prepare_purchase", "args": {"crop": "Beans", "weight_kg": 30, "price_per_kg": 3500}, "facts": [], "split": "train"}
+{"id": "c106", "lang": "sw", "text": "Sajili mkulima mpya Wanjiku 0755123456", "intent": "prepare_farmer", "tool": "prepare_farmer", "args": {}, "facts": [], "split": "train"}
+{"id": "c107", "lang": "sw", "text": "Malori yamechelewa?", "intent": "list_shipments", "tool": "list_shipments", "args": {}, "facts": [], "split": "train"}
+{"id": "c108", "lang": "sw", "text": "Malengo yetu ya kununua yanaendeleaje?", "intent": "list_procurement_orders", "tool": "list_procurement_orders", "args": {}, "facts": [], "split": "test"}
+{"id": "c109", "lang": "sw", "text": "Wakulima waliopewa pembejeo kwa mkopo", "intent": "input_credit", "tool": "input_credit", "args": {}, "facts": [], "split": "train"}
+{"id": "c110", "lang": "sw", "text": "Miradi yetu inaendeleaje?", "intent": "list_projects", "tool": "list_projects", "args": {}, "facts": [], "split": "train"}
+{"id": "c111", "lang": "sw", "text": "Bidhaa gani zimeisha?", "intent": "my_stock", "tool": "my_stock", "args": {}, "facts": [], "split": "train"}
+{"id": "c112", "lang": "sw", "text": "Kuna maombi ya bei kutoka kwa wanunuzi?", "intent": "quote_requests", "tool": "quote_requests", "args": {}, "facts": [], "split": "test"}
+{"id": "c113", "lang": "sw", "text": "Oda mpya zipo?", "intent": "market_orders", "tool": "market_orders", "args": {}, "facts": [], "split": "train"}
+{"id": "c114", "lang": "sw", "text": "Fungua ukurasa wa malipo", "intent": "open_page", "tool": "open_page", "args": {"page": "scm/payouts"}, "facts": [], "split": "train"}
+{"id": "c115", "lang": "sw", "text": "Nifanyeje kuongeza kituo?", "intent": "help", "tool": "none", "args": {}, "facts": [], "split": "train"}
+{"id": "c116", "lang": "sw", "text": "fuatilia kundi TG-5XYZ1", "intent": "get_batch", "tool": "get_batch", "args": {"batch_code": "TG-5XYZ1"}, "facts": [], "split": "test"}
+{"id": "c117", "lang": "lg", "text": "where should I sell kasooli wange", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Maize"}, "facts": [], "split": "train"}
+{"id": "c118", "lang": "sw", "text": "bei ya maize today", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Maize"}, "facts": [], "split": "train"}
+{"id": "c119", "lang": "lg", "text": "abalimi ki be tetubasasudde yet", "intent": "payout_summary", "tool": "payout_summary", "args": {}, "facts": [], "split": "train"}
+{"id": "c120", "lang": "en", "text": "hw much is mize in central", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Maize", "region": "central"}, "facts": [], "split": "test"}
+{"id": "c121", "lang": "sw", "text": "niuze wapi my beans", "intent": "where_to_sell", "tool": "where_to_sell", "args": {"crop": "Beans"}, "facts": [], "split": "train"}
+{"id": "c122", "lang": "en", "text": "stok left of cofee", "intent": "my_stock", "tool": "my_stock", "args": {}, "facts": [], "split": "train"}
+{"id": "c123", "lang": "nyn", "text": "omuhendo gwa beans", "intent": "price_trends", "tool": "price_trends", "args": {"crop": "Beans"}, "facts": [], "split": "train"}
+{"id": "c124", "lang": "en", "text": "quatation requests pending?", "intent": "quote_requests", "tool": "quote_requests", "args": {}, "facts": [], "split": "test"}
+{"id": "c125", "lang": "en", "text": "oders this week", "intent": "market_orders", "tool": "market_orders", "args": {}, "facts": [], "split": "train"}
+{"id": "c126", "lang": "lg", "text": "emmwanyi gyange ntunde ddi", "intent": "price_pattern", "tool": "price_pattern", "args": {"crop": "Coffee"}, "facts": [], "split": "train"}

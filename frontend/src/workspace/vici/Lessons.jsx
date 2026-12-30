@@ -32,10 +32,8 @@ export function TeachForm({ org, onSaved, onCancel, autoFocus }) {
 
   return (
     <form className="vici-teach" onSubmit={save}>
-      <label className="ws-field">
-        <span>{t("vici.teach_label")}</span>
-        <textarea className="ws-textarea" rows={2} maxLength={MAX} value={text} autoFocus={autoFocus} placeholder={t("vici.teach_example")} onChange={(e) => setText(e.target.value)} />
-      </label>
+      <textarea className="ws-textarea" rows={2} maxLength={MAX} value={text} autoFocus={autoFocus} aria-label={t("vici.teach_label")}
+        placeholder={t("vici.teach_example")} onChange={(e) => setText(e.target.value)} />
       <div className="ws-row">
         <Button type="submit" variant="primary" size="sm" loading={busy} disabled={!text.trim()}>{t("vici.teach_save")}</Button>
         {onCancel && <Button variant="ghost" size="sm" onClick={onCancel}>{t("vici.cancel")}</Button>}
@@ -69,18 +67,14 @@ export function Lessons({ org }) {
 
   return (
     <>
-      <p className="vici-hello">{t("vici.lessons_about", { org: org.name })}</p>
       <TeachForm org={org} onSaved={load} />
       {error ? <ErrorNote error={error} onRetry={load} /> : !lessons ? <Skeleton rows={3} /> : lessons.length === 0
         ? <p className="ws-muted">{t("vici.lessons_none")}</p>
         : (
           <ul className="vici-lessons">
             {lessons.map((l) => (
-              <li key={l.id}>
-                <div>
-                  {l.text}
-                  <div className="ws-small ws-muted">{l.created_by_name}{!l.is_active && ` · ${t("vici.lesson_waiting")}`}</div>
-                </div>
+              <li key={l.id} className={l.is_active ? undefined : "pending"} title={l.is_active ? l.created_by_name : t("vici.lesson_waiting")}>
+                <div>{l.text}</div>
                 {admin && !l.is_active && <Button variant="secondary" size="sm" icon={Check} onClick={() => run(() => api.post(`${url}${l.id}/approve/`))} aria-label={t("vici.lesson_approve")} title={t("vici.lesson_approve")} />}
                 {admin && <Button variant="ghost" size="sm" icon={Trash2} onClick={() => run(() => api.delete(`${url}${l.id}/`))} aria-label={t("vici.lesson_delete")} title={t("vici.lesson_delete")} />}
               </li>

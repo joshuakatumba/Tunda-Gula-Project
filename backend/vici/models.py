@@ -108,3 +108,71 @@ class Phrase(models.Model):
 
     def __str__(self):
         return f"{self.source_text[:40]} → {self.get_target_display()}"
+
+
+class ViciMiss(models.Model):
+    """
+    A moment Vici did not serve someone well: no request was understood, the person asked again
+    in other words right after an answer, or pressed thumbs down. `manage.py vici_improve` turns
+    the common ones into proposals a person reviews. Text is redacted and kept 90 days.
+    """
+
+    class Kind(models.TextChoices):
+        NO_INTENT = "no_intent", "Not understood"
+        REPHRASED = "rephrased", "Asked again"
+        THUMBS_DOWN = "down", "Thumbs down"
+
+    KEEP_DAYS = 90
+
+    organization = models.ForeignKey("organizations.Organization", null=True, on_delete=models.SET_NULL, related_name="+")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    lang = models.CharField(max_length=3, blank=True)
+    text = models.CharField(max_length=300, help_text="What the person wrote (redacted)")
+    earlier = models.CharField(max_length=300, blank=True, help_text="The question before, when they asked again")
+    reply = models.CharField(max_length=300, blank=True, help_text="Vici's answer that missed")
+    intent = models.CharField(max_length=30, blank=True, help_text="What the word reader understood in `text`")
+    earlier_intent = models.CharField(max_length=30, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [models.Index(fields=["kind", "created_at"])]
+
+    def save(self, *args, **kwargs):
+        self.text, self.earlier, self.reply = (redact(v or "")[:300] for v in (self.text, self.earlier, self.reply))
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.text[:40]}"
+
+
+class ViciSynonym(models.Model):
+    """
+    A word or phrase that asks for one of Vici's requests, proposed by `vici_improve` from real misses.
+    Only approved ones are used, and only by the word reader (understand.py); prompts and code never change.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for review"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    phrase = models.CharField(max_length=60)
+    intent = models.CharField(max_length=30)
+    seen = models.PositiveIntegerField(default=1, help_text="How many misses suggested it")
+    example = models.CharField(max_length=300, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-seen"]
+        unique_together = [("phrase", "intent")]
+
+    def save(self, *args, **kwargs):
+        self.phrase = " ".join(self.phrase.lower().split())
+        self.example = redact(self.example or "")[:300]
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.phrase} → {self.intent}"

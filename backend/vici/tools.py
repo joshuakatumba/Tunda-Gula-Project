@@ -226,6 +226,51 @@ def list_projects(org, role, args):
     return {"projects": rows}
 
 
+def my_stock(org, role, args):
+    """What the organization offers on the marketplace and how much is left."""
+    from listings.models import Listing
+
+    qs = Listing.objects.filter(organization=org, is_active=True)
+    rows = [
+        {"product": l.name, "quantity": l.quantity, "unit": l.unit, "price_per_unit_ugx": l.price,
+         "out_of_stock": l.quantity == 0}
+        for l in qs.order_by("quantity", "name")[: _lim(args.get("limit"), 15)]
+    ]
+    return {"products": qs.count(), "out_of_stock": qs.filter(quantity=0).count(), "rows": rows,
+            "open_in_app": "marketplace/products"}
+
+
+def quote_requests(org, role, args):
+    """Buyers asking this organization for a price. Never the buyer's contacts."""
+    from trade.models import QuotationRequest
+
+    qs = QuotationRequest.objects.filter(seller_org=org)
+    open_qs = qs.filter(status=QuotationRequest.Status.OPEN)
+    rows = [
+        {"product": q.product_name, "quantity": q.quantity, "unit": q.unit, "asked_on": q.created_at.date().isoformat(),
+         "status": q.status}
+        for q in (qs if args.get("all") else open_qs).order_by("-created_at")[: _lim(args.get("limit"))]
+    ]
+    return {"waiting_for_a_price": open_qs.count(), "rows": rows, "open_in_app": "marketplace/quotations"}
+
+
+def market_orders(org, role, args):
+    """Marketplace orders for this organization's products, newest first."""
+    from orders.models import Order
+
+    qs = Order.objects.filter(listing__organization=org)
+    if args.get("status"):
+        qs = qs.filter(status=args["status"])
+    counts = {r["status"]: r["n"] for r in qs.order_by().values("status").annotate(n=Count("id"))}
+    rows = []
+    for o in qs.order_by("-id")[: _lim(args.get("limit"))]:
+        row = {"product": o.item_name, "quantity": o.quantity, "unit": o.unit, "status": o.status}
+        if role in MONEY_ROLES:
+            row["price_per_unit_ugx"] = o.price_per_unit
+        rows.append(row)
+    return {"by_status": counts, "rows": rows, "open_in_app": "marketplace/orders"}
+
+
 # ── definitions sent to the model ───────────────────────────────────────────
 
 def _schema(props=None, required=()):
@@ -305,6 +350,29 @@ TOOLS = [
 
 from .insight_tools import TOOLS as INSIGHT_TOOLS  # noqa: E402  where and when to sell (3.4)
 
+TOOLS += [
+    {
+        "name": "my_stock",
+        "description": "The organization's products on the marketplace: quantity left, unit, price, and which are out of stock.",
+        "input_schema": _schema({"limit": LIMIT}),
+        "roles": ALL_ROLES, "run": my_stock,
+    },
+    {
+        "name": "quote_requests",
+        "description": "Buyers' requests for a price (quotation requests) sent to the organization. By default only those still waiting for a price.",
+        "input_schema": _schema({"all": {"type": "boolean", "description": "Include answered and closed requests."},
+                                 "limit": LIMIT}),
+        "roles": ALL_ROLES, "run": quote_requests,
+    },
+    {
+        "name": "market_orders",
+        "description": "Marketplace orders for the organization's products, with counts by status.",
+        "input_schema": _schema({"status": {"type": "string", "enum": ["placed", "accepted", "out_for_delivery",
+                                                                         "delivered", "reserved", "cancelled"]},
+                                 "limit": LIMIT}),
+        "roles": ALL_ROLES, "run": market_orders,
+    },
+]
 TOOLS += INSIGHT_TOOLS
 
 BY_NAME = {t["name"]: t for t in TOOLS}
