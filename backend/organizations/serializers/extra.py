@@ -259,17 +259,12 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
     service_title = serializers.CharField(source="service.title", read_only=True)
     provider_name = serializers.CharField(source="service.organization.name", read_only=True)
     requester_name = serializers.CharField(source="requester.name", read_only=True)
-    requester_phone = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceRequest
-        fields = ["id", "service", "service_title", "provider_name", "requester_name", "requester_phone",
+        fields = ["id", "service", "service_title", "provider_name", "requester_name",
                   "message", "preferred_date", "status", "response_note", "created_at"]
         read_only_fields = ["status", "response_note", "created_at"]
-
-    def get_requester_phone(self, obj):
-        # Contact details are shared with the provider only once they accept.
-        return obj.requester.phone if obj.status in ("accepted", "completed") else ""
 
     def validate_message(self, v):
         v = v.strip()

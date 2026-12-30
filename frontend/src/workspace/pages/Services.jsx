@@ -66,7 +66,7 @@ function Received() {
         <Table rows={asList(list.data)} loading={list.loading} error={list.error} onRetry={list.reload}
           columns={[
             { key: "created_at", label: t("ws.date"), render: (r) => date(r.created_at) },
-            { key: "service_title", label: t("ws.sv.service"), render: (r) => (<>{r.service_title}<span className="sub">{r.requester_name}{r.requester_phone ? ` · ${r.requester_phone}` : ""}</span></>) },
+            { key: "service_title", label: t("ws.sv.service"), render: (r) => (<>{r.service_title}<span className="sub">{r.requester_name}</span></>) },
             { key: "message", label: t("ws.sv.message"), render: (r) => (<>{r.message}{r.preferred_date && <span className="sub">{t("ws.sv.preferred", { d: date(r.preferred_date) })}</span>}</>) },
             { key: "status", label: t("ws.status"), render: (r) => <StatusBadge status={r.status} /> },
             {
