@@ -75,6 +75,7 @@ INSTALLED_APPS = [
     "inventory",
     "regions",
     "activity",
+    "scheduler",
     "recs",
     "control",
 ]
