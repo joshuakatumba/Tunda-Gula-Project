@@ -1,6 +1,7 @@
 import React from "react";
 import { X } from "../icons";
 import { useI18n } from "../context/I18nContext";
+import { useSheet } from "../hooks/useSheet";
 export const Modal = ({
   title,
   onClose,
@@ -9,44 +10,11 @@ export const Modal = ({
   footer
 }) => {
   const { t } = useI18n();
-  const onCloseRef = React.useRef(onClose);
-  React.useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-  // The modal owns one history entry so the phone's Back button closes it.
-  // Removing that entry is deferred: React (StrictMode, fast refresh) may unmount
-  // and remount the same modal at once, and an immediate history.back() would then
-  // fire a popstate that closes the freshly reopened modal.
-  const idRef = React.useRef(`m${Math.random().toString(36).slice(2)}`);
-  const pendingBackRef = React.useRef(null);
-  React.useEffect(() => {
-    const id = idRef.current;
-    if (pendingBackRef.current) {
-      clearTimeout(pendingBackRef.current);
-      pendingBackRef.current = null;
-    }
-    const prevBody = document.body.style.overflow;
-    const prevHtml = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    if (window.history.state?.modal !== id) {
-      window.history.pushState({ ...window.history.state, modal: id }, "");
-    }
-    const handlePopState = (e) => {
-      if (e.state?.modal !== id && onCloseRef.current) onCloseRef.current();
-    };
-    window.addEventListener("popstate", handlePopState);
-    return () => {
-      document.body.style.overflow = prevBody;
-      document.documentElement.style.overflow = prevHtml;
-      window.removeEventListener("popstate", handlePopState);
-      pendingBackRef.current = setTimeout(() => {
-        pendingBackRef.current = null;
-        if (window.history.state?.modal === id) window.history.back();
-      }, 0);
-    };
-  }, []);
+  const sheetRef = React.useRef(null);
+  // Back closes it, a swipe down closes it on phones, Esc closes it, the page behind holds still.
+  useSheet(sheetRef, onClose);
   return <div className="veil" onClick={onClose}><div
+    ref={sheetRef}
     className="modal"
     style={{
       maxWidth: wide ? 620 : 460,
@@ -63,11 +31,10 @@ export const Modal = ({
     style={{
       background: "var(--color-paper)",
       color: "var(--color-obsidian)",
-      padding: "14px 20px",
+      padding: "20px 24px 8px",
       display: "flex",
       justifyContent: "space-between",
-      alignItems: "center",
-      borderBottom: "1px solid var(--color-fog)"
+      alignItems: "center"
     }}
   ><h2 style={{
     margin: 0,
@@ -75,6 +42,7 @@ export const Modal = ({
     fontSize: "18px",
     fontWeight: 600,
     letterSpacing: "-0.02em",
+    textWrap: "balance",
     color: "var(--color-obsidian)"
   }}>{title}</h2><button
     onClick={onClose}
@@ -83,8 +51,8 @@ export const Modal = ({
       display: "inline-flex",
       alignItems: "center",
       justifyContent: "center",
-      width: "32px",
-      height: "32px",
+      width: "44px",
+      height: "44px",
       borderRadius: "var(--radius-buttons)",
       color: "var(--color-slate)",
       background: "var(--color-fog)",
@@ -105,8 +73,7 @@ export const Modal = ({
       msOverflowStyle: "none"
     }}
   >{children}</div>{footer && <div style={{
-    padding: "12px 20px",
-    borderTop: "1px solid var(--color-fog)",
+    padding: "12px 20px calc(16px + env(safe-area-inset-bottom, 0px))",
     background: "var(--color-paper)",
     position: "sticky",
     bottom: 0

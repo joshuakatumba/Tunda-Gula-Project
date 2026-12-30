@@ -1,22 +1,16 @@
 import { Bx, TabIcon } from "./Bx";
-import React, { useEffect } from "react";
+import React, { useRef } from "react";
+import { useSheet } from "../hooks/useSheet";
 import { useI18n } from "../context/I18nContext";
 
 export const MoreSheet = ({ tabs, sections, activeId, onChange, onClose }) => {
   const { t } = useI18n();
-  useEffect(() => {
-    const prevBody = document.body.style.overflow;
-    const prevHtml = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevBody;
-      document.documentElement.style.overflow = prevHtml;
-    };
-  }, []);
+  const sheetRef = useRef(null);
+  useSheet(sheetRef, onClose);
   return (
     <div className="veil" onClick={onClose} style={{ zIndex: 120, alignItems: "flex-end" }}>
       <div
+        ref={sheetRef}
         className="modal"
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -35,8 +29,8 @@ export const MoreSheet = ({ tabs, sections, activeId, onChange, onClose }) => {
             style={{
               background: "var(--color-fog)",
               border: "none",
-              width: 32,
-              height: 32,
+              width: 44,
+              height: 44,
               borderRadius: "50%",
               display: "flex",
               alignItems: "center",

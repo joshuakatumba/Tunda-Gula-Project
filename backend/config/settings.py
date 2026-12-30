@@ -92,6 +92,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "config.idempotency.IdempotencyMiddleware",       # the same POST/PATCH is done once
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -108,7 +109,8 @@ CORS_ALLOWED_ORIGINS = [
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_EXPOSE_HEADERS = ["Retry-After"]
-CORS_ALLOW_HEADERS = (*default_headers, "x-visitor-id")  # the random id of a visitor who is not signed in
+# x-visitor-id: the random id of a visitor who is not signed in; idempotency-key: one per user action
+CORS_ALLOW_HEADERS = (*default_headers, "x-visitor-id", "idempotency-key")
 
 # CSRF Trusted Origins (required for POST/auth requests on custom domains)
 CSRF_TRUSTED_ORIGINS = [

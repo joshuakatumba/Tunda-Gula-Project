@@ -8,10 +8,6 @@
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 
-/* Price ticker: up is leaf green, down is clay, no mark when nothing changed */
-html .chalk .c-move { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; margin-left: 4px; }
-html .chalk .c-move.up { color: #8fe060; }
-html .chalk .c-move.down { color: #ff8a65; }
 html .mk-verified { color: var(--tg-sky); margin-left: 4px; vertical-align: -2px; }
 
 /* Status badges pick up the crop colors */
@@ -46,13 +42,9 @@ html .page-fade { animation: page-in .28s var(--ease) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .lp { animation: page-in .3s var(--ease) both; }
 
-/* Loading placeholders shimmer softly */
-.skeleton, .sk { background: linear-gradient(90deg, #eef1ea 25%, #e2e7dc 50%, #eef1ea 75%) !important; background-size: 200% 100% !important; animation: tg-shine 1.3s linear infinite !important; }
-@keyframes tg-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .page-fade, .lp { animation: none; }
-  .skeleton, .sk { animation: none !important; }
 }
 
 /* Solution cards: a photo with the name on it, the whole card is the link */

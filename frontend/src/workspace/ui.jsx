@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { api } from "../api/client";
 import "./workspace.css";
 import { useI18n } from "../context/I18nContext";
+import { Skeleton as Shapes, SkeletonShape } from "../components/ui/Skeleton";
+import { useSheet } from "../hooks/useSheet";
 
 /* ── formatting ─────────────────────────────────────────── */
 export const num = (v) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("en-UG"));
@@ -187,11 +189,12 @@ export const Check = ({ label, ...p }) => (
 
 export function Modal({ title, onClose, children, footer, wide }) {
   const { t } = useI18n();
-  useLockScroll();
-  useEsc(onClose);
+  const sheetRef = useRef(null);
+  // Back closes it, a swipe down closes it on phones, Esc closes it, the page behind holds still.
+  useSheet(sheetRef, onClose);
   return (
     <div className="ws-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`ws-modal ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={sheetRef} className={`ws-modal ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="ws-modal-h">
           <h2>{title}</h2>
           <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label={t("ws.close")} />
@@ -251,13 +254,14 @@ export function Empty({ icon: Icon = Inbox, title, text, action }) {
   );
 }
 
-export function Skeleton({ rows = 4 }) {
-  return (
-    <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-      {Array.from({ length: rows }).map((_, i) => <div key={i} className="ws-skel" style={{ height: 16, width: `${90 - i * 12}%` }} />)}
-    </div>
-  );
+/**
+ * Loading placeholder shaped like what is coming: shape = "lines" (default), "list", "cards",
+ * "stats", "detail", "table", "chat" or "form". Skeleton.List, Skeleton.Cards ... work too.
+ */
+export function Skeleton({ rows = 4, shape = "lines", ...rest }) {
+  return <SkeletonShape shape={shape} rows={rows} {...rest} />;
 }
+Object.assign(Skeleton, { List: Shapes.List, Cards: Shapes.Cards, Stats: Shapes.Stats, Detail: Shapes.Detail, Table: Shapes.Table, Chat: Shapes.Chat, Form: Shapes.Form, Lines: Shapes.Lines });
 
 export function ErrorNote({ error, onRetry }) {
   const { t } = useI18n();
@@ -274,7 +278,7 @@ export function ErrorNote({ error, onRetry }) {
  * Data table. columns: [{key, label, render?(row), num?, width?}]
  */
 export function Table({ columns, rows, onRowClick, loading, error, onRetry, empty, rowKey = "id" }) {
-  if (loading && !rows?.length) return <Skeleton />;
+  if (loading && !rows?.length) return <Skeleton shape="table" cols={Math.min(columns?.length || 4, 6)} />;
   if (error) return <ErrorNote error={error} onRetry={onRetry} />;
   if (!rows?.length) return empty || null;
   return (
