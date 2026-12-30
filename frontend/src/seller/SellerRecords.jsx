@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Loader2, TrendingUp, Download, Trash2, ShieldCheck } from "../icons";
+import { Loader2, TrendingUp, Download, Trash2, ShieldCheck, Mic } from "../icons";
 import { ugx } from "../utils/helpers";
 import { Head } from "../components/Head";
 import { Stat } from "../components/Stat";
@@ -10,14 +10,16 @@ import { Button } from "../components/ui/Button";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
+import { SpeakRecord } from "../components/SpeakRecord";
 
 const EXP_CATS = ["seeds", "fertilizer", "labor", "transport", "other"];
 const CREDIT_TYPES = ["seeds", "fertilizer", "pesticides", "transport"];
 
 export default function SellerRecords({ say, session }) {
-  const { t, tp } = useI18n();
+  const { t, tp, tu } = useI18n();
   const [analytics, setAnalytics] = useState(null);
   const [expenses, setExpenses] = useState([]);
+  const [incomes, setIncomes] = useState([]);
   const [credits, setCredits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -34,13 +36,15 @@ export default function SellerRecords({ say, session }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [anRes, expRes, credRes] = await Promise.all([
+      const [anRes, expRes, credRes, incRes] = await Promise.all([
         api.get(ENDPOINTS.sellerAnalytics),
         api.get(ENDPOINTS.expenses),
         api.get(ENDPOINTS.credit).catch(() => []),
+        api.get(ENDPOINTS.incomes).catch(() => []),
       ]);
       setAnalytics(anRes);
       setExpenses(Array.isArray(expRes) ? expRes : expRes?.results || []);
+      setIncomes(Array.isArray(incRes) ? incRes : incRes?.results || []);
       setCredits(Array.isArray(credRes) ? credRes : credRes?.results || []);
     } catch {
     } finally {
@@ -90,12 +94,16 @@ export default function SellerRecords({ say, session }) {
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (line) => {
     try {
-      await api.delete(ENDPOINTS.expense(id));
+      await api.delete(line.income ? ENDPOINTS.income(line.id) : ENDPOINTS.expense(line.id));
       load();
     } catch {}
   };
+
+  // Money in (sales recorded by voice) and money out, newest first.
+  const lines = [...incomes.map((i) => ({ ...i, income: true })), ...expenses]
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.created_at || "").localeCompare(a.created_at || ""));
 
   const exportCsv = () => {
     const rows = [
@@ -107,7 +115,7 @@ export default function SellerRecords({ say, session }) {
       ["Net Profit (UGX)", analytics?.net_profit ?? 0],
       [],
       ["Date", "Crop", "Category", "Amount (UGX)"],
-      ...expenses.map((e) => [e.date, e.crop_name, e.category, e.amount]),
+      ...lines.map((e) => [e.date, e.crop_name, e.income ? "sale" : e.category, e.income ? e.amount : -e.amount]),
     ];
     const csv = rows.map((r) => r.join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -124,7 +132,8 @@ export default function SellerRecords({ say, session }) {
       <Head
         title={t("seller.records")}
         action={
-          <div className="row" style={{ gap: 8 }}>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <SpeakRecord onSaved={load} />
             <Button variant="outline" size="sm" onClick={exportCsv}>
               <Download size={14} /> {t("seller.export_csv")}
             </Button>
@@ -211,21 +220,23 @@ export default function SellerRecords({ say, session }) {
       <div className="card" style={{ marginTop: 14, padding: 14 }}>
         {loading ? (
           <div style={{ padding: 20, textAlign: "center", color: "var(--color-slate)" }}>{t("common.loading")}</div>
-        ) : expenses.length === 0 ? (
+        ) : lines.length === 0 ? (
           <div style={{ padding: 24, textAlign: "center", color: "var(--color-slate)" }}>{t("seller.no_records")}</div>
         ) : (
           <div className="stack" style={{ gap: 10 }}>
-            {expenses.map((e) => (
-              <div key={e.id} className="between" style={{ borderBottom: "1px solid var(--color-fog)", paddingBottom: 10, alignItems: "center" }}>
+            {lines.map((e) => (
+              <div key={`${e.income ? "i" : "e"}${e.id}`} className="between" style={{ borderBottom: "1px solid var(--color-fog)", paddingBottom: 10, alignItems: "center" }}>
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 600 }}>{tp(e.crop_name)}</div>
                   <div style={{ fontSize: 12, color: "var(--color-slate)" }}>
-                    {t(`seller.exp_${e.category}`)} · {e.date}
+                    {e.income ? t("stock.speak_kind_sale") : t(`seller.exp_${e.category}`)}
+                    {e.income && e.quantity ? ` · ${e.quantity.toLocaleString()} ${tu(e.unit)}` : ""} · {e.date}
+                    {e.spoken && <> · <Mic size={11} aria-label={t("stock.speak")} /></>}
                   </div>
                 </div>
                 <div className="row" style={{ gap: 10, alignItems: "center" }}>
-                  <strong style={{ fontSize: 14, color: "var(--color-alarm-red)" }}>−{ugx(e.amount)}</strong>
-                  <button onClick={() => handleDelete(e.id)} aria-label={t("common.delete")} style={{ background: "none", border: "none", color: "var(--color-slate)", cursor: "pointer", padding: 4 }}>
+                  <strong style={{ fontSize: 14, color: e.income ? "var(--color-forest-ink)" : "var(--color-alarm-red)" }}>{e.income ? "+" : "−"}{ugx(e.amount)}</strong>
+                  <button onClick={() => handleDelete(e)} aria-label={t("common.delete")} style={{ background: "none", border: "none", color: "var(--color-slate)", cursor: "pointer", padding: 4 }}>
                     <Trash2 size={15} />
                   </button>
                 </div>

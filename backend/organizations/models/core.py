@@ -15,7 +15,7 @@ LEGACY_PLANS = {"growth": "premium", "prime": "premium"}
 # Features unlocked by each plan. Higher plans include everything below them.
 PLAN_FEATURES = {
     "starter": ["supply_chain", "traceability", "financing", "projects_join"],
-    "premium": ["marketplace_selling", "projects_create", "analytics", "exports", "featured_products"],
+    "premium": ["marketplace_selling", "projects_create", "analytics", "exports", "featured_products", "voice_records"],
     "enterprise": ["trace_branding"],
 }
 

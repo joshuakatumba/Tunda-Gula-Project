@@ -11,7 +11,7 @@ import { useSite, SOLUTIONS, SOL_IMG } from "./SiteLayout";
 import { PhotoHero } from "./PhotoHero";
 import { Badge, Button, Card, Empty, ErrorNote, Kpi, Seg, Skeleton, StatusBadge, Table, date, dateTime, num, today, ugx, useFetch } from "../workspace/ui";
 
-const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "trace_branding"];
+const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "voice_records", "trace_branding"];
 
 /* ── pricing ──────────────────────────────────────────── */
 export function Pricing() {

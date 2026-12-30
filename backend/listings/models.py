@@ -260,11 +260,15 @@ class FarmExpense(models.Model):
         related_name="farm_expenses",
         limit_choices_to={"role": "seller"},
     )
+    # Set when a cooperative member recorded it for the organization; then it is the organization's, not theirs.
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name="farm_expenses")
     crop_name = models.CharField(max_length=120)
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     amount = models.PositiveIntegerField(help_text="Expense amount in UGX")
     note = models.CharField(max_length=200, blank=True, default="")
     date = models.DateField()
+    spoken = models.BooleanField(default=False, help_text="Recorded by voice and confirmed on the card")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -273,6 +277,32 @@ class FarmExpense(models.Model):
 
     def __str__(self):
         return f"{self.crop_name} ({self.category}) — UGX {self.amount:,}"
+
+
+class FarmIncome(models.Model):
+    """Money a farmer or cooperative got outside a TundaGula order: a sale at the market, to a neighbour..."""
+
+    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="farm_incomes",
+                               help_text="Whose record it is, or for a cooperative, who recorded it")
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name="farm_incomes")
+    listing = models.ForeignKey(Listing, on_delete=models.SET_NULL, null=True, blank=True, related_name="incomes")
+    crop_name = models.CharField(max_length=120, blank=True, default="")
+    quantity = models.PositiveIntegerField(null=True, blank=True)
+    unit = models.CharField(max_length=20, blank=True, default="")
+    amount = models.PositiveBigIntegerField(help_text="Money received in UGX")
+    note = models.CharField(max_length=200, blank=True, default="")
+    date = models.DateField()
+    spoken = models.BooleanField(default=False, help_text="Recorded by voice and confirmed on the card")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "tg_farm_incomes"
+        ordering = ["-date", "-created_at"]
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="farm_income_amount_positive")]
+
+    def __str__(self):
+        return f"{self.crop_name or 'Sale'} — UGX {self.amount:,}"
 
 
 class InputCreditRequest(models.Model):

@@ -1,4 +1,4 @@
-from rest_framework import viewsets, permissions, status
+from rest_framework import mixins, viewsets, permissions, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -10,12 +10,13 @@ from billing.limits import check_account
 from inventory.services import save_product_form
 from regions.filters import by_place
 
-from .models import Listing, PreHarvestPlan, FarmExpense, InputCreditRequest
+from .models import Listing, PreHarvestPlan, FarmExpense, FarmIncome, InputCreditRequest
 from .serializers import (
     ListingSerializer,
     ListingCreateSerializer,
     PreHarvestPlanSerializer,
     FarmExpenseSerializer,
+    FarmIncomeSerializer,
     InputCreditSerializer,
 )
 
@@ -263,10 +264,25 @@ class FarmExpenseViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         if getattr(self.request.user, "role", None) != "seller":
             return FarmExpense.objects.none()
-        return FarmExpense.objects.filter(seller=self.request.user)
+        return FarmExpense.objects.filter(seller=self.request.user, organization__isnull=True)
 
     def perform_create(self, serializer):
         serializer.save(seller=self.request.user)
+
+
+class FarmIncomeViewSet(mixins.DestroyModelMixin, viewsets.ReadOnlyModelViewSet):
+    """
+    /api/v1/listings/incomes/
+    A farmer's own sales outside TundaGula orders (saved from the voice confirm card). Deleting one does not
+    give the stock back: the stock book only takes new lines, so a wrong sale is fixed on the Stock screen.
+    """
+    serializer_class = FarmIncomeSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        if getattr(self.request.user, "role", None) != "seller":
+            return FarmIncome.objects.none()
+        return FarmIncome.objects.filter(seller=self.request.user, organization__isnull=True)
 
 
 def _compute_credit(seller):
@@ -276,7 +292,7 @@ def _compute_credit(seller):
         score += 20
     delivered_count = Order.objects.filter(seller=seller, status=Order.Status.DELIVERED).count()
     score += min(35, delivered_count * 7)
-    expense_count = FarmExpense.objects.filter(seller=seller).count()
+    expense_count = FarmExpense.objects.filter(seller=seller, organization__isnull=True).count()
     score += min(20, expense_count * 4)
     avg_rating = Rating.objects.filter(seller=seller).aggregate(avg=Avg("stars"))["avg"] or 0
     score += min(25, int(avg_rating * 5))
@@ -344,9 +360,12 @@ def seller_analytics(request):
 
     seller = request.user
     delivered = Order.objects.filter(seller=seller, status=Order.Status.DELIVERED)
-    total_revenue = delivered.aggregate(total=Sum(F("quantity") * F("price_per_unit")))["total"] or 0
+    order_revenue = delivered.aggregate(total=Sum(F("quantity") * F("price_per_unit")))["total"] or 0
+    incomes = FarmIncome.objects.filter(seller=seller, organization__isnull=True)
+    recorded_income = incomes.aggregate(total=Sum("amount"))["total"] or 0
+    total_revenue = order_revenue + recorded_income
 
-    expenses = FarmExpense.objects.filter(seller=seller)
+    expenses = FarmExpense.objects.filter(seller=seller, organization__isnull=True)
     total_expenses = expenses.aggregate(total=Sum("amount"))["total"] or 0
     net_profit = total_revenue - total_expenses
     margin_pct = round((net_profit / total_revenue) * 100, 1) if total_revenue > 0 else 0
@@ -355,6 +374,11 @@ def seller_analytics(request):
     crop_map = {}
     for row in delivered.values("item_name").annotate(rev=Sum(F("quantity") * F("price_per_unit"))):
         name = row["item_name"]
+        crop_map.setdefault(name, {"crop": name, "revenue": 0, "expenses": 0})
+        crop_map[name]["revenue"] += row["rev"] or 0
+
+    for row in incomes.exclude(crop_name="").values("crop_name").annotate(rev=Sum("amount")):
+        name = row["crop_name"]
         crop_map.setdefault(name, {"crop": name, "revenue": 0, "expenses": 0})
         crop_map[name]["revenue"] += row["rev"] or 0
 
@@ -412,6 +436,8 @@ def seller_analytics(request):
     credit = _compute_credit(seller)
     return Response({
         "total_revenue": total_revenue,
+        "order_revenue": order_revenue,
+        "recorded_income": recorded_income,
         "total_expenses": total_expenses,
         "net_profit": net_profit,
         "margin_pct": margin_pct,
