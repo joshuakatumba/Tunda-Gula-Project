@@ -31,6 +31,8 @@ urlpatterns = [
     path("api/v1/payments/", include("payments.urls")),
     path("api/v1/disputes/", include("disputes.urls")),
     path("api/v1/market/", include("market_data.urls")),
+    path("api/v1/inventory/", include("inventory.urls")),
+    path("api/v1/org/<slug:org_slug>/stock/", include("inventory.org_urls")),
     path("api/v1/org/", include("organizations.urls")),
     path("api/v1/platform/orgs/", platform_views.org_list, name="platform-org-list"),
     path("api/v1/platform/orgs/<slug:org_slug>/", platform_views.org_overview, name="platform-org-overview"),

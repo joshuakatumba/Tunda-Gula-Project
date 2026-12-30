@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "vici",
     "trade",
     "public_site",
+    "inventory",
 ]
 
 

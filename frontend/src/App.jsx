@@ -230,6 +230,7 @@ function LegacyApp() {
     ],
     seller: [
       { id: "listings", label: t("nav.listings"), icon: "bx-store-alt" },
+      { id: "stock", label: t("nav.stock"), icon: "bx-box" },
       { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
       { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
       { id: "records", label: t("nav.records"), icon: "bx-book-open" }
@@ -255,6 +256,7 @@ function LegacyApp() {
     seller: {
       tabs: [
         { id: "listings", label: t("nav.listings"), icon: "bx-store-alt" },
+        { id: "stock", label: t("nav.stock"), icon: "bx-box" },
         { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
         { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
         { id: "records", label: t("nav.records"), icon: "bx-book-open" }

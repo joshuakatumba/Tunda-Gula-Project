@@ -8,6 +8,7 @@ import { useOrg } from "../Shell";
 import { SELLER } from "../nav";
 import ResourcePage, { FormModal, PlanLock } from "../ResourcePage";
 import { FeeNote } from "../../components/FeeNote";
+import Stock from "./Stock";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Kpi, MiniChart, Modal, PageHeader, Pager, Skeleton, StatusBadge,
   Table, Tabs, date, num, plusDays, ugx, useFetch,
@@ -21,6 +22,7 @@ const DELIVERY = ["Motorcycle", "Motor truck", "Pickup"];
 export default function Marketplace() {
   const { section } = useParams();
   if (section === "products") return <Products />;
+  if (section === "stock") return <Stock />;
   if (section === "orders") return <Orders />;
   if (section === "quotations") return <Quotations />;
   if (section === "requests") return <BuyerRequests />;

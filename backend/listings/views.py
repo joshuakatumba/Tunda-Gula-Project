@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Sum, Avg, Count
 from django.utils import timezone
 from billing.limits import check_account
+from inventory.services import save_product_form
 
 from .models import Listing, PreHarvestPlan, FarmExpense, InputCreditRequest
 from .serializers import (
@@ -125,11 +126,17 @@ class ListingViewSet(viewsets.ModelViewSet):
         self._bust_listing_cache()
 
     def perform_update(self, serializer):
-        serializer.save()
+        # A changed quantity becomes one "count corrected" line in the stock book.
+        save_product_form(serializer, self.request.user)
         self._bust_listing_cache()
 
     def perform_destroy(self, instance):
-        instance.delete()
+        if instance.stock_movements.exists():
+            # The stock book keeps pointing at the product, so hide it instead of deleting it.
+            instance.is_active = False
+            instance.save(update_fields=["is_active"])
+        else:
+            instance.delete()
         self._bust_listing_cache()
 
     @staticmethod

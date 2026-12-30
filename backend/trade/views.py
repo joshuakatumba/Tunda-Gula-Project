@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 
 from billing.limits import check_account, check_org
 from config import throttles
+from inventory.services import record_sale
 from listings.models import Listing
 from notifications.sms import send_sms
 from orders.models import Order
@@ -404,8 +405,8 @@ class QuotationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
             batch_ref=f"QT-{uuid.uuid4().hex[:10].upper()}",
         )
         if listing:
-            listing.quantity -= q.quantity
-            listing.save(update_fields=["quantity"])
+            # Rule V4: one sale line in the stock book, through the one stock door (same lock order).
+            record_sale(order, listing, by=request.user)
         q.status, q.order = Quotation.Status.ACCEPTED, order
         q.save(update_fields=["status", "order"])
         if q.request_id:

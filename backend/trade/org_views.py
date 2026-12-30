@@ -18,6 +18,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from inventory.services import save_product_form
 from listings.models import Listing
 from orders.models import Order
 from orders.serializers import OrderSerializer
@@ -62,7 +63,7 @@ class OrgProductViewSet(OrgScopedMixin, viewsets.ModelViewSet):
     def perform_update(self, serializer):
         if serializer.validated_data.get("is_active") and not serializer.instance.is_active:
             check_plan_quota(self.org, "products")
-        listing = serializer.save()
+        listing = save_product_form(serializer, self.request.user)
         self.audit("product.updated", listing, f"Updated {listing.name}")
 
     def perform_destroy(self, instance):

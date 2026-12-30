@@ -25,6 +25,7 @@ from rest_framework.views import APIView
 from accounts.models import User
 from accounts.permissions import is_platform_admin
 from config import throttles
+from inventory.services import record_collection
 from accounts.utils import clean_phone
 from listings.models import Listing
 from notifications.sms import send_sms
@@ -410,6 +411,8 @@ class CollectionViewSet(
         )
         if advance:
             self._recover_input_credit(outgrower, advance)
+        # Rule V10: the kilograms go into the matching marketplace product's stock, when it is clear which one.
+        record_collection(rec, by=self.request.user)
         self.audit(
             "collection.recorded", rec,
             f"{weight} kg {crop_name} from {outgrower.full_name}",
