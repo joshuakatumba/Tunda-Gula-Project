@@ -61,9 +61,12 @@ class TradeFlowTests(TestCase):
                                      format="json").status_code, 201)
         cart = self.b.get("/api/v1/trade/cart/").data
         self.assertEqual((cart["count"], cart["total"]), (1, 1_600_000))
-        res = self.b.post("/api/v1/trade/cart/checkout/", {"delivery_mode": "Pickup"}, format="json")
+        res = self.b.post("/api/v1/trade/cart/checkout/", {}, format="json")
         self.assertEqual(res.status_code, 201)
-        self.assertEqual(len(res.data["orders"]), 1)
+        # The cart requests quotes (rule Q2): one request per product, and no order yet.
+        self.assertEqual(res.data["count"], 1)
+        self.assertEqual(res.data["requests"][0]["status"], "open")
+        self.assertFalse(Order.objects.exists())
         self.assertEqual(self.b.get("/api/v1/trade/cart/").data["count"], 0)
 
     def test_listing_products_needs_growth_plan(self):

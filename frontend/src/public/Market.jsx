@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Heart, ImageOff, MapPin, MessageSquare, Minus, Plus, QrCode, ShieldCheck, ShoppingCart, Trash2, UserPlus, Bookmark,
-  FileText, Eye, Megaphone, ChevronLeft,
+  FileText, Eye, Megaphone, ChevronLeft, Check, X, Wallet,
 } from "../icons";
 import "../styles/cart.css";
 import { PhotoHero } from "./PhotoHero";
@@ -11,6 +11,7 @@ import { api } from "../api/client";
 import { useI18n } from "../context/I18nContext";
 import { useSite } from "./SiteLayout";
 import { FormModal } from "../workspace/ResourcePage";
+import { FeeNote } from "../components/FeeNote";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Input, Pager, Seg, Select, Skeleton, Table, date, num, plusDays,
   ugx, useFetch,
@@ -164,11 +165,12 @@ export function ProductPage() {
                 </div>
               )}
               <div className="ws-row">
-                {!p.price_on_request && <Button variant="primary" icon={ShoppingCart} onClick={addToCart}>{v.in_cart ? t("mk.add_more") : t("mk.add_to_cart")}</Button>}
-                <Button variant={p.price_on_request ? "primary" : "secondary"} icon={FileText} onClick={() => requireAuth(() => setModal("rfq"))}>{t("mk.request_quote")}</Button>
+                <Button variant="primary" icon={FileText} onClick={() => requireAuth(() => setModal("rfq"))}>{t("mk.request_quote")}</Button>
+                {!p.price_on_request && <Button variant="secondary" icon={ShoppingCart} onClick={addToCart}>{v.in_cart ? t("mk.add_more") : t("mk.add_to_cart")}</Button>}
               </div>
+              <p className="ws-small ws-muted" style={{ margin: 0 }}>{t("q.how_it_works")}</p>
               <div className="ws-row">
-                {["interested", "sample", "question", "meeting"].map((k) => <Button key={k} size="sm" variant="ghost" onClick={() => requireAuth(() => setModal(k))}>{t(`ws.inquiry.${k}`)}</Button>)}
+                {["interested", "sample", "question"].map((k) => <Button key={k} size="sm" variant="ghost" onClick={() => requireAuth(() => setModal(k))}>{t(`ws.inquiry.${k}`)}</Button>)}
               </div>
             </>
           )}
@@ -211,12 +213,14 @@ export function ProductPage() {
           { name: "quantity", label: t("mk.qty_unit", { unit: p.unit }), type: "number", required: true, hint: t("mk.moq", { n: num(p.min_order_qty), unit: p.unit }), full: true },
           { name: "comment", label: t("mk.rfq_comment"), type: "textarea", hint: t("mk.rfq_comment_hint") },
         ]}
-        onSubmit={async (vals) => { await api.post("/trade/quotation-requests/", { listing: p.id, ...clean(vals) }); toast.success(t("mk.rfq_sent")); }} />}
+        onSubmit={async (vals) => {
+          await api.post("/trade/quotation-requests/", { listing: p.id, ...clean(vals) });
+          toast.success(t("mk.rfq_sent"), { action: { label: t("q.my_quotes"), onClick: () => navigate("/market/quotes") } });
+        }} />}
       {modal && modal !== "rfq" && <FormModal title={`${t(`ws.inquiry.${modal}`)} · ${p.name}`} onClose={() => setModal(null)} submitLabel={t("ws.msg.send")}
-        initial={{ message: "", preferred_date: modal === "meeting" ? plusDays(3) : "" }}
+        initial={{ message: "" }}
         fields={[
-          { name: "message", label: t("mk.message"), type: "textarea", required: modal === "question" || modal === "meeting", hint: t(`mk.inq_hint_${modal}`) },
-          ...(modal === "meeting" ? [{ name: "preferred_date", label: t("ws.sv.preferred_date"), type: "date", required: true }] : []),
+          { name: "message", label: t("mk.message"), type: "textarea", required: modal === "question", hint: t(`mk.inq_hint_${modal}`) },
         ]}
         onSubmit={async (vals) => {
           await api.post("/trade/inquiries/", { kind: modal, listing: p.id, ...clean(vals) });
@@ -233,7 +237,6 @@ export function Cart() {
   const navigate = useNavigate();
   const { data, loading, error, reload } = useFetch(user ? "/trade/cart/" : null);
   const orgs = useFetch(user ? "/org/" : null);
-  const [mode, setMode] = useState("Motorcycle");
   const [buyerOrg, setBuyerOrg] = useState("");
   const [busy, setBusy] = useState(false);
   const [placed, setPlaced] = useState(null);
@@ -244,8 +247,8 @@ export function Cart() {
     return (
       <section className="site-sec">
         <Card>
-          <Empty icon={ShoppingCart} title={t("mk.placed_title", { n: placed.orders.length })} text={t("mk.placed_d", { ref: placed.batch_ref, total: ugx(placed.total_amount) })}
-            action={<div className="ws-row"><Link to="/" className="ws-btn primary sm">{t("mk.view_orders")}</Link><Link to="/market" className="ws-btn secondary sm">{t("mk.keep_shopping")}</Link></div>} />
+          <Empty icon={FileText} title={t("q.requested_title", { n: placed.count })} text={t("q.requested_text")}
+            action={<div className="ws-row"><Link to="/market/quotes" className="ws-btn primary sm">{t("q.my_quotes")}</Link><Link to="/market" className="ws-btn secondary sm">{t("mk.keep_shopping")}</Link></div>} />
         </Card>
       </section>
     );
@@ -257,7 +260,7 @@ export function Cart() {
   const checkout = async () => {
     setBusy(true);
     try {
-      const res = await api.post("/trade/cart/checkout/", { delivery_mode: mode, ...(buyerOrg ? { buyer_org: buyerOrg } : {}) });
+      const res = await api.post("/trade/cart/checkout/", buyerOrg ? { buyer_org: buyerOrg } : {});
       setPlaced(res);
       refreshCart();
     } catch (e) { toast.error(e.message); } finally { setBusy(false); }
@@ -297,12 +300,12 @@ export function Cart() {
           </ul>
           <div className="cart-side">
             <div className="cart-sum">
-              <label className="ws-field"><span>{t("ws.f.delivery_mode")}</span><Select value={mode} onChange={(e) => setMode(e.target.value)} options={DELIVERY} /></label>
               {orgOptions.length > 0 && <label className="ws-field"><span>{t("mk.buy_as")}</span><Select value={buyerOrg} placeholder={t("mk.myself")} onChange={(e) => setBuyerOrg(e.target.value)} options={orgOptions} /></label>}
               <div className="cart-line"><span>{t("mk.sellers_n", { n: data.sellers.length })}</span><span className="cart-pill">{t("mk.agreed_later")}</span></div>
-              <div className="cart-line cart-total"><span>{t("mk.total")}</span><b>{ugx(data.total)}</b></div>
+              <div className="cart-line cart-total"><span>{t("q.estimate")}</span><b>{ugx(data.total)}</b></div>
+              <p className="ws-small ws-muted" style={{ margin: 0 }}>{t("q.cart_hint")}</p>
             </div>
-            <button className="cart-go" disabled={busy} onClick={checkout}>{busy ? "…" : t("mk.place_orders")}</button>
+            <button className="cart-go" disabled={busy} onClick={checkout}>{busy ? "…" : t("q.request_quotes")}</button>
           </div>
         </div>
       )}
@@ -361,8 +364,128 @@ export function PublicRequests() {
           { name: "incoterm", label: t("ws.f.incoterm"), type: "select", options: INCOTERMS },
           { name: "notes", label: t("ws.f.notes"), type: "textarea" },
         ]}
+        note={(v) => <FeeNote total={(Number(v.unit_price) || 0) * (Number(v.quantity) || quoting.quantity)} />}
         onSubmit={async (v) => { await api.post(`/trade/buyer-requests/${quoting.id}/respond/`, clean(v)); toast.success(t("ws.quote_sent")); list.reload(); }} />}
     </section>
     </>
+  );
+}
+
+
+/* ── my quotes: accept a quote, then pay (money is held until delivery) ── */
+const PAY_PROVIDERS = [["MTN", "MTN Mobile Money"], ["Airtel", "Airtel Money"]];
+
+export function MyQuotes() {
+  const { t } = useI18n();
+  const { user, requireAuth } = useSite();
+  const [tab, setTab] = useState("quotes");
+  const quotes = useFetch(user ? "/trade/quotations/" : null);
+  const reqs = useFetch(user && tab === "requests" ? "/trade/quotation-requests/" : null);
+  const orgs = useFetch(user ? "/org/" : null);
+  const [accepting, setAccepting] = useState(null);
+  const [paying, setPaying] = useState(null);
+
+  if (!user) return <section className="site-sec"><Card><Empty icon={FileText} title={t("q.signin")} action={<Button variant="primary" onClick={() => requireAuth(() => {})}>{t("nav.login")}</Button>} /></Card></section>;
+  const orgOptions = asList(orgs.data).map((o) => [o.slug, o.name]);
+  const decline = async (q) => {
+    try { await api.post(`/trade/quotations/${q.id}/decline/`); toast.success(t("q.declined")); quotes.reload(); } catch (e) { toast.error(e.message); }
+  };
+  const cancel = async (r) => {
+    try { await api.post(`/trade/quotation-requests/${r.id}/cancel/`); reqs.reload(); } catch (e) { toast.error(e.message); }
+  };
+  const list = asList(quotes.data);
+
+  return (
+    <section className="site-sec" style={{ paddingTop: 32 }}>
+      <div className="cart-head"><h1>{t("q.my_quotes")}</h1></div>
+      <Seg value={tab} onChange={setTab} options={[["quotes", t("q.tab_quotes")], ["requests", t("q.tab_requests")]]} />
+      <div style={{ marginTop: 16 }}>
+        {tab === "quotes" && (quotes.error ? <ErrorNote error={quotes.error} onRetry={quotes.reload} /> : !quotes.data ? <Skeleton rows={4} /> : !list.length
+          ? <Card><Empty icon={FileText} title={t("q.none")} text={t("q.none_text")} action={<Link to="/market" className="ws-btn primary sm">{t("ws.browse_market")}</Link>} /></Card>
+          : <ul className="quote-list">{list.map((q) => (
+            <li key={q.id} className={`quote-card q-${q.status}${q.is_expired ? " q-expired" : ""}`}>
+              <div className="quote-main">
+                <b className="quote-name">{q.product_name}</b>
+                <span className="ws-small ws-muted">{q.seller_name}</span>
+                <span className="ws-small">{num(q.quantity)} {q.unit} · {ugx(q.unit_price)} {t("per", { unit: q.unit })}</span>
+                <span className="ws-small ws-muted">{q.is_expired && q.status === "pending" ? t("q.expired") : t("ws.valid_until_d", { d: date(q.valid_until) })}</span>
+              </div>
+              <div className="quote-side">
+                <b className="quote-total ws-num">{ugx(q.total)}</b>
+                {q.status === "pending" && !q.is_expired && (
+                  <div className="ws-row">
+                    <Button size="sm" variant="ghost" icon={X} onClick={() => decline(q)}>{t("ws.decline")}</Button>
+                    <Button size="sm" variant="primary" icon={Check} onClick={() => setAccepting(q)}>{t("q.accept")}</Button>
+                  </div>
+                )}
+                {q.status === "accepted" && q.order && <PayButton orderId={q.order} onPay={setPaying} />}
+                {q.status !== "pending" && q.status !== "accepted" && <Badge>{t(`q.status_${q.status}`)}</Badge>}
+              </div>
+            </li>
+          ))}</ul>)}
+        {tab === "requests" && (reqs.error ? <ErrorNote error={reqs.error} onRetry={reqs.reload} /> : !reqs.data ? <Skeleton rows={4} /> : !asList(reqs.data).length
+          ? <Card><Empty icon={FileText} title={t("q.no_requests")} /></Card>
+          : <ul className="quote-list">{asList(reqs.data).map((r) => (
+            <li key={r.id} className="quote-card">
+              <div className="quote-main">
+                <b className="quote-name">{r.product_name}</b>
+                <span className="ws-small ws-muted">{r.seller_name}</span>
+                <span className="ws-small">{num(r.quantity)} {r.unit} · {date(r.created_at)}</span>
+              </div>
+              <div className="quote-side">
+                <Badge tone={r.status === "quoted" ? "brand" : undefined}>{t(`q.req_${r.status}`)}</Badge>
+                {(r.status === "open" || r.status === "quoted") && <Button size="sm" variant="ghost" onClick={() => cancel(r)}>{t("ws.cancel")}</Button>}
+              </div>
+            </li>
+          ))}</ul>)}
+      </div>
+
+      {accepting && <FormModal title={t("q.accept_title", { x: accepting.product_name })} onClose={() => setAccepting(null)} submitLabel={t("q.accept")}
+        intro={<p className="ws-muted" style={{ margin: 0 }}>{t("q.accept_intro", { total: ugx(accepting.total) })}</p>}
+        initial={{ delivery_mode: "Motor truck", buyer_org: "" }}
+        fields={[
+          { name: "delivery_mode", label: t("ws.f.delivery_mode"), type: "select", options: DELIVERY, required: true },
+          ...(orgOptions.length ? [{ name: "buyer_org", label: t("mk.buy_as"), type: "select", options: orgOptions, placeholder: t("mk.myself") }] : []),
+        ]}
+        onSubmit={async (v) => {
+          const res = await api.post(`/trade/quotations/${accepting.id}/accept/`, clean(v));
+          quotes.reload();
+          setPaying(res.order);
+        }} />}
+      {paying && <PayModal order={paying} onClose={() => setPaying(null)} onPaid={() => { setPaying(null); quotes.reload(); }} />}
+    </section>
+  );
+}
+
+function PayButton({ orderId, onPay }) {
+  const { t } = useI18n();
+  const { data } = useFetch(`/orders/${orderId}/`);
+  if (!data) return null;
+  if (data.is_paid) return <Badge tone="ok">{t("q.paid")}</Badge>;
+  return <Button size="sm" variant="primary" icon={Wallet} onClick={() => onPay(data)}>{t("q.pay", { amount: ugx(data.total + (data.delivery_fee || 0)) })}</Button>;
+}
+
+function PayModal({ order, onClose, onPaid }) {
+  const { t } = useI18n();
+  const { user } = useSite();
+  const amount = order.total + (order.delivery_fee || 0);
+  return (
+    <FormModal title={t("q.pay_title")} onClose={onClose} submitLabel={t("q.pay", { amount: ugx(amount) })}
+      intro={<div className="ws-stack" style={{ gap: 4 }}>
+        <span>{order.item_name} · {num(order.quantity)} {order.unit}</span>
+        <span className="ws-muted ws-small">{t("q.goods")} {ugx(order.total)} · {t("q.delivery")} {ugx(order.delivery_fee || 0)}</span>
+        <b className="ws-num" style={{ fontSize: 20 }}>{ugx(amount)}</b>
+        <span className="ws-small ws-muted">{t("q.held_note")}</span>
+      </div>}
+      initial={{ provider: "MTN", phone: user?.phone || "" }}
+      fields={[
+        { name: "provider", label: t("q.pay_with"), type: "select", options: PAY_PROVIDERS, required: true },
+        { name: "phone", label: t("auth.phone"), required: true, placeholder: "0772 000 000" },
+      ]}
+      onSubmit={async (v) => {
+        await api.post("/payments/initiate/", { order: order.id, provider: v.provider, phone: v.phone, amount });
+        toast.success(t("q.pay_sent"));
+        onPaid();
+      }} />
   );
 }

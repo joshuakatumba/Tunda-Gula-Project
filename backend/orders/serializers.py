@@ -42,6 +42,8 @@ class OrderSerializer(serializers.ModelSerializer):
             return obj.harvest_plan.category
         return "Vegetables"
 
+    is_paid = serializers.SerializerMethodField()
+
     class Meta:
         model = Order
         fields = [
@@ -51,9 +53,13 @@ class OrderSerializer(serializers.ModelSerializer):
             "buyer", "buyer_name", "seller", "seller_name",
             "listing", "harvest_plan",
             "rating", "thumbnail", "category",
-            "placed_at", "accepted_at", "delivered_at",
+            "placed_at", "accepted_at", "delivered_at", "is_paid",
         ]
         read_only_fields = fields
+
+    def get_is_paid(self, obj):
+        """Money is held by TundaGula (or already released) for this order."""
+        return obj.payments.filter(status__in=["held", "released"]).exists()
 
 
 class OrderCreateSerializer(serializers.ModelSerializer):

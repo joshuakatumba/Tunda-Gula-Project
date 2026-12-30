@@ -7,6 +7,7 @@ import { useI18n } from "../../context/I18nContext";
 import { useOrg } from "../Shell";
 import { SELLER } from "../nav";
 import ResourcePage, { FormModal, PlanLock } from "../ResourcePage";
+import { FeeNote } from "../../components/FeeNote";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Kpi, MiniChart, Modal, PageHeader, Pager, Skeleton, StatusBadge,
   Table, Tabs, date, num, plusDays, ugx, useFetch,
@@ -167,6 +168,7 @@ export function QuoteModal({ title, defaults = {}, onSubmit, onClose }) {
         { name: "incoterm", label: t("ws.f.incoterm"), type: "select", options: INCOTERMS },
         { name: "notes", label: t("ws.f.notes"), type: "textarea" },
       ]}
+      note={(v) => <FeeNote total={(Number(v.unit_price) || 0) * (Number(v.quantity) || Number(defaults.quantity) || 0)} />}
       onSubmit={(v) => onSubmit(clean(v))} />
   );
 }

@@ -20,8 +20,16 @@ class OrderApiTests(TestCase):
         self.addCleanup(patcher.stop)
 
     def test_order_goes_from_placed_to_delivered(self):
+        # Direct buying is closed (rule Q2): the order comes from an accepted quote.
         r = self.b.post("/api/v1/orders/", {"listing": self.listing.pk, "quantity": 10, "delivery_mode": "Motorcycle"}, format="json")
-        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.status_code, 410)
+        qr = self.b.post("/api/v1/trade/quotation-requests/", {"listing": self.listing.pk, "quantity": 10}, format="json")
+        self.assertEqual(qr.status_code, 201, qr.content)
+        q = self.s.post(f"/api/v1/trade/quotation-requests/{qr.data['id']}/quote/",
+                        {"unit_price": 1000, "valid_until": "2999-01-01"}, format="json")
+        self.assertEqual(q.status_code, 201, q.content)
+        a = self.b.post(f"/api/v1/trade/quotations/{q.data['id']}/accept/", {"delivery_mode": "Motorcycle"}, format="json")
+        self.assertEqual(a.status_code, 200, a.content)
         order = Order.objects.get()
         for client in (self.s, self.b):
             self.assertEqual(client.get("/api/v1/orders/").status_code, 200)

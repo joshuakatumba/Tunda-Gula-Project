@@ -7,8 +7,9 @@ import { Button } from "../components/ui/Button";
 import { Select } from "../components/ui/Select";
 import { FilterChips } from "../components/FilterChips";
 import { useI18n } from "../context/I18nContext";
+import QuoteRequests from "./QuoteRequests";
 
-export default function SellerOrders({ myOrders, commission, setOrders, advance }) {
+export default function SellerOrders({ myOrders, commission, setOrders, advance, say }) {
   const { t, tp, tu } = useI18n();
   const [filter, setFilter] = useState("All");
   const [busyId, setBusyId] = useState(null);
@@ -32,6 +33,7 @@ export default function SellerOrders({ myOrders, commission, setOrders, advance 
   return (
     <>
       <Head title={t("seller.orders")} />
+      <QuoteRequests say={say} />
       <div style={{ marginBottom: 16 }}>
         <FilterChips
           options={[

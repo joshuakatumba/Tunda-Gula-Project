@@ -84,7 +84,7 @@ function SpecRows({ f, value, onChange, error }) {
   );
 }
 
-export function FormModal({ title, fields, initial, onSubmit, onClose, submitLabel, wide, intro }) {
+export function FormModal({ title, fields, initial, onSubmit, onClose, submitLabel, wide, intro, note }) {
   const { t } = useI18n();
   const form = useForm(initial);
   const save = async (e) => {
@@ -103,6 +103,7 @@ export function FormModal({ title, fields, initial, onSubmit, onClose, submitLab
     </>}>
       {intro && <div style={{ marginBottom: 24 }}>{intro}</div>}
       <form onSubmit={save}><AutoForm fields={fields} form={form} /><button type="submit" hidden /></form>
+      {note && note(form.values)}
     </Modal>
   );
 }

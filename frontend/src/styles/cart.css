@@ -39,3 +39,16 @@
   .cart-img { width: 64px; height: 64px; border-radius: 16px; grid-row: span 2; }
   .cart-qty { grid-column: 2; }
 }
+
+/* My quotes: one card per quote, price on the right */
+.quote-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.quote-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; background: #fff; border: 1px solid var(--border-subtle, #e3e6e0); border-radius: 16px; }
+.quote-card.q-expired, .quote-card.q-declined, .quote-card.q-withdrawn { opacity: .65; }
+.quote-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.quote-name { font-size: 16px; }
+.quote-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.quote-total { font-size: 18px; }
+@media (max-width: 600px) {
+  .quote-card { flex-direction: column; align-items: stretch; }
+  .quote-side { align-items: flex-start; }
+}

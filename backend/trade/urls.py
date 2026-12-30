@@ -19,5 +19,6 @@ urlpatterns = [
     path("suppliers/", views.MySuppliersView.as_view(), name="trade-suppliers"),
     path("suppliers/<int:supplier_id>/<str:kind>/", views.SupplierToggleView.as_view(), name="trade-supplier-toggle"),
     path("summary/", views.TradeSummaryView.as_view(), name="trade-summary"),
+    path("fee-preview/", views.fee_preview, name="trade-fee-preview"),
     path("", include(router.urls)),
 ]

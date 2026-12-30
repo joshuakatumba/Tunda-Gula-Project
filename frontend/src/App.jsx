@@ -340,6 +340,7 @@ const PublicPages = {
   Product: React.lazy(() => import("./public/Market").then((m) => ({ default: m.ProductPage }))),
   Cart: React.lazy(() => import("./public/Market").then((m) => ({ default: m.Cart }))),
   Requests: React.lazy(() => import("./public/Market").then((m) => ({ default: m.PublicRequests }))),
+  Quotes: React.lazy(() => import("./public/Market").then((m) => ({ default: m.MyQuotes }))),
 };
 const OrgPicker = React.lazy(() => import("./workspace/OrgPicker"));
 const Shell = React.lazy(() => import("./workspace/Shell"));
@@ -383,6 +384,7 @@ export default function App() {
         <Route path="/market" element={<Public><PublicPages.MarketHome /></Public>} />
         <Route path="/market/p/:slug" element={<Public><PublicPages.Product /></Public>} />
         <Route path="/market/cart" element={<Public><PublicPages.Cart /></Public>} />
+        <Route path="/market/quotes" element={<Public><PublicPages.Quotes /></Public>} />
         <Route path="/market/requests" element={<Public><PublicPages.Requests /></Public>} />
         <Route path="/national" element={<Public><PublicPages.National /></Public>} />
         <Route path="/" element={<LegacyApp />} />

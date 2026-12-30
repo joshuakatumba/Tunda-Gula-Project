@@ -84,7 +84,7 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
   return <><Head
     title={t("buyer.marketplace")}
     action={cart.length > 0 ? <Button variant="primary" onClick={onCheckout}>
-              {t("buyer.basket")} · {ugx(cartTotal)} ({cart.length})
+              {t("q.request_quotes")} ({cart.length})
             </Button> : void 0}
   /><div style={{ position: "sticky", top: 56, zIndex: 30, background: "var(--color-paper)", padding: "8px 0 12px" }}><div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><div style={{ flex: 1, position: "relative" }}><Bx name="bx-search" style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: "var(--color-slate)" }} /><input
     value={f.q}
