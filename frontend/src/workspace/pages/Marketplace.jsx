@@ -9,6 +9,7 @@ import { SELLER } from "../nav";
 import ResourcePage, { FormModal, PlanLock } from "../ResourcePage";
 import { FeeNote } from "../../components/FeeNote";
 import Stock from "./Stock";
+import { RatingBadge } from "../../components/RatingBadge";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Kpi, MiniChart, Modal, PageHeader, Pager, Skeleton, StatusBadge,
   Table, Tabs, date, num, plusDays, ugx, useFetch,
@@ -122,6 +123,7 @@ function Orders() {
   const { base, can } = useOrg();
   const [tab, setTab] = useState("sales");
   const [page, setPage] = useState(1);
+  const [rating, setRating] = useState(null);
   const list = useFetch(`${base}/${tab === "sales" ? "sales-orders" : "purchase-orders"}/?page=${page}`);
   const rows = asList(list.data);
   const move = async (o, step) => {
@@ -139,7 +141,10 @@ function Orders() {
     columns.push({
       key: "_actions", label: "", render: (o) => (
         o.status === "placed" ? <Button size="sm" variant="primary" onClick={() => move(o, "accept")}>{t("ws.accept")}</Button>
-          : o.status === "accepted" ? <Button size="sm" onClick={() => move(o, "dispatch")}>{t("ws.dispatch")}</Button> : null
+          : o.status === "accepted" ? <Button size="sm" onClick={() => move(o, "dispatch")}>{t("ws.dispatch")}</Button>
+            : o.status === "delivered" ? (o.buyer_rating
+              ? <span className="ws-small ws-muted">{t("seller.rate_buyer_done", { stars: o.buyer_rating.stars })}</span>
+              : <Button size="sm" icon={Star} onClick={() => setRating(o)}>{t("seller.rate_buyer")}</Button>) : null
       ),
     });
   }
@@ -153,6 +158,19 @@ function Orders() {
             action={tab === "purchases" && <Link className="ws-btn primary sm" to="/market">{t("ws.browse_market")}</Link>} />} />
         <Pager data={list.data} page={page} setPage={setPage} />
       </Card>
+      {rating && <FormModal title={t("seller.rate_buyer_title")} onClose={() => setRating(null)} submitLabel={t("seller.rate_buyer_submit")}
+        intro={<><b>ORD-{rating.id} · {rating.item_name} · {rating.buyer_name}</b><p className="ws-small ws-muted" style={{ margin: "8px 0 0" }}>{t("seller.rate_buyer_hint")}</p></>}
+        initial={{ stars: "", comment: "" }}
+        fields={[
+          { name: "stars", label: t("seller.rate_buyer_stars"), type: "select", required: true, full: true,
+            options: [5, 4, 3, 2, 1].map((n) => [String(n), t(`seller.stars_${n}`)]) },
+          { name: "comment", label: t("seller.rate_buyer_comment"), type: "textarea", hint: t("seller.rate_buyer_private") },
+        ]}
+        onSubmit={async (v) => {
+          await api.post(`${base}/sales-orders/${rating.id}/rate-buyer/`, { stars: Number(v.stars), comment: v.comment || "" });
+          toast.success(t("seller.rate_buyer_saved"));
+          list.reload();
+        }} />}
     </>
   );
 }
@@ -195,7 +213,7 @@ function Quotations() {
   };
 
   const reqCols = [
-    { key: "product_name", label: t("ws.f.product_name"), render: (r) => (<>{r.product_name}<span className="sub">{tab === "received" ? r.buyer_name : r.seller_name}</span></>) },
+    { key: "product_name", label: t("ws.f.product_name"), render: (r) => (<>{r.product_name}<span className="sub">{tab === "received" ? <>{r.buyer_name} · <RatingBadge rating={r.buyer_rating} who="buyer" style={{ fontSize: "inherit" }} /></> : r.seller_name}</span></>) },
     { key: "quantity", label: t("ws.f.quantity"), num: true, render: (r) => `${num(r.quantity)} ${r.unit}` },
     { key: "comment", label: t("ws.f.notes"), render: (r) => r.comment || "—" },
     { key: "status", label: t("ws.status"), render: (r) => <StatusBadge status={r.status} /> },
@@ -210,7 +228,7 @@ function Quotations() {
     },
   ];
   const quoteCols = [
-    { key: "product_name", label: t("ws.f.product_name"), render: (q) => (<>{q.product_name}<span className="sub">{tab === "sent" ? q.buyer_name : q.seller_name}</span></>) },
+    { key: "product_name", label: t("ws.f.product_name"), render: (q) => (<>{q.product_name}<span className="sub">{tab === "sent" ? q.buyer_name : <>{q.seller_name} · <RatingBadge rating={q.seller_rating} who="seller" style={{ fontSize: "inherit" }} /></>}</span></>) },
     { key: "quantity", label: t("ws.f.quantity"), num: true, render: (q) => `${num(q.quantity)} ${q.unit}` },
     { key: "unit_price", label: t("ws.f.price_per_unit"), num: true, render: (q) => ugx(q.unit_price) },
     { key: "total", label: t("ws.total"), num: true, render: (q) => ugx(q.total) },
@@ -327,7 +345,7 @@ function RequestQuotes({ req, onClose }) {
           {data.map((q) => (
             <div key={q.id} className="ws-list-item" style={{ paddingLeft: 0, paddingRight: 0 }}>
               <div className="main">
-                <div className="t">{q.seller_name}</div>
+                <div className="t">{q.seller_name} <RatingBadge rating={q.seller_rating} who="seller" /></div>
                 <div className="s">{ugx(q.unit_price)} {t("per", { unit: q.unit })} · {num(q.quantity)} {q.unit} · {q.incoterm} · {t("ws.valid_until_d", { d: date(q.valid_until) })}</div>
                 {q.notes && <div className="s">{q.notes}</div>}
               </div>

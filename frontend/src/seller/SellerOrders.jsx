@@ -8,11 +8,28 @@ import { Select } from "../components/ui/Select";
 import { FilterChips } from "../components/FilterChips";
 import { useI18n } from "../context/I18nContext";
 import QuoteRequests from "./QuoteRequests";
+import RateBuyerModal from "./RateBuyerModal";
+import { api } from "../api/client";
+import { ENDPOINTS } from "../api/endpoints";
+import { formatApiError } from "../utils/errorHandler";
 
 export default function SellerOrders({ myOrders, commission, setOrders, advance, say }) {
   const { t, tp, tu } = useI18n();
   const [filter, setFilter] = useState("All");
   const [busyId, setBusyId] = useState(null);
+  const [rating, setRating] = useState(null);
+
+  const rateBuyer = async ({ stars, comment }) => {
+    const id = String(rating.id).replace("ORD-", "");
+    try {
+      await api.post(ENDPOINTS.orderRateBuyer(id), { stars, comment });
+      setOrders((os) => os.map((x) => (x.id === rating.id ? { ...x, buyerStars: stars } : x)));
+      setRating(null);
+      say?.(t("seller.rate_buyer_saved"), "success");
+    } catch (e) {
+      say?.(formatApiError(e), "error");
+    }
+  };
 
   const filtered = useMemo(() => {
     if (filter === "All") return myOrders;
@@ -85,10 +102,21 @@ export default function SellerOrders({ myOrders, commission, setOrders, advance,
                   )}
                 </div>
               )}
+
+              {o.type === "order" && o.status === "delivered" && (
+                <div className="row" style={{ marginTop: 12, gap: 8, alignItems: "center" }}>
+                  {o.buyerStars ? (
+                    <span style={{ fontSize: 13, color: "var(--color-slate)" }}>{t("seller.rate_buyer_done", { stars: o.buyerStars })}</span>
+                  ) : (
+                    <Button variant="outline" size="sm" onClick={() => setRating(o)}>{t("seller.rate_buyer")}</Button>
+                  )}
+                </div>
+              )}
             </div>
           ))
         )}
       </div>
+      {rating && <RateBuyerModal order={rating} onClose={() => setRating(null)} onSubmit={rateBuyer} />}
     </>
   );
 }
