@@ -35,6 +35,8 @@ export const ENDPOINTS = {
   sellerAnalytics: "/listings/seller/analytics/",
   expenses: "/listings/expenses/",
   expense: (id) => `/listings/expenses/${id}/`,
+  incomes: "/listings/incomes/",
+  income: (id) => `/listings/incomes/${id}/`,
   credit: "/listings/credit/",
   // ── Stock (a farmer's own products) ──────────────────────────────
   stock: "/inventory/stock/",

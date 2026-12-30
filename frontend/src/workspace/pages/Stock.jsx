@@ -6,14 +6,16 @@ import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";
 import { useOrg } from "../Shell";
 import { SELLER } from "../nav";
+import { SpeakRecord, useSpokenRecords } from "../../components/SpeakRecord";
 import {
-  asList, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Pager, Select, Table, dateTime, num, useFetch,
+  asList, Badge, Button, Card, Empty, Field, Input, Kpi, Modal, PageHeader, Pager, Select, Table, date, dateTime, num, ugx, useFetch,
 } from "../ui";
 
 /** The cooperative's stock: what is left of each product, buttons to add or remove stock, and the stock book. */
 export default function Stock() {
   const { t } = useI18n();
-  const { base, can, to } = useOrg();
+  const { base, can, to, slug } = useOrg();
+  const spoken = useSpokenRecords(slug);
   const [page, setPage] = useState(1);
   const [product, setProduct] = useState("");
   const [bookPage, setBookPage] = useState(1);
@@ -55,7 +57,8 @@ export default function Stock() {
 
   return (
     <>
-      <PageHeader title={t("ws.nav.stock")} description={t("ws.stock.sub")} />
+      <PageHeader title={t("ws.nav.stock")} description={t("ws.stock.sub")}
+        actions={<SpeakRecord org={slug} access={spoken} onSaved={() => { list.reload(); book.reload(); }} />} />
       <Card pad={false}>
         <Table columns={columns} rows={rows} loading={list.loading} error={list.error} onRetry={list.reload}
           empty={<Empty icon={Warehouse} title={t("stock.empty")} text={t("ws.stock.empty_text")}
@@ -72,6 +75,8 @@ export default function Stock() {
           empty={<Empty icon={Warehouse} title={t("ws.stock.book_empty")} />} />
         <Pager data={book.data} page={bookPage} setPage={setBookPage} />
       </Card>
+
+      {spoken.book && <MoneyBook book={spoken.book} />}
 
       {moving && <MoveModal {...moving} base={base} onClose={() => setMoving(null)}
         onDone={() => { list.reload(); book.reload(); }} />}
@@ -117,5 +122,29 @@ function MoveModal({ product, kind, base, onClose, onDone }) {
       </Field>
       {kind === "harvest" && <p className="ws-muted" style={{ marginBottom: 0 }}>{t("ws.stock.collections_note")}</p>}
     </Modal>
+  );
+}
+
+/** Money the cooperative recorded by voice: totals and the latest lines. */
+function MoneyBook({ book }) {
+  const { t } = useI18n();
+  const columns = [
+    { key: "date", label: t("ws.date"), render: (r) => date(r.date) },
+    { key: "what", label: t("stock.speak_what"), render: (r) => (<>{r.type === "income" ? t("stock.speak_kind_sale") : t("stock.speak_kind_expense")}
+      <span className="sub">{[r.what, r.quantity ? `${num(r.quantity)} ${r.unit}` : "", r.category && r.category !== "other" ? t(`seller.exp_${r.category}`) : ""].filter(Boolean).join(" · ")}</span></>) },
+    { key: "amount", label: t("stock.speak_money"), num: true, render: (r) => (
+      <strong style={{ color: r.type === "income" ? "var(--ws-ok, #1a7f37)" : "var(--ws-danger, #b42318)" }}>{r.type === "income" ? "+" : "−"}{ugx(r.amount)}</strong>) },
+    { key: "by", label: t("ws.stock.by"), render: (r) => r.by || "—" },
+  ];
+  return (
+    <Card title={t("stock.speak_book")} pad={false}>
+      <div className="ws-row" style={{ padding: 16, gap: 16, flexWrap: "wrap" }}>
+        <Kpi label={t("stock.speak_money_in")} value={ugx(book.income)} />
+        <Kpi label={t("stock.speak_money_out")} value={ugx(book.expenses)} />
+        <Kpi label={t("seller.net_profit")} value={ugx(book.net)} />
+      </div>
+      <Table columns={columns} rows={book.lines.map((r) => ({ ...r, key: `${r.type}${r.id}` }))} rowKey="key"
+        empty={<Empty icon={Warehouse} title={t("stock.speak_book_empty")} text={t("stock.speak_hint")} />} />
+    </Card>
   );
 }

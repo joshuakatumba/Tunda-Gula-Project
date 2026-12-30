@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Listing, ListingPhoto, PreHarvestPlan, FarmExpense, InputCreditRequest
+from .models import Listing, ListingPhoto, PreHarvestPlan, FarmExpense, FarmIncome, InputCreditRequest
 
 
 class ListingPhotoSerializer(serializers.ModelSerializer):
@@ -135,8 +135,17 @@ class FarmExpenseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = FarmExpense
-        fields = ["id", "crop_name", "category", "amount", "note", "date", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        fields = ["id", "crop_name", "category", "amount", "note", "date", "spoken", "created_at"]
+        read_only_fields = ["id", "spoken", "created_at"]
+
+
+class FarmIncomeSerializer(serializers.ModelSerializer):
+    """Money received outside a TundaGula order. Read-only here: it is written from the voice confirm card."""
+
+    class Meta:
+        model = FarmIncome
+        fields = ["id", "crop_name", "quantity", "unit", "amount", "note", "date", "spoken", "created_at"]
+        read_only_fields = fields
 
 
 class InputCreditSerializer(serializers.ModelSerializer):

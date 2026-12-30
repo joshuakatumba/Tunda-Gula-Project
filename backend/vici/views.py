@@ -9,9 +9,9 @@ from rest_framework.viewsets import GenericViewSet
 
 from billing import limits
 from config import throttles
-from organizations.permissions import ADMIN_ROLES, ALL_ROLES, OrgScopedMixin, get_membership
+from organizations.permissions import ADMIN_ROLES, ALL_ROLES, OrgScopedMixin, get_membership, record_audit
 
-from . import agent, local_model, sunbird, translator
+from . import agent, local_model, spoken_records, sunbird, translator
 from .languages import BUILT_IN, CODES, LANGUAGES
 from .models import OrgLesson, Phrase, TranslationCorrection
 
@@ -334,3 +334,85 @@ class SpeakView(Voice, APIView):
         resp = HttpResponse(audio, content_type=ctype)
         resp["Cache-Control"] = "no-store"
         return resp
+
+
+# ── speak, and the records update themselves (Premium) ──────────────────────
+
+class _OrgFromRequest:
+    """Records go to the organization named in ?org= or the body's "org", or else to the farmer's own book."""
+
+    def org_of(self, request):
+        slug = request.query_params.get("org") or (request.data.get("org") if hasattr(request.data, "get") else "")
+        if not slug:
+            return None, None
+        membership = get_membership(request.user, slug)
+        return membership.organization, membership
+
+
+class SpokenRecordsView(_OrgFromRequest, APIView):
+    """
+    GET /vici/records/?org=<slug> — may this person record by voice here, their products, and for an
+    organization its money book. Never refused: the app uses "allowed" to show the mic or the upgrade note.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        org, membership = self.org_of(request)
+        why = spoken_records.refusal(org, membership) if org else spoken_records.personal_refusal(request.user)
+        body = {"allowed": why is None, "why": why, "voice": sunbird.is_configured()}
+        if why is None:
+            body["products"] = spoken_records.product_rows(request.user, org)
+            if org:
+                body["book"] = spoken_records.org_book(org)
+        return Response(body)
+
+
+class RecordTextSerializer(serializers.Serializer):
+    text = serializers.CharField(max_length=1000)
+    org = serializers.CharField(max_length=64, required=False, allow_blank=True)
+
+
+class RecordDraftView(_OrgFromRequest, APIView):
+    """POST /vici/records/draft/ {text, org} — read what was said into a record for the confirm card. Saves nothing."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [throttles.Vici]
+
+    def post(self, request):
+        s = RecordTextSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        org, membership = self.org_of(request)
+        spoken_records.check(request.user, org, membership)
+        return Response(spoken_records.draft(s.validated_data["text"], request.user, org))
+
+
+class RecordSaveSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=["sale", "expense", "harvest", "loss"])
+    amount = serializers.IntegerField(min_value=1, max_value=spoken_records.MAX_INCOME, required=False, allow_null=True)
+    quantity = serializers.IntegerField(min_value=1, max_value=spoken_records.MAX_QUANTITY, required=False,
+                                        allow_null=True)
+    unit = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    listing = serializers.IntegerField(required=False, allow_null=True)
+    product = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    category = serializers.ChoiceField(choices=["seeds", "fertilizer", "labor", "transport", "other"], required=False,
+                                       allow_blank=True)
+    date = serializers.DateField(required=False)
+    org = serializers.CharField(max_length=64, required=False, allow_blank=True)
+
+
+class RecordSaveView(_OrgFromRequest, APIView):
+    """POST /vici/records/save/ — save the record the person confirmed on the card. The only way one is written."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [throttles.Vici]
+
+    def post(self, request):
+        s = RecordSaveSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        org, membership = self.org_of(request)
+        result = spoken_records.save(request.user, org, membership, s.validated_data)
+        if org:
+            record_audit(request, org, "records.spoken", summary=f"Recorded by voice: {result['summary']}",
+                         data={k: result[k] for k in ("stock", "income", "expense")})
+        return Response(result, status=status.HTTP_201_CREATED)
