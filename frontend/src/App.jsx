@@ -324,12 +324,12 @@ function LegacyApp() {
       </div>
     );
   }
-  return <div className="tg">{screen === "landing" ? <Suspense fallback={<LazyFallback />}><Landing t={t} signedIn={!!session} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense> : <><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><LanguageMenu /><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>{session.role !== "admin" && <Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link>}<Link to="/market" className="tb-ctl tb-text desktop-only">{t("site.marketplace")}</Link><AccountMenu
+  return <div className="tg">{screen === "landing" ? <Suspense fallback={<LazyFallback />}><Landing t={t} signedIn={!!session} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense> : <><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><LanguageMenu /><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>{session.role === "seller" && <Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link>}<Link to="/market" className="tb-ctl tb-text desktop-only">{t("site.marketplace")}</Link><AccountMenu
     userName={session.name}
     onLogout={signOut}
     items={[
       { id: "profile", label: t("nav.profile"), icon: User, onSelect: () => setProfileOpen(true) },
-      ...(session.role === "admin" ? [] : [{ id: "workspace", label: t("site.workspace"), icon: LayoutGrid, onSelect: () => navigate("/app") }]),
+      ...(session.role !== "seller" ? [] : [{ id: "workspace", label: t("site.workspace"), icon: LayoutGrid, onSelect: () => navigate("/app") }]),
       { id: "market", label: t("site.marketplace"), icon: Store, onSelect: () => navigate("/market") },
     ]}
   /><span className="tg-menu-wrap"><MobileNav
@@ -382,6 +382,13 @@ function RequireAuth({ children }) {
   return <Suspense fallback={<LazyFallback />}>{children}</Suspense>;
 }
 
+/* Business workspaces are for farmers and cooperatives (sellers) only. */
+function RequireSeller({ children }) {
+  const { user } = useAuth();
+  if (user && user.role !== "seller") return <Navigate to="/" replace />;
+  return children;
+}
+
 
 
 /** Counts which pages are opened, by route pattern. The admin's own use is not counted. */
@@ -399,8 +406,8 @@ export default function App() {
     <>
       <ActivityTracker />
       <Routes>
-        <Route path="/app" element={<RequireAuth><Public><OrgPicker /></Public></RequireAuth>} />
-        <Route path="/app/:orgSlug/*" element={<RequireAuth><Shell /></RequireAuth>} />
+        <Route path="/app" element={<RequireAuth><RequireSeller><Public><OrgPicker /></Public></RequireSeller></RequireAuth>} />
+        <Route path="/app/:orgSlug/*" element={<RequireAuth><RequireSeller><Shell /></RequireSeller></RequireAuth>} />
         <Route path="/platform" element={<Public><PublicPages.Platform /></Public>} />
         <Route path="/pricing" element={<Public><PublicPages.Pricing /></Public>} />
         <Route path="/solutions/:slug" element={<Public><PublicPages.Solution /></Public>} />

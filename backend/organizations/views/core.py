@@ -242,6 +242,8 @@ class MemberViewSet(OrgScopedMixin, viewsets.ModelViewSet):
             raise ValidationError({"identifier": "No TundaGula account uses this email or phone. Ask them to sign up first."})
         if is_platform_admin(target):
             raise ValidationError({"identifier": OrgMembership.ADMIN_REFUSED})
+        if target.role == "buyer":
+            raise ValidationError({"identifier": OrgMembership.BUYER_REFUSED})
 
         existing = OrgMembership.objects.filter(organization=self.org, user=target).first()
         if existing and existing.is_active:

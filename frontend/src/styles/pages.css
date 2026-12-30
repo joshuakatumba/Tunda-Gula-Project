@@ -88,3 +88,16 @@ html .tbl th { white-space: nowrap; }
 html .tbl td { overflow-wrap: normal; word-break: normal; }
 html .tbl td .row { flex-wrap: nowrap !important; align-items: center; }
 html .tbl td:last-child { white-space: nowrap; }
+
+/* Profit calculator: one even row of fields, same height, button lined up */
+.tg-calc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
+.tg-calc .ws-field { margin: 0; min-width: 0; }
+html .tg-calc :is(input, select, .ws-input, .ws-select) { height: 48px; min-height: 48px; width: 100%; }
+html .tg-calc select { padding-right: 40px; text-overflow: ellipsis; }
+html .tg-calc > button { height: 48px; min-height: 48px; padding: 0 24px; white-space: nowrap; }
+@media (max-width: 767px) {
+  .tg-calc { grid-template-columns: 1fr 1fr; }
+  .tg-calc > button { grid-column: 1 / -1; width: 100%; }
+}
+/* a disabled main button stays dark, just faded, not grey */
+html :is(.ws-btn.primary, .btn-primary, button.primary):disabled { background: var(--tg-ink, #111); color: #fff; opacity: .35; }

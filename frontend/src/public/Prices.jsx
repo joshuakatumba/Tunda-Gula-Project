@@ -82,7 +82,7 @@ export function ProfitCalculator() {
 
   return (
     <div className="ws-stack" style={{ gap: 16 }}>
-      <form className="ws-row" onSubmit={run} style={{ alignItems: "end" }}>
+      <form className="tg-calc" onSubmit={run}>
         <Field label={t("prices.crop")}><Select value={crop} options={crops.map((c) => [c, tp(c)])} onChange={set("crop")} /></Field>
         <Field label={t("prices.quantity")}><Input type="number" min="1" inputMode="numeric" value={f.quantity} onChange={set("quantity")} placeholder="500" /></Field>
         <Field label={t("prices.from")}><Select value={from} options={regionOpts} onChange={set("from")} /></Field>
