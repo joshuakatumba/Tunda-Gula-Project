@@ -11,6 +11,7 @@ import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { formatApiError } from "../utils/errorHandler";
 import { useI18n } from "../context/I18nContext";
+import PriceSheetUpload from "./PriceSheetUpload";
 const fmtUgx = (n) => `UGX ${Number(n).toLocaleString()}`;
 export default function AdminReports({ listings, say }) {
   const { t } = useI18n();
@@ -99,7 +100,7 @@ export default function AdminReports({ listings, say }) {
     ["users", t("admin.user_reg_title"), t("admin.user_reg_desc"), ENDPOINTS.reportUsersCsv, `user-registrations-${stamp}.csv`],
     ["gmv", t("admin.gmv_title"), t("admin.gmv_desc"), ENDPOINTS.reportGmvCsv, `gmv-summary-${stamp}.csv`]
   ];
-  return <><Head title={t("admin.reports_title")} /><div className="grid g2" style={{ marginBottom: 32 }}>{reportCards.map(([key, n, d, path, file]) => <div className="card" key={key}><h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "var(--color-obsidian)" }}>{n}</h3><p style={{ margin: "6px 0 16px", fontSize: "13px", color: "var(--color-slate)", minHeight: "36px" }}>{d}</p><Button
+  return <><Head title={t("admin.reports_title")} /><PriceSheetUpload say={say} /><div className="grid g2" style={{ marginBottom: 32 }}>{reportCards.map(([key, n, d, path, file]) => <div className="card" key={key}><h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "var(--color-obsidian)" }}>{n}</h3><p style={{ margin: "6px 0 16px", fontSize: "13px", color: "var(--color-slate)", minHeight: "36px" }}>{d}</p><Button
     variant="outline"
     style={{ width: "100%" }}
     disabled={exporting === key}

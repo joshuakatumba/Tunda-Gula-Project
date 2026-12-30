@@ -238,7 +238,8 @@ function LegacyApp() {
       { id: "stock", label: t("nav.stock"), icon: "bx-box" },
       { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
       { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
-      { id: "records", label: t("nav.records"), icon: "bx-book-open" }
+      { id: "records", label: t("nav.records"), icon: "bx-book-open" },
+      { id: "prices", label: t("nav.prices"), icon: "bx-line-chart" }
     ],
     admin: [
       { id: "verify", label: t("nav.verify"), icon: "bx-check-shield" },
@@ -264,8 +265,11 @@ function LegacyApp() {
         { id: "listings", label: t("nav.listings"), icon: "bx-store-alt" },
         { id: "stock", label: t("nav.stock"), icon: "bx-box" },
         { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
-        { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
-        { id: "records", label: t("nav.records"), icon: "bx-book-open" }
+        { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" }
+      ],
+      moreTabs: [
+        { id: "records", label: t("nav.records"), icon: "bx-book-open" },
+        { id: "prices", label: t("nav.prices"), icon: "bx-line-chart" }
       ]
     },
     admin: {
@@ -352,6 +356,7 @@ const PublicPages = {
   Cart: React.lazy(() => import("./public/Market").then((m) => ({ default: m.Cart }))),
   Requests: React.lazy(() => import("./public/Market").then((m) => ({ default: m.PublicRequests }))),
   Quotes: React.lazy(() => import("./public/Market").then((m) => ({ default: m.MyQuotes }))),
+  Prices: React.lazy(() => import("./public/Prices")),
 };
 const OrgPicker = React.lazy(() => import("./workspace/OrgPicker"));
 const Shell = React.lazy(() => import("./workspace/Shell"));
@@ -409,6 +414,7 @@ export default function App() {
         <Route path="/market/quotes" element={<Public><PublicPages.Quotes /></Public>} />
         <Route path="/market/requests" element={<Public><PublicPages.Requests /></Public>} />
         <Route path="/national" element={<Public><PublicPages.National /></Public>} />
+        <Route path="/prices" element={<Public><PublicPages.Prices /></Public>} />
         <Route path="/" element={<LegacyApp />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
