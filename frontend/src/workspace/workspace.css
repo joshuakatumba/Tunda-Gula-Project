@@ -58,6 +58,11 @@
 .ws-link svg { flex: none; }
 .ws-link .lock { margin-left: auto; color: var(--g-400); }
 .ws-link .count { margin-left: auto; font-size: 12px; font-weight: 600; background: var(--brand); color: var(--accent); border-radius: var(--r-pill); padding: 0 8px; }
+/* Each menu section has its own color (tokens in tundagula.css) */
+.ws-group[data-tone] .ws-group-h { color: var(--sec); }
+.ws-group[data-tone] .ws-group-h::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sec); }
+.ws-group[data-tone] .ws-link svg { color: var(--sec); }
+.ws-group[data-tone] .ws-link.active { background: var(--sec-soft); color: var(--sec); }
 @media (min-width: 901px) { /* a desktop choice: the phone menu always shows names */
   .ws.collapsed .ws-org-name, .ws.collapsed .ws-org-plan, .ws.collapsed .ws-group-h span,
   .ws.collapsed .ws-group-h .chev, .ws.collapsed .ws-link span, .ws.collapsed .ws-link .lock, .ws.collapsed .ws-link .count, .ws.collapsed .ws-side-foot span { display: none; }
@@ -438,3 +443,18 @@ body:has(> .live) .ws-top .vici-ctls, body:has(> .ws-drawer.vici) .ws-top .vici-
   .ws-skel, .ws .spin, .site .spin { animation: none; }
   .ws-side, .ws-group-h .chev, .ws-btn, .mk-card, .ws-link { transition: none; }
 }
+
+/* Phones: the same bottom bar as the web app; Vici sits above it */
+.ws .bottom-nav { z-index: 60; }
+@media (max-width: 767px) {
+  .ws .ws-content { padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
+  .ws-top .vici-ctls { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .live, .live.small { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Solutions menu: compact, an icon, a name and one short line each */
+.site-mega-in { padding: 12px 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px; }
+.site-mega a { align-items: center; gap: 10px; padding: 8px 10px; }
+.site-mega a > div:last-child { min-width: 0; }
+.site-mega .ic { width: 32px; height: 32px; background: var(--sec-soft, var(--color-linen-mist)); color: var(--sec, var(--brand)); }
+.site-mega small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }

@@ -14,6 +14,7 @@ export const PROJECT = ["owner", "manager", "field_officer"];
 /**
  * Sidebar groups. `feature` marks plan-gated write features (shown with a lock
  * when missing); `orgTypes` hides items that only apply to some organizations.
+ * `tone` is the section's color (highlight, icon and heading), see workspace.css.
  */
 export const NAV = [
   {
@@ -23,7 +24,7 @@ export const NAV = [
     ],
   },
   {
-    id: "marketplace", label: "ws.nav.marketplace", items: [
+    id: "marketplace", label: "ws.nav.marketplace", tone: "clay", items: [
       { path: "marketplace/products", label: "ws.nav.products", icon: Package, feature: "marketplace_selling" },
       { path: "marketplace/stock", label: "ws.nav.stock", icon: Warehouse },
       { path: "marketplace/orders", label: "ws.nav.orders", icon: ShoppingCart },
@@ -33,7 +34,7 @@ export const NAV = [
     ],
   },
   {
-    id: "scm", label: "ws.nav.scm", items: [
+    id: "scm", label: "ws.nav.scm", tone: "leaf", items: [
       { path: "scm/farmers", label: "ws.nav.farmers", icon: Users },
       { path: "scm/collections", label: "ws.nav.collections", icon: Scale },
       { path: "scm/procurement", label: "ws.nav.procurement", icon: ClipboardList },
@@ -48,13 +49,13 @@ export const NAV = [
     ],
   },
   {
-    id: "trace", label: "ws.nav.trace", items: [
+    id: "trace", label: "ws.nav.trace", tone: "sky", items: [
       { path: "trace/batches", label: "ws.nav.batches", icon: Boxes },
       { path: "trace/shipments", label: "ws.nav.shipments", icon: Route },
     ],
   },
   {
-    id: "finance", label: "ws.nav.finance", items: [
+    id: "finance", label: "ws.nav.finance", tone: "gold", items: [
       { path: "finance/applications", label: "ws.nav.applications", icon: Landmark, roles: FINANCE },
       { path: "finance/financiers", label: "ws.nav.financiers", icon: Banknote },
       { path: "finance/products", label: "ws.nav.fin_products", icon: Package, orgTypes: ["financier"] },
@@ -62,7 +63,7 @@ export const NAV = [
     ],
   },
   {
-    id: "more", label: "ws.nav.more", items: [
+    id: "more", label: "ws.nav.projects_group", tone: "plum", items: [
       { path: "projects", label: "ws.nav.projects", icon: FolderKanban },
       { path: "services/mine", label: "ws.nav.services", icon: Wrench },
       { path: "services/requests", label: "ws.nav.service_requests", icon: Inbox },
@@ -70,6 +71,14 @@ export const NAV = [
       { path: "reports", label: "ws.nav.reports", icon: FileBarChart, roles: FINANCE, feature: "exports" },
     ],
   },
+];
+
+/** Phone bottom bar: Home, Farmers, Sales, Money. Tabs the person's role cannot open are left out. */
+export const TABS = [
+  { path: "dashboard", label: "ws.nav.home", icon: LayoutDashboard },
+  { path: "scm/farmers", label: "ws.nav.farmers", icon: Users },
+  { path: "marketplace/orders", label: "ws.nav.sales", icon: ShoppingCart },
+  { path: "scm/payouts", label: "ws.nav.money", icon: Wallet },
 ];
 
 export const SETTINGS_ITEM = { path: "settings/general", label: "ws.nav.settings", icon: Settings };

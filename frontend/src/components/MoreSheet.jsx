@@ -1,8 +1,8 @@
-import { Bx } from "./Bx";
+import { Bx, TabIcon } from "./Bx";
 import React, { useEffect } from "react";
 import { useI18n } from "../context/I18nContext";
 
-export const MoreSheet = ({ tabs, activeId, onChange, onClose }) => {
+export const MoreSheet = ({ tabs, sections, activeId, onChange, onClose }) => {
   const { t } = useI18n();
   useEffect(() => {
     const prevBody = document.body.style.overflow;
@@ -48,25 +48,30 @@ export const MoreSheet = ({ tabs, activeId, onChange, onClose }) => {
           </button>
         </div>
         <div className="modal-b" style={{ padding: "8px 20px calc(24px + env(safe-area-inset-bottom, 0px))" }}>
-          <div className="sidebar-nav">
-            {tabs.map((tab) => {
-              const isActive = activeId === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  className={`sidebar-nav-item ${isActive ? "active" : ""}`}
-                  onClick={() => {
-                    onChange(tab.id);
-                    onClose();
-                  }}
-                >
-                  <Bx name={tab.icon} />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {(sections || [{ id: "all", tabs }]).map((sec) => (
+            <div key={sec.id} className="more-sec" data-tone={sec.tone}>
+              {sec.label && <h3 className="more-sec-h">{sec.label}</h3>}
+              <div className="sidebar-nav">
+                {sec.tabs.map((tab) => {
+                  const isActive = activeId === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={`sidebar-nav-item ${isActive ? "active" : ""}`}
+                      onClick={() => {
+                        onChange(tab.id);
+                        onClose();
+                      }}
+                    >
+                      <TabIcon icon={tab.icon} />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

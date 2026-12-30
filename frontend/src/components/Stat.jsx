@@ -1,4 +1,17 @@
-export const Stat = ({ label, value, sub }) => <div
+/** Number colors by meaning: money gold, waiting clay, losses red, information sky. */
+export const TONE_COLOR = {
+  money: "var(--color-gold)",
+  wait: "var(--color-clay)",
+  loss: "var(--color-tomato)",
+  info: "var(--color-sky)",
+};
+
+/** Money amounts ("UGX ...") are gold unless a tone is given. */
+export const valueTone = (value, tone) => tone || (typeof value === "string" && value.startsWith("UGX") ? "money" : null);
+
+export const Stat = ({ label, value, sub, tone }) => {
+  const color = TONE_COLOR[valueTone(value, tone)];
+  return <div
   style={{
     background: "var(--color-paper)",
     border: "1px solid var(--color-fog)",
@@ -17,8 +30,9 @@ export const Stat = ({ label, value, sub }) => <div
 }}>{label}</div><div style={{
   fontFamily: "var(--font-inter)",
   fontSize: "var(--fs-stat)",
-  fontWeight: 700,
-  color: "var(--color-obsidian)",
+  fontWeight: color ? 600 : 700,
+  color: color || "var(--color-obsidian)",
+  fontVariantNumeric: "tabular-nums",
   letterSpacing: "-0.3px",
   margin: "8px 0 4px"
 }}>{value}</div>{sub && <div style={{
@@ -26,3 +40,4 @@ export const Stat = ({ label, value, sub }) => <div
   fontSize: "12px",
   color: "var(--color-pebble)"
 }}>{sub}</div>}</div>;
+};

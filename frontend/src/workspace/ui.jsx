@@ -16,9 +16,9 @@ export const asList = (res) => (Array.isArray(res) ? res : res?.results || []);
 
 const TONES = {
   ok: ["paid", "approved", "active", "delivered", "pass", "accepted", "completed", "open", "verified", "sent"],
-  warn: ["pending", "pending_payment", "under_review", "conditional", "quoted", "in_transit", "picked_up", "out_for_delivery", "new", "placed"],
+  warn: ["pending", "pending_payment", "under_review", "conditional", "quoted", "new", "placed"],
   danger: ["failed", "declined", "rejected", "fail", "cancelled", "suspended", "withdrawn", "expired"],
-  info: ["assigned", "submitted", "closed", "reserved"],
+  info: ["assigned", "submitted", "closed", "reserved", "in_transit", "picked_up", "out_for_delivery"],
 };
 export function toneFor(status) {
   for (const [tone, list] of Object.entries(TONES)) if (list.includes(status)) return tone;
@@ -139,10 +139,11 @@ export const Card = ({ title, action, children, pad = true, className = "" }) =>
   </section>
 );
 
-export const Kpi = ({ label, value, sub }) => (
+/** tone: money (gold), wait (clay), loss (red), info (sky). Amounts in UGX are money unless told otherwise. */
+export const Kpi = ({ label, value, sub, tone }) => (
   <div className="ws-kpi">
     <div className="ws-label">{label}</div>
-    <div className="v">{value}</div>
+    <div className={`v ${tone || (typeof value === "string" && value.startsWith("UGX") ? "money" : "")}`}>{value}</div>
     {sub && <div className="s">{sub}</div>}
   </div>
 );

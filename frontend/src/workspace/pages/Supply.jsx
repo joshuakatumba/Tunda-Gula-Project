@@ -440,7 +440,7 @@ function InputCredit() {
       {loading && !data ? <Skeleton /> : error ? <ErrorNote error={error} onRetry={reload} /> : (
         <>
           <div className="ws-grid k4">
-            <Kpi label={t("ws.scm.outstanding")} value={ugx(data.total_outstanding)} sub={t("ws.scm.farmers_owing", { n: data.farmers.length })} />
+            <Kpi label={t("ws.scm.outstanding")} value={ugx(data.total_outstanding)} tone="wait" sub={t("ws.scm.farmers_owing", { n: data.farmers.length })} />
           </div>
           <Card pad={false}>
             <Table rowKey="outgrower" rows={data.farmers} columns={[
