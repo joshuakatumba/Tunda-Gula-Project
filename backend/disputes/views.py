@@ -40,7 +40,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
         dispute.resolved_at = timezone.now()
         dispute.save()
 
-        from payments.models import Payment, Payout, PlatformSettings
+        from payments.models import Payment, Payout
         payment = Payment.objects.filter(order=dispute.order, status="held").first()
         action_type = str(request.data.get("action", "")).lower()
         res_lower = resolution.lower()
@@ -57,10 +57,10 @@ class DisputeViewSet(viewsets.ModelViewSet):
             elif action_type == "release":
                 payment.status = "released"
                 payment.save(update_fields=["status"])
-                settings_obj = PlatformSettings.load()
-                commission_rate = settings_obj.commission_rate
+                from payments.fees import rate_for, split_fee
+                commission_rate = rate_for(dispute.order)
                 gross_amount = payment.amount
-                commission_amount = int(gross_amount * (commission_rate / 100))
+                commission_amount, net_amount = split_fee(gross_amount, commission_rate)
                 Payout.objects.get_or_create(
                     order=dispute.order,
                     defaults={
@@ -68,7 +68,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
                         "gross_amount": gross_amount,
                         "commission_rate": commission_rate,
                         "commission_amount": commission_amount,
-                        "net_amount": gross_amount - commission_amount,
+                        "net_amount": net_amount,
                         "status": "sent",
                         "payout_phone": dispute.order.seller.phone or "",
                         "sent_at": timezone.now(),

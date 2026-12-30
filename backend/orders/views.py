@@ -127,19 +127,17 @@ class OrderViewSet(viewsets.ModelViewSet):
         order.delivered_at = timezone.now()
         order.save(update_fields=["status", "delivered_at"])
 
-        from payments.models import Payment, Payout, PlatformSettings
+        from payments.models import Payment, Payout
         payment = Payment.objects.filter(order=order, status="held").first()
         net_amount = 0
         if payment:
             payment.status = "released"
             payment.save(update_fields=["status"])
 
-            settings_obj = PlatformSettings.load()
-            # Anti-bypass B2B tier: 2% fee on recurring B2B contracts, standard commission otherwise
-            commission_rate = 2.0 if order.is_repeat_b2b else settings_obj.commission_rate
+            from payments.fees import rate_for, split_fee
+            commission_rate = rate_for(order)
             gross_amount = payment.amount
-            commission_amount = int(gross_amount * (commission_rate / 100))
-            net_amount = gross_amount - commission_amount
+            commission_amount, net_amount = split_fee(gross_amount, commission_rate)
 
             Payout.objects.get_or_create(
                 order=order,

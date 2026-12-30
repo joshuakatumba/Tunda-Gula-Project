@@ -11,3 +11,4 @@ twilio>=9.0.0,<10.0.0
 django-redis>=5.4.0,<6.0
 requests>=2.31,<3.0
 anthropic>=2.22,<3.0
+hypothesis>=6.100,<7.0  # property tests: rules checked against thousands of generated inputs

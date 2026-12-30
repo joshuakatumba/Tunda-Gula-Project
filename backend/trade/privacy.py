@@ -12,7 +12,9 @@ from django.db.models.signals import pre_save
 
 HIDDEN = "[contact hidden: deal through TundaGula]"
 
-_SEP = r"[\s.\-()]*"
+# Anything people put between digits to dodge a filter: spaces, dots, dashes,
+# brackets, commas, slashes, stars, underscores, bars, new lines.
+_SEP = r"[\s.\-(),/*_|]*"
 CONTACT_PATTERNS = [
     # Emails, including "name at gmail dot com" spellings.
     re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.I),
@@ -20,7 +22,9 @@ CONTACT_PATTERNS = [
     # Chat and call links.
     re.compile(r"(?:https?://)?(?:wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com|t\.me|telegram\.me)/\S*", re.I),
     # Ugandan mobile numbers: +256 7xx xxx xxx, 256..., 07xx xxx xxx, with any spacing.
-    re.compile(r"(?<!\d)(?:\+?256|0)" + _SEP + r"7(?:" + _SEP + r"\d){8}(?!\d)"),
+    # The start is what makes it a phone and not a price: 0 (or the letter O), 256, +256 or 00256,
+    # optionally followed by "(0)". A price never starts that way.
+    re.compile(r"(?<![\w])(?:\+?" + _SEP + r"(?:00)?256(?:" + _SEP + r"\(0\))?|[0Oo])" + _SEP + r"7(?:" + _SEP + r"\d){8}(?!\d)"),
     # Any other long run of digits that reads like a phone number (9 to 13 digits,
     # spaces or dashes allowed, but no thousands commas, so prices survive).
     re.compile(r"(?<![\d,])\+?\d(?:[\s\-]?\d){8,12}(?![\d,])"),
