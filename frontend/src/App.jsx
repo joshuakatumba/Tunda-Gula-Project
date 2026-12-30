@@ -240,7 +240,8 @@ function LegacyApp() {
       { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
       { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
       { id: "records", label: t("nav.records"), icon: "bx-book-open" },
-      { id: "prices", label: t("nav.prices"), icon: "bx-line-chart" }
+      { id: "prices", label: t("nav.prices"), icon: "bx-line-chart" },
+      { id: "insights", label: t("nav.insights"), icon: "bx-map" }
     ],
     admin: [
       { id: "verify", label: t("nav.verify"), icon: "bx-check-shield" },
@@ -272,7 +273,8 @@ function LegacyApp() {
       moreTabs: [
         { id: "stock", label: t("nav.stock"), icon: "bx-box" },
         { id: "payouts", label: t("nav.payouts"), icon: "bx-receipt" },
-        { id: "prices", label: t("nav.prices"), icon: "bx-line-chart" }
+        { id: "prices", label: t("nav.prices"), icon: "bx-line-chart" },
+        { id: "insights", label: t("nav.insights"), icon: "bx-map" }
       ]
     },
     admin: {

@@ -236,3 +236,66 @@ class CropSpoilage(models.Model):
 
     def __str__(self):
         return f"{self.crop}: {self.spoilage_pct}% lost, {self.kg_per_unit} kg/unit"
+
+
+class PriceWatch(models.Model):
+    """A Premium farmer (or a cooperative member, for the cooperative's stock) asked to be told when
+    a crop's regional price moves by `threshold_pct` or more. Empty region means every region."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="price_watches")
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name="price_watches",
+                                     help_text="Set when made in a cooperative workspace: its stock is mentioned")
+    crop = models.CharField(max_length=100)
+    region = models.CharField(max_length=10, choices=REGION_CHOICES, null=True, blank=True,
+                              help_text="Empty means every region")
+    threshold_pct = models.PositiveSmallIntegerField(default=15, help_text="Tell me when the price moves this % or more")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "tg_price_watches"
+        ordering = ["crop", "region"]
+        constraints = [
+            # Empty organization or region are kept to one row by the API (update_or_create).
+            models.UniqueConstraint(fields=["user", "organization", "crop", "region"], name="one_watch_per_crop_region"),
+            models.CheckConstraint(condition=models.Q(threshold_pct__gte=1, threshold_pct__lte=100),
+                                   name="price_watch_threshold_1_to_100"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} watches {self.crop} ({self.region or 'all regions'}) at {self.threshold_pct}%"
+
+
+class PriceMoveAlert(models.Model):
+    """One price move told to one person: shown in the app and sent by SMS. At most one per person,
+    crop and region a day, and never twice for the same price."""
+
+    watch = models.ForeignKey(PriceWatch, on_delete=models.SET_NULL, null=True, blank=True, related_name="alerts")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="price_alerts")
+    crop = models.CharField(max_length=100)
+    unit = models.CharField(max_length=20)
+    region = models.CharField(max_length=10, choices=REGION_CHOICES)
+    price = models.PositiveIntegerField()
+    previous_price = models.PositiveIntegerField()
+    change_pct = models.IntegerField(help_text="Rounded % change from the previous price")
+    price_date = models.DateField()
+    previous_date = models.DateField()
+    stock_quantity = models.PositiveIntegerField(null=True, blank=True)
+    message = models.CharField(max_length=320)
+    sent_on = models.DateField(db_index=True)
+    sms_sent = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "tg_price_move_alerts"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "crop", "region", "sent_on"], name="one_price_alert_per_day"),
+            models.UniqueConstraint(fields=["user", "crop", "unit", "region", "price_date"],
+                                    name="one_price_alert_per_price"),
+        ]
+
+    def __str__(self):
+        return f"{self.user}: {self.crop} {self.region} {self.change_pct:+d}% ({self.sent_on})"

@@ -98,7 +98,7 @@ class World:
                                                      "district": "Lira"}, format="json")
         assert r.status_code == 201, r.content
         self.org = Organization.objects.get(slug=r.data["slug"])
-        Organization.objects.filter(pk=self.org.pk).update(plan="growth")
+        Organization.objects.filter(pk=self.org.pk).update(plan="premium")
         self.org.refresh_from_db()
         for u, role in ((self.clerk, "clerk"), (self.officer, "field_officer"), (self.viewer, "viewer")):
             OrgMembership.objects.create(organization=self.org, user=u, role=role)

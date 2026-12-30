@@ -276,7 +276,7 @@ function Wallet() {
   );
 }
 
-const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "voice_records", "trace_branding"];
+const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "voice_records", "market_insights", "trace_branding"];
 
 function Billing() {
   const { t } = useI18n();
@@ -311,6 +311,7 @@ function Billing() {
       <div className="ws-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         {plans.data.map((p) => {
           const price = period === "monthly" ? p.monthly_ugx : p.yearly_ugx;
+            const free = p.plan === "starter"; // Starter is free
           const current = p.plan === org.plan;
           const up = order.indexOf(p.plan) > order.indexOf(org.plan);
           return (
@@ -319,7 +320,7 @@ function Billing() {
                 <div style={{ fontWeight: 700, fontSize: 16 }}>{t(`org.plan_${p.plan}`)}</div>
                 <div className="ws-small ws-muted">{t(`ws.plan_d.${p.plan}`)}</div>
               </div>
-              <div className="amt">{price ? ugx(price) : t("ws.st.contact_us")}{price ? <span className="ws-small ws-muted" style={{ fontWeight: 500 }}> / {t(period === "monthly" ? "ws.st.mo" : "ws.st.yr")}</span> : null}</div>
+              <div className="amt">{free ? t("site.free") : price ? ugx(price) : t("ws.st.contact_us")}{price && !free ? <span className="ws-small ws-muted" style={{ fontWeight: 500 }}> / {t(period === "monthly" ? "ws.st.mo" : "ws.st.yr")}</span> : null}</div>
               <PlanLimits limits={p.limits} />
               <ul>{FEATURE_ORDER.filter((f) => p.features.includes(f)).map((f) => <li key={f}><CheckIcon size={16} /> {t(`ws.feature.${f}`)}</li>)}</ul>
               <div style={{ marginTop: "auto" }}>

@@ -9,6 +9,7 @@ import { SELLER } from "../nav";
 import ResourcePage, { FormModal, PlanLock } from "../ResourcePage";
 import { FeeNote } from "../../components/FeeNote";
 import Stock from "./Stock";
+import Insights from "../../components/Insights";
 import { RatingBadge } from "../../components/RatingBadge";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Kpi, MiniChart, Modal, PageHeader, Pager, Skeleton, StatusBadge,
@@ -27,7 +28,20 @@ export default function Marketplace() {
   if (section === "orders") return <Orders />;
   if (section === "quotations") return <Quotations />;
   if (section === "requests") return <BuyerRequests />;
+  if (section === "insights") return <MarketInsights />;
   return <Analytics />;
+}
+
+/* ── where and when to sell (Premium) ─────────────────── */
+function MarketInsights() {
+  const { t } = useI18n();
+  const { slug } = useOrg();
+  return (
+    <>
+      <PageHeader title={t("ins.title")} description={t("ins.lead")} />
+      <Insights org={slug} />
+    </>
+  );
 }
 
 /* ── products ─────────────────────────────────────────── */

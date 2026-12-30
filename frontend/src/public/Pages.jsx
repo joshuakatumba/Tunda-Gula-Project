@@ -12,7 +12,7 @@ import { useSite, useSolutions, SOL_IMG } from "./SiteLayout";
 import { PhotoHero } from "./PhotoHero";
 import { Badge, Button, Card, Empty, ErrorNote, Kpi, Seg, Skeleton, StatusBadge, Table, date, dateTime, num, today, ugx, useFetch } from "../workspace/ui";
 
-const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "voice_records", "trace_branding"];
+const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "voice_records", "market_insights", "trace_branding"];
 
 /* ── pricing ──────────────────────────────────────────── */
 export function Pricing() {
@@ -30,6 +30,7 @@ export function Pricing() {
         <div className="ws-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
           {plans.data.map((p) => {
             const price = period === "monthly" ? p.monthly_ugx : p.yearly_ugx;
+            const free = p.plan === "starter"; // Starter is free
             return (
               <div key={p.plan} className={`price-card ${p.plan === "premium" ? "hl" : ""}`}>
                 <div className="ws-row" style={{ justifyContent: "space-between" }}>
@@ -37,12 +38,12 @@ export function Pricing() {
                   {p.plan === "premium" && <Badge tone="brand">{t("site.popular")}</Badge>}
                 </div>
                 <div className="ws-muted">{t(`ws.plan_d.${p.plan}`)}</div>
-                <div className="amt">{price ? ugx(price) : t("ws.st.contact_us")}{price ? <span className="ws-small ws-muted" style={{ fontWeight: 500 }}> / {t(period === "monthly" ? "ws.st.mo" : "ws.st.yr")}</span> : null}</div>
-                {p.trial_days ? <div className="ws-small ws-muted">{t("site.trial", { n: p.trial_days })}</div> : null}
+                <div className="amt">{free ? t("site.free") : price ? ugx(price) : t("ws.st.contact_us")}{price && !free ? <span className="ws-small ws-muted" style={{ fontWeight: 500 }}> / {t(period === "monthly" ? "ws.st.mo" : "ws.st.yr")}</span> : null}</div>
+                {p.trial_days && !free ? <div className="ws-small ws-muted">{t("site.trial", { n: p.trial_days })}</div> : null}
                 <PlanLimits limits={p.limits} />
                 <ul>{FEATURE_ORDER.filter((f) => p.features.includes(f)).map((f) => <li key={f}><Check size={16} /> {t(`ws.feature.${f}`)}</li>)}</ul>
                 <div style={{ marginTop: "auto" }}>
-                  {price ? <Button variant={p.plan === "premium" ? "primary" : "secondary"} style={{ width: "100%" }} onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.start_with", { plan: t(`org.plan_${p.plan}`) })}</Button>
+                  {price || free ? <Button variant={p.plan === "premium" ? "primary" : "secondary"} style={{ width: "100%" }} onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.start_with", { plan: t(`org.plan_${p.plan}`) })}</Button>
                     : <a href="/#demo" className="ws-btn secondary" style={{ width: "100%" }}>{t("site.talk_to_us")}</a>}
                 </div>
               </div>

@@ -172,7 +172,9 @@ class PlanTableRules(PropertyTestCase):
     def test_l3_starter_unchanged_and_premium_is_the_larger_of_growth_and_prime(self):
         self.assertEqual(set(features_for("starter")), OLD_FEATURES["starter"])
         self.assertEqual(PLAN_LIMITS["starter"], OLD_LIMITS["starter"])
-        self.assertEqual(set(features_for("premium")), OLD_FEATURES["growth"] | OLD_FEATURES["prime"])
+        # Premium = everything Growth and Prime had, plus features added to Premium after the merge.
+        added_later = {"voice_records", "market_insights"}
+        self.assertEqual(set(features_for("premium")), OLD_FEATURES["growth"] | OLD_FEATURES["prime"] | added_later)
         for metric in OLD_LIMITS["growth"]:
             self.assertEqual(PLAN_LIMITS["premium"][metric], max(OLD_LIMITS["growth"][metric], OLD_LIMITS["prime"][metric]))
         # the migration's frozen member and farmer caps agree with the live table today
@@ -380,6 +382,8 @@ class UserFacingText(TestCase):
         found = []
         for path in backend.rglob("*.py"):
             rel = path.relative_to(backend).as_posix()
+            if rel.startswith(".") or "/site-packages/" in rel:  # a local virtualenv is not app code
+                continue
             if "/migrations/" in rel or "/test" in rel or rel.startswith("test") or rel.endswith("tests.py") \
                     or rel == "organizations/plan_merge.py":
                 continue

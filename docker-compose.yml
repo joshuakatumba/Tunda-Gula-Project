@@ -5,6 +5,7 @@
 #   db       — PostgreSQL 16 database
 #   backend  — Django REST Framework API (gunicorn)
 #   frontend — React 18 SPA (Vite + Nginx)
+#   scheduler — nightly jobs (prices, price alerts, For you training)
 #
 # Usage:
 #   cp .env.example .env        # create env file, edit values
@@ -68,6 +69,30 @@ services:
       db:
         condition: service_healthy
       redis:
+        condition: service_started
+
+  # ---------------------------------------------------------------------------
+  # Nightly jobs: prices, price alerts and "For you" training (Kampala time).
+  # One copy only. See backend/scheduler/jobs.py for the list and times.
+  # ---------------------------------------------------------------------------
+  scheduler:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tundagula_scheduler
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - REDIS_URL=redis://redis:6379/1
+    entrypoint: []
+    command: ["python", "manage.py", "run_schedule"]
+    volumes:
+      - ./backend:/app
+      - media_data:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
         condition: service_started
 
   # ---------------------------------------------------------------------------

@@ -54,8 +54,11 @@ jobs:
             # Pull latest changes from main branch
             git pull origin main
 
+            # Save a copy of the database before migrations run (kept in ~/tundagula-backups)
+            bash scripts/backup_db.sh
+
             # Build and restart containers in detached mode
-            docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d --remove-orphans
 
             # Remove dangling images to keep free-tier disk clean
             docker image prune -f

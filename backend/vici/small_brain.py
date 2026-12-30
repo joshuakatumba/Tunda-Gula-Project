@@ -19,6 +19,7 @@ import requests
 from django.conf import settings
 
 from . import local_model, sunbird, translator
+from .insight_tools import insight_intent
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +47,11 @@ EXAMPLES = [
     ("What did we buy last week?", {"tool": "list_purchases", "args": {"days": 7}}),
     ("Are any trucks late?", {"tool": "list_shipments", "args": {}}),
     ("Hello, how do I add a collection centre?", {"tool": "none", "args": {}}),
+    ("Where should I sell my beans?", {"tool": "where_to_sell", "args": {"crop": "beans"}}),
+    ("When is the best month to sell pineapples in Northern?", {"tool": "price_pattern", "args": {"crop": "pineapples", "region": "northern"}}),
+    ("Which crops are going up in price?", {"tool": "price_trends", "args": {}}),
+    ("What will maize cost next month?", {"tool": "price_forecast", "args": {"crop": "maize"}}),
+    ("Who wants to buy my coffee?", {"tool": "buyers_waiting", "args": {"crop": "coffee"}}),
 ]
 
 ANSWER = """You are Vici, the assistant in TundaGula, a platform Ugandan organizations use to buy farm produce, pay farmers, trace batches and ship. Answer in one to three short, plain sentences in English. No lists, no markdown.
@@ -157,7 +163,7 @@ def chat(history, context, definitions, use_tool, lang, today=""):
         if lang != "en" and not history[-1].get("english"):
             question = sunbird.translate(question, "en", lang) if sunbird.is_configured() else question
         earlier = [{"role": m["role"], "content": (m.get("english") or m["content"])[:600]} for m in history[-TURNS:-1]]
-        result = _answer(question, earlier, context, definitions, use_tool, today, left, lang)
+        result = _answer(question, earlier, context, definitions, use_tool, today, left, lang, history[-1]["content"])
     except sunbird.SunbirdUnavailable as exc:
         raise ViciUnavailable("Vici can't answer right now. Try again.") from exc
 
@@ -175,7 +181,7 @@ def chat(history, context, definitions, use_tool, lang, today=""):
     return result
 
 
-def _answer(question, earlier, context, definitions, use_tool, today, left, lang):
+def _answer(question, earlier, context, definitions, use_tool, today, left, lang, original=""):
     allowed = {d["name"] for d in definitions} | {"none"}
     talk = "\n".join(f"{'User' if m['role'] == 'user' else 'Vici'}: {m['content']}" for m in earlier)
     said = "\n".join([m["content"] for m in earlier if m["role"] == "user"] + [question])
@@ -185,7 +191,9 @@ def _answer(question, earlier, context, definitions, use_tool, today, left, lang
     for text, command in EXAMPLES:
         if command["tool"] in allowed:
             messages += [{"role": "user", "content": text}, {"role": "assistant", "content": json.dumps(command)}]
-    command = _command(_ask(messages + [{"role": "user", "content": request}], left()), allowed)
+    # Insight questions are picked by keyword in any of our four languages, before the model is asked.
+    command = insight_intent(f"{question} {original}", allowed) or \
+        _command(_ask(messages + [{"role": "user", "content": request}], left()), allowed)
     name, args = command or ("none", {})
 
     records, used, action = HELP, [], None
