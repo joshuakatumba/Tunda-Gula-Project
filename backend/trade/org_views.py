@@ -3,7 +3,7 @@ Organization-side marketplace — /api/v1/org/<slug>/…
 
 Products, sales and purchase orders, received quotation requests and
 marketplace analytics for one organization. Listing and selling need the
-Growth plan (marketplace_selling); featuring a product needs Prime.
+Premium plan (marketplace_selling); so does featuring a product.
 """
 
 from datetime import timedelta
@@ -74,7 +74,7 @@ class OrgProductViewSet(OrgScopedMixin, viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def feature(self, request, org_slug=None, pk=None):
         if not self.org.has_feature("featured_products"):
-            raise PermissionDenied({"detail": "Featured products are part of the Prime plan.",
+            raise PermissionDenied({"detail": "Featured products are part of the Premium plan.",
                                     "code": "plan_feature_required", "feature": "featured_products"})
         listing = self.get_object()
         if not listing.is_active:
