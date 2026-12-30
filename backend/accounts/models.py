@@ -16,6 +16,8 @@ from django.db import models
 # pyrefly: ignore [missing-import]
 from django.utils import timezone
 
+from regions.models import HasRegion
+
 
 class UserManager(BaseUserManager):
     """Custom manager — supports phone or email identifiers and password authentication."""
@@ -45,7 +47,7 @@ class UserManager(BaseUserManager):
         return user
 
 
-class User(AbstractBaseUser, PermissionsMixin):
+class User(HasRegion, AbstractBaseUser, PermissionsMixin):
     """
     Custom user model — phone number as the primary identifier.
     Maps directly to the frontend's session object: { role, name, type, id }

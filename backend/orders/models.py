@@ -145,6 +145,43 @@ class Rating(models.Model):
         return f"{self.stars}★ on ORD-{self.order_id} by {self.buyer.name}"
 
 
+class BuyerRating(models.Model):
+    """
+    The seller rates the buyer after delivery: one per order (rules T1-T9 in orders/test_rating_rules.py).
+    For a cooperative sale an active owner, manager or clerk rates on the cooperative's behalf.
+    Other sellers only ever see the average and the count, never single ratings.
+    """
+
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="buyer_rating")
+    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ratings_as_buyer")
+    buyer_organization = models.ForeignKey(
+        "organizations.Organization", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="ratings_as_buyer",
+        help_text="The organization the buyer bought for, if any. Its rating is shown on its requests.",
+    )
+    seller_organization = models.ForeignKey(
+        "organizations.Organization", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="buyer_ratings_given",
+    )
+    rated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="buyer_ratings_given",
+    )
+    stars = models.PositiveSmallIntegerField(help_text="1–5 stars")
+    comment = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "tg_buyer_ratings"
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(stars__gte=1, stars__lte=5), name="buyer_rating_stars_1_to_5"),
+        ]
+
+    def __str__(self):
+        return f"{self.stars}★ for buyer on ORD-{self.order_id}"
+
+
 class SubscriptionOrder(models.Model):
     """Recurring B2B supply contract (weekly / biweekly / monthly) for restaurants & retailers."""
 

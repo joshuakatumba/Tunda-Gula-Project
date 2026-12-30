@@ -13,7 +13,7 @@ from organizations.tests import client_for, make_user
 class TradeFlowTests(TestCase):
     def setUp(self):
         self.seller = make_user("Coop Seller")
-        self.org = Organization.objects.create(name="Mbale Coffee Coop", org_type="cooperative", plan="growth")
+        self.org = Organization.objects.create(name="Mbale Coffee Coop", org_type="cooperative", plan="premium")
         OrgMembership.objects.create(organization=self.org, user=self.seller, role="owner")
         self.listing = Listing.objects.create(
             seller=self.seller, organization=self.org, name="Arabica coffee", category="Cereals",
@@ -69,7 +69,7 @@ class TradeFlowTests(TestCase):
         self.assertFalse(Order.objects.exists())
         self.assertEqual(self.b.get("/api/v1/trade/cart/").data["count"], 0)
 
-    def test_listing_products_needs_growth_plan(self):
+    def test_listing_products_needs_premium_plan(self):
         self.org.plan = "starter"
         self.org.save(update_fields=["plan"])
         res = self.s.post(f"/api/v1/org/{self.org.slug}/products/", {
@@ -81,6 +81,6 @@ class TradeFlowTests(TestCase):
 class PublicSiteTests(TestCase):
     def test_plans_and_stats(self):
         plans = self.client.get("/api/v1/public/plans/").json()
-        self.assertEqual([p["plan"] for p in plans], ["starter", "growth", "prime", "enterprise"])
+        self.assertEqual([p["plan"] for p in plans], ["starter", "premium", "enterprise"])
         self.assertIn("marketplace_selling", plans[1]["features"])
         self.assertEqual(self.client.get("/api/v1/public/stats/").status_code, 200)

@@ -11,6 +11,7 @@ See .env.example for the full list.
 import os
 import sys
 from pathlib import Path
+from corsheaders.defaults import default_headers
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -71,6 +72,9 @@ INSTALLED_APPS = [
     "vici",
     "trade",
     "public_site",
+    "inventory",
+    "regions",
+    "activity",
 ]
 
 
@@ -101,6 +105,7 @@ CORS_ALLOWED_ORIGINS = [
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_EXPOSE_HEADERS = ["Retry-After"]
+CORS_ALLOW_HEADERS = (*default_headers, "x-visitor-id")  # the random id of a visitor who is not signed in
 
 # CSRF Trusted Origins (required for POST/auth requests on custom domains)
 CSRF_TRUSTED_ORIGINS = [
@@ -250,6 +255,7 @@ RATE_LIMITS = {
     "trade": "120/1h",
     "public-form": "10/1h",
     "trace": "60/1m",
+    "activity": "60/1m",
 }
 for _pair in filter(None, os.environ.get("RATE_LIMITS", "").split(",")):
     _name, _rate = _pair.split("=")

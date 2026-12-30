@@ -12,6 +12,7 @@ from .serializers import (
     OrderSerializer,
     OrderCreateSerializer,
     PreorderCreateSerializer,
+    BuyerRatingSerializer,
     RatingSerializer,
     SubscriptionOrderSerializer,
 )
@@ -37,10 +38,10 @@ class OrderViewSet(viewsets.ModelViewSet):
         if not user.is_authenticated:
             return Order.objects.none()
         if _is_admin(user):
-            return Order.objects.all().select_related("buyer", "seller", "rating", "listing", "harvest_plan")
+            return Order.objects.all().select_related("buyer", "seller", "rating", "buyer_rating", "listing", "harvest_plan")
         if user.role == "seller":
-            return Order.objects.filter(seller=user).select_related("buyer", "rating", "listing", "harvest_plan")
-        return Order.objects.filter(buyer=user).select_related("seller", "rating", "listing", "harvest_plan")
+            return Order.objects.filter(seller=user).select_related("buyer", "rating", "buyer_rating", "listing", "harvest_plan")
+        return Order.objects.filter(buyer=user).select_related("seller", "rating", "buyer_rating", "listing", "harvest_plan")
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -137,29 +138,17 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def rate(self, request, pk=None):
-        order = self.get_object()
-        if order.buyer != request.user:
-            return Response({"error": "Not your order"}, status=status.HTTP_403_FORBIDDEN)
-        if order.status != "delivered":
-            return Response({"error": "Can only rate delivered orders"}, status=status.HTTP_400_BAD_REQUEST)
-        if hasattr(order, "rating"):
-            return Response({"error": "Already rated"}, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            stars = int(request.data.get("stars", 5))
-        except (TypeError, ValueError):
-            return Response({"error": "Stars must be an integer between 1 and 5."}, status=status.HTTP_400_BAD_REQUEST)
-        if stars < 1 or stars > 5:
-            return Response({"error": "Stars must be between 1 and 5."}, status=status.HTTP_400_BAD_REQUEST)
-
-        rating = Rating.objects.create(
-            order=order,
-            buyer=request.user,
-            seller=order.seller,
-            stars=stars,
-            comment=str(request.data.get("comment", ""))[:1000],
-        )
+        """The buyer rates the seller after delivery (rules T1-T6)."""
+        from .ratings import rate_seller
+        rating = rate_seller(self.get_object().pk, request.user, request.data)
         return Response(RatingSerializer(rating).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="rate-buyer", url_name="rate-buyer")
+    def rate_buyer(self, request, pk=None):
+        """The farmer rates the buyer after delivery (rules T1-T6)."""
+        from .ratings import rate_buyer
+        rating = rate_buyer(self.get_object().pk, request.user, request.data)
+        return Response(BuyerRatingSerializer(rating).data, status=status.HTTP_201_CREATED)
 
 
 class RatingViewSet(viewsets.ReadOnlyModelViewSet):
@@ -167,17 +156,16 @@ class RatingViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        seller_id = self.request.query_params.get("seller")
-        if seller_id:
-            return Rating.objects.filter(seller_id=seller_id).select_related("buyer", "seller", "order")
+        # Single ratings are shown only to the two sides of the order (rule T7). Anyone else
+        # gets the average and the count from summary/.
         user = self.request.user
         if not user.is_authenticated:
             return Rating.objects.none()
+        if _is_admin(user):
+            return Rating.objects.all().select_related("buyer", "seller", "order")
         if user.role == "seller":
             return Rating.objects.filter(seller=user).select_related("buyer", "seller", "order")
-        if user.role == "buyer":
-            return Rating.objects.filter(buyer=user).select_related("buyer", "seller", "order")
-        return Rating.objects.all().select_related("buyer", "seller", "order")
+        return Rating.objects.filter(buyer=user).select_related("buyer", "seller", "order")
 
     @action(detail=False, methods=["get"])
     def summary(self, request):

@@ -53,6 +53,8 @@ MASKED_FIELDS = {
     "trade.Inquiry": ["message"],
     "listings.Listing": ["description"],
     "organizations.ServiceRequest": ["message", "response_note"],
+    "orders.Rating": ["comment"],
+    "orders.BuyerRating": ["comment"],
 }
 
 

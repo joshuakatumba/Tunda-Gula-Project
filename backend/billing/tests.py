@@ -52,7 +52,7 @@ class OrgLimitTests(OrgTestBase):
         for path in ("marketplace/analytics/", "reports/farmers.csv"):
             r = self.c.get(f"{self.base}/{path}")
             self.assertEqual(r.status_code, 403, path)
-        self.org.apply_plan_limits("growth")
+        self.org.apply_plan_limits("premium")
         self.org.save()
         for path in ("marketplace/analytics/", "reports/farmers.csv"):
             self.assertEqual(self.c.get(f"{self.base}/{path}").status_code, 200, path)

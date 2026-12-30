@@ -77,19 +77,19 @@ class OrganizationTests(OrgTestBase):
         self.assertEqual(self.org.district, "Mukono")
 
     def test_upgrade_is_pending_until_staff_activates(self):
-        res = self.c.post(f"{self.base}/subscribe/", {"plan": "growth"}, format="json")
+        res = self.c.post(f"{self.base}/subscribe/", {"plan": "premium"}, format="json")
         self.assertEqual(res.status_code, 202)
         self.org.refresh_from_db()
         self.assertEqual(self.org.plan, "starter")
         self.assertEqual(self.org.plan_status, "pending_payment")
-        self.assertEqual(self.org.requested_plan, "growth")
+        self.assertEqual(self.org.requested_plan, "premium")
 
     def test_only_owner_can_change_plan(self):
         _, mgr = self.add_member("manager")
-        self.assertEqual(mgr.post(f"{self.base}/subscribe/", {"plan": "growth"}, format="json").status_code, 403)
+        self.assertEqual(mgr.post(f"{self.base}/subscribe/", {"plan": "premium"}, format="json").status_code, 403)
 
     def test_downgrade_blocked_when_over_quota(self):
-        self.org.apply_plan_limits("growth")
+        self.org.apply_plan_limits("premium")
         self.org.save()
         for i in range(4):
             self.add_member("clerk", f"Clerk {i}")
@@ -219,13 +219,13 @@ class CollectionTests(OrgTestBase):
 
 
 class BatchTests(OrgTestBase):
-    def test_publish_needs_growth_plan(self):
+    def test_publish_needs_premium_plan(self):
         res, _ = self.collect()
         r = self.c.post(f"{self.base}/batches/{res.data['batch']}/publish/", {"quantity": 10, "price": 1800}, format="json")
         self.assertEqual(r.status_code, 403)
 
     def test_publish_and_public_trace_hides_personal_data(self):
-        self.org.apply_plan_limits("growth")
+        self.org.apply_plan_limits("premium")
         self.org.save()
         res, _ = self.collect()
         batch_id, code = res.data["batch"], res.data["batch_code"]

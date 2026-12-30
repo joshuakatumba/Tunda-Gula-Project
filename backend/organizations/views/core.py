@@ -23,8 +23,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
+from regions.filters import by_place
 from accounts.permissions import is_platform_admin
 from config import throttles
+from inventory.services import record_collection
 from accounts.utils import clean_phone
 from listings.models import Listing
 from notifications.sms import send_sms
@@ -297,8 +299,7 @@ class OutgrowerViewSet(OrgScopedMixin, viewsets.ModelViewSet):
         q = params.get("q", "").strip()
         if q:
             qs = qs.filter(Q(full_name__icontains=q) | Q(phone__icontains=q) | Q(village__icontains=q) | Q(nin__iexact=q))
-        if params.get("district"):
-            qs = qs.filter(district__iexact=params["district"])
+        qs = by_place(qs, params)
         if params.get("crop"):
             qs = qs.filter(primary_crop__iexact=params["crop"])
         return qs.order_by("full_name")
@@ -410,6 +411,8 @@ class CollectionViewSet(
         )
         if advance:
             self._recover_input_credit(outgrower, advance)
+        # Rule V10: the kilograms go into the matching marketplace product's stock, when it is clear which one.
+        record_collection(rec, by=self.request.user)
         self.audit(
             "collection.recorded", rec,
             f"{weight} kg {crop_name} from {outgrower.full_name}",
@@ -511,7 +514,7 @@ class BatchViewSet(OrgScopedMixin, viewsets.ReadOnlyModelViewSet):
     def publish(self, request, org_slug=None, pk=None):
         """Publish part of a batch to the marketplace as a traceable wholesale listing."""
         if not self.org.has_feature("marketplace_selling"):
-            raise PermissionDenied({"detail": "Selling on the marketplace needs the Growth plan or higher.",
+            raise PermissionDenied({"detail": "Selling on the marketplace needs the Premium plan or higher.",
                                     "code": "plan_feature_required", "feature": "marketplace_selling"})
         batch = get_object_or_404(
             TraceableBatch.objects.select_for_update(of=("self",)).select_related("centre"),
@@ -628,7 +631,7 @@ class ProjectViewSet(OrgScopedMixin, viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         if not self.org.has_feature("projects_create"):
-            raise PermissionDenied({"detail": "Creating projects needs the Growth plan or higher.",
+            raise PermissionDenied({"detail": "Creating projects needs the Premium plan or higher.",
                                     "code": "plan_feature_required", "feature": "projects_create"})
         proj = serializer.save(organization=self.org)
         self.audit("project.created", proj, f"Created project {proj.title}")

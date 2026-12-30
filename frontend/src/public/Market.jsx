@@ -12,6 +12,8 @@ import { useI18n } from "../context/I18nContext";
 import { useSite } from "./SiteLayout";
 import { FormModal } from "../workspace/ResourcePage";
 import { FeeNote } from "../components/FeeNote";
+import { districtsOf, useRegions } from "../data/regions";
+import { RatingBadge } from "../components/RatingBadge";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Input, Pager, Seg, Select, Skeleton, Table, date, num, plusDays,
   ugx, useFetch,
@@ -47,12 +49,20 @@ export function MarketHome() {
   const [params, setParams] = useSearchParams();
   const rails = useFetch("/trade/rails/");
   const filters = Object.fromEntries(params.entries());
-  const searching = ["q", "category", "incoterm", "certified", "verified", "district", "month", "sort", "page"].some((k) => filters[k]);
+  const searching = ["q", "category", "incoterm", "certified", "verified", "region", "district", "month", "sort", "page"].some((k) => filters[k]);
   const page = Number(filters.page || 1);
   const qs = new URLSearchParams(clean(filters)).toString();
   const results = useFetch(searching ? `/trade/products/?${qs}` : null);
   const [q, setQ] = useState(filters.q || "");
   const set = (k, v) => { const n = { ...filters, [k]: v }; if (!v) delete n[k]; if (k !== "page") delete n.page; setParams(n); };
+  const regions = useRegions();
+  const setRegion = (v) => {
+    const n = { ...filters, region: v };
+    if (!v) delete n.region;
+    if (n.district && v && !districtsOf(regions, v).includes(n.district)) delete n.district;
+    delete n.page;
+    setParams(n);
+  };
 
   return (
     <>
@@ -67,6 +77,7 @@ export function MarketHome() {
       </form>
       <div className="ws-row" style={{ marginBottom: 24 }}>
         <Seg value={filters.category || ""} onChange={(v) => set("category", v)} options={[["", t("ws.all")], ...CATEGORIES.map((c) => [c, t(`cat.${c}`)])]} />
+        <PlaceFilter regions={regions} region={filters.region || ""} district={filters.district || ""} setRegion={setRegion} setDistrict={(v) => set("district", v)} />
         <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={filters.incoterm || ""} placeholder={t("mk.any_incoterm")} options={INCOTERMS} onChange={(e) => set("incoterm", e.target.value)} aria-label="Incoterm" /></div>
         <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={filters.month || ""} placeholder={t("mk.any_month")} options={MONTHS.map((m, i) => [String(i + 1), m])} onChange={(e) => set("month", e.target.value)} aria-label={t("mk.available_in")} /></div>
         <label className="ws-check"><input type="checkbox" checked={filters.certified === "1"} onChange={(e) => set("certified", e.target.checked ? "1" : "")} /> {t("mk.certified")}</label>
@@ -92,6 +103,17 @@ export function MarketHome() {
         </div>
       )}
     </section>
+    </>
+  );
+}
+
+/** Region first, then district; the district list only shows districts of the chosen region. */
+export function PlaceFilter({ regions, region, district, setRegion, setDistrict }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={region} placeholder={t("common.any_region")} options={regions.map((r) => [r.slug, t(`common.region_${r.slug}`)])} onChange={(e) => setRegion(e.target.value)} aria-label={t("common.region")} /></div>
+      <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={district} placeholder={t("common.any_district")} options={districtsOf(regions, region)} onChange={(e) => setDistrict(e.target.value)} aria-label={t("ws.f.district")} /></div>
     </>
   );
 }
@@ -191,7 +213,7 @@ export function ProductPage() {
         </div>
         <Card title={t("mk.supplier")}>
           <div className="ws-stack" style={{ gap: 8 }}>
-            <div className="ws-row"><b style={{ fontSize: 16 }}>{p.seller.name}</b>{p.seller.is_verified && <Badge tone="ok"><ShieldCheck size={12} /> {t("ws.verified")}</Badge>}</div>
+            <div className="ws-row"><b style={{ fontSize: 16 }}>{p.seller.name}</b>{p.seller.is_verified && <Badge tone="ok"><ShieldCheck size={12} /> {t("ws.verified")}</Badge>}<RatingBadge rating={p.seller.rating} who="seller" /></div>
             <div className="ws-small ws-muted"><MapPin size={12} style={{ verticalAlign: -1 }} /> {p.seller.district || "—"} · {t("mk.since", { y: p.seller.member_since })} · {t("mk.n_products", { n: p.seller.products })} · {t("mk.n_followers", { n: p.seller.followers })}</div>
             {p.seller.description && <p style={{ margin: 0 }}>{p.seller.description}</p>}
             {!v.is_seller && (
@@ -320,7 +342,12 @@ export function PublicRequests() {
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
   const [quoting, setQuoting] = useState(null);
-  const list = useFetch(user ? `/trade/buyer-requests/?page=${page}` : null);
+  const regions = useRegions();
+  const [place, setPlace] = useState({ region: "", district: "" });
+  const placeQs = new URLSearchParams(clean(place)).toString();
+  const list = useFetch(user ? `/trade/buyer-requests/?page=${page}${placeQs ? `&${placeQs}` : ""}` : null);
+  const setRegion = (region) => { setPage(1); setPlace((p) => ({ region, district: region && !districtsOf(regions, region).includes(p.district) ? "" : p.district })); };
+  const setDistrict = (district) => { setPage(1); setPlace((p) => ({ ...p, district })); };
   return (
     <>
     <PhotoHero img="/images/farmers.jpg" size="sm" title={t("site.buyer_requests")} text={t("ph.requests.text")}>
@@ -328,6 +355,8 @@ export function PublicRequests() {
     </PhotoHero>
     <section className="site-sec" style={{ paddingTop: 32 }}>
       {!user ? <Card><Empty icon={Megaphone} title={t("mk.requests_signin")} text={t("mk.requests_signin_d")} action={<Button variant="primary" onClick={() => requireAuth(() => {})}>{t("nav.login")}</Button>} /></Card> : (
+        <>
+        <div className="ws-row" style={{ marginBottom: 16 }}><PlaceFilter regions={regions} region={place.region} district={place.district} setRegion={setRegion} setDistrict={setDistrict} /></div>
         <Card pad={false}>
           <Table rows={asList(list.data)} loading={list.loading} error={list.error} onRetry={list.reload}
             columns={[
@@ -341,6 +370,7 @@ export function PublicRequests() {
             empty={<Empty icon={Megaphone} title={t("ws.mk.no_board")} text={t("ws.mk.no_board_text")} />} />
           <Pager data={list.data} page={page} setPage={setPage} pageSize={24} />
         </Card>
+        </>
       )}
       {creating && <FormModal title={t("mk.post_request")} onClose={() => setCreating(false)} submitLabel={t("ws.post")}
         initial={{ product_name: "", category: "Cereals", quantity: "", unit: "kg", district: "", target_price: "", deadline: plusDays(14), notes: "" }}
@@ -406,7 +436,7 @@ export function MyQuotes() {
             <li key={q.id} className={`quote-card q-${q.status}${q.is_expired ? " q-expired" : ""}`}>
               <div className="quote-main">
                 <b className="quote-name">{q.product_name}</b>
-                <span className="ws-small ws-muted">{q.seller_name}</span>
+                <span className="ws-small ws-muted">{q.seller_name} · <RatingBadge rating={q.seller_rating} who="seller" style={{ fontSize: "inherit" }} /></span>
                 <span className="ws-small">{num(q.quantity)} {q.unit} · {ugx(q.unit_price)} {t("per", { unit: q.unit })}</span>
                 <span className="ws-small ws-muted">{q.is_expired && q.status === "pending" ? t("q.expired") : t("ws.valid_until_d", { d: date(q.valid_until) })}</span>
               </div>

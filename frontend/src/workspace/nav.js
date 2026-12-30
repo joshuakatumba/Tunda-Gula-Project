@@ -25,6 +25,7 @@ export const NAV = [
   {
     id: "marketplace", label: "ws.nav.marketplace", items: [
       { path: "marketplace/products", label: "ws.nav.products", icon: Package, feature: "marketplace_selling" },
+      { path: "marketplace/stock", label: "ws.nav.stock", icon: Warehouse },
       { path: "marketplace/orders", label: "ws.nav.orders", icon: ShoppingCart },
       { path: "marketplace/quotations", label: "ws.nav.quotations", icon: FileText, badge: "requests_to_quote" },
       { path: "marketplace/requests", label: "ws.nav.buyer_requests", icon: Megaphone },

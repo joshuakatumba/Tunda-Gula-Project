@@ -15,6 +15,8 @@ from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from accounts.permissions import is_platform_admin
+from activity.models import Event
+from activity.record import record, record_search
 from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -24,12 +26,15 @@ from rest_framework.views import APIView
 
 from billing.limits import check_account, check_org
 from config import throttles
+from inventory.services import record_sale
 from listings.models import Listing
 from notifications.sms import send_sms
 from orders.models import Order
+from orders.ratings import seller_summary
 from orders.serializers import DELIVERY_FEES, OrderSerializer
 from organizations.models import OrgMembership, Organization
 from organizations.permissions import record_audit
+from regions.filters import by_place
 
 from .models import (
     BuyerRequest, CartItem, Conversation, ConversationParticipant, Inquiry, ListingLike, Message,
@@ -111,8 +116,11 @@ def is_repeat_buyer(buyer, seller_id, seller_org_id):
 
 # ── product browsing (public) ───────────────────────────────────────────────
 
+SEARCH_FILTERS = ("category", "district", "incoterm", "certified", "verified", "min_price", "max_price", "month")
+
+
 class ProductSearchView(APIView):
-    """GET /trade/products/?q=&category=&district=&incoterm=&certified=1&min_price=&max_price=&sort="""
+    """GET /trade/products/?q=&category=&region=&district=&incoterm=&certified=1&min_price=&max_price=&sort="""
 
     permission_classes = [permissions.AllowAny]
 
@@ -124,8 +132,7 @@ class ProductSearchView(APIView):
             qs = qs.filter(Q(name__icontains=q) | Q(description__icontains=q) | Q(organization__name__icontains=q))
         if p.get("category"):
             qs = qs.filter(category=p["category"])
-        if p.get("district"):
-            qs = qs.filter(district__iexact=p["district"])
+        qs = by_place(qs, p)
         if p.get("incoterm"):
             qs = qs.filter(incoterm=p["incoterm"])
         if p.get("certified") == "1":
@@ -149,7 +156,9 @@ class ProductSearchView(APIView):
         qs = qs.order_by("-is_featured", order)
         pager = TradePagination()
         page = pager.paginate_queryset(qs, request, view=self)
-        return pager.get_paginated_response(ListingCardSerializer(page, many=True, context={"request": request}).data)
+        response = pager.get_paginated_response(ListingCardSerializer(page, many=True, context={"request": request}).data)
+        record_search(request, p, pager.page.paginator.count, SEARCH_FILTERS)
+        return response
 
 
 class RailsView(APIView):
@@ -196,6 +205,7 @@ class ProductDetailView(APIView):
                 "org_slug": org.slug if org else "",
                 "name": org.name if org else listing.seller.name,
                 "district": (org.district if org else listing.seller.district) or "",
+                "region": org.region if org else listing.seller.region,
                 "is_verified": org.is_verified if org else listing.seller.is_verified,
                 "description": org.description if org else "",
                 "member_since": (org.created_at if org else listing.seller.date_joined).year,
@@ -203,6 +213,7 @@ class ProductDetailView(APIView):
                     Q(organization=org) if org else Q(seller=listing.seller, organization__isnull=True)).count(),
                 "followers": SupplierRelation.objects.filter(supplier_id=listing.seller_id,
                                                              kind=SupplierRelation.Kind.FOLLOW).count(),
+                "rating": seller_summary(listing.seller_id, listing.organization_id),
             },
         })
         related = public_listings().filter(category=listing.category).exclude(pk=listing.pk).order_by("-views_count")[:8]
@@ -217,6 +228,7 @@ class ProductDetailView(APIView):
                 "in_cart": CartItem.objects.filter(user=user, listing=listing).exists(),
                 "is_seller": acts_for_seller(user, listing.seller_id, listing.organization_id),
             }
+        record(request, Event.Kind.VIEW, listing=listing)
         return Response(data)
 
 
@@ -257,7 +269,7 @@ class MySuppliersView(APIView):
         out = {}
         for r in rels:
             row = out.setdefault(r.supplier_id, {"id": r.supplier_id, "name": r.supplier.name,
-                                                 "district": r.supplier.district, "following": False, "saved": False})
+                                                 "district": r.supplier.district, "region": r.supplier.region, "following": False, "saved": False})
             row["following" if r.kind == SupplierRelation.Kind.FOLLOW else "saved"] = True
         return Response(list(out.values()))
 
@@ -302,6 +314,7 @@ class QuotationRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mi
         qr = serializer.save(buyer=u, buyer_org=buyer_org, seller=listing.seller, seller_org=listing.organization,
                              product_name=listing.name, unit=listing.unit, conversation=convo)
         notify(listing.seller.phone, f"TundaGula: new quotation request for {qr.quantity} {qr.unit} of {qr.product_name}.")
+        record(self.request, Event.Kind.QUOTE_REQUEST, listing=listing)
 
     def _seller_obj(self, pk):
         qr = get_object_or_404(self.get_queryset(), pk=pk)
@@ -404,8 +417,8 @@ class QuotationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
             batch_ref=f"QT-{uuid.uuid4().hex[:10].upper()}",
         )
         if listing:
-            listing.quantity -= q.quantity
-            listing.save(update_fields=["quantity"])
+            # Rule V4: one sale line in the stock book, through the one stock door (same lock order).
+            record_sale(order, listing, by=request.user)
         q.status, q.order = Quotation.Status.ACCEPTED, order
         q.save(update_fields=["status", "order"])
         if q.request_id:
@@ -415,6 +428,8 @@ class QuotationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         if q.seller_org_id:
             record_audit(request, q.seller_org, "quotation.accepted", q, f"Order #{order.pk} from quotation")
         notify(q.seller.phone, f"TundaGula: your quotation for {q.product_name} was accepted. Order #{order.pk}.")
+        record(request, Event.Kind.PURCHASE, listing=listing,
+               category=listing.category if listing else (q.buyer_request.category if q.buyer_request_id else ""))
         return Response({"quotation": QuotationSerializer(q).data, "order": OrderSerializer(order).data})
 
     @action(detail=True, methods=["post"])
@@ -453,7 +468,7 @@ class BuyerRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
             qs = qs.filter(category=p["category"])
         if p.get("q"):
             qs = qs.filter(product_name__icontains=p["q"][:80])
-        return qs
+        return by_place(qs, p)
 
     @transaction.atomic
     def perform_create(self, serializer):
@@ -595,6 +610,7 @@ class CartViewSet(viewsets.ModelViewSet):
             item.save(update_fields=["quantity"])
         else:
             item = CartItem.objects.create(user=request.user, listing=listing, quantity=qty)
+        record(request, Event.Kind.CART_ADD, listing=listing)  # adding more of the same product counts too
         return Response(self.get_serializer(item).data, status=status.HTTP_201_CREATED)
 
     def partial_update(self, request, *args, **kwargs):
@@ -639,6 +655,7 @@ class CartViewSet(viewsets.ModelViewSet):
                 conversation=convo,
             )
             requests_made.append(qr)
+            record(request, Event.Kind.QUOTE_REQUEST, listing=listing)
             notify(listing.seller.phone, f"TundaGula: new quotation request for {qr.quantity} {qr.unit} of {qr.product_name}.")
         CartItem.objects.filter(pk__in=[i.pk for i in items]).delete()
         return Response({"requests": QuotationRequestSerializer(requests_made, many=True, context={"request": request}).data,

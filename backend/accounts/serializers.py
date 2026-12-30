@@ -18,7 +18,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "phone", "name", "role", "seller_type", "buyer_type",
-            "nin", "district", "gps_lat", "gps_lng", "manual_location", "email",
+            "nin", "district", "region", "gps_lat", "gps_lng", "manual_location", "email",
             "password", "verification_token",
         ]
 
@@ -120,7 +120,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "id", "phone", "email", "name", "role", "seller_type", "buyer_type",
-            "district", "is_verified", "date_joined",
+            "district", "region", "is_verified", "date_joined",
         ]
         read_only_fields = fields
 
@@ -130,7 +130,7 @@ class SellerPublicSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "name", "district", "seller_type", "is_verified"]
+        fields = ["id", "name", "district", "region", "seller_type", "is_verified"]
         read_only_fields = fields
 
 
@@ -143,7 +143,7 @@ class PendingVerificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            "id", "name", "seller_type", "nin", "phone", "district",
+            "id", "name", "seller_type", "nin", "phone", "district", "region",
             "nin_match", "otp_verified", "gps_pinned",
             "gps_lat", "gps_lng", "is_verified",
             "verification_submitted_at",

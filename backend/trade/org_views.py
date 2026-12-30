@@ -3,7 +3,7 @@ Organization-side marketplace — /api/v1/org/<slug>/…
 
 Products, sales and purchase orders, received quotation requests and
 marketplace analytics for one organization. Listing and selling need the
-Growth plan (marketplace_selling); featuring a product needs Prime.
+Premium plan (marketplace_selling); so does featuring a product.
 """
 
 from datetime import timedelta
@@ -18,9 +18,10 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from inventory.services import save_product_form
 from listings.models import Listing
 from orders.models import Order
-from orders.serializers import OrderSerializer
+from orders.serializers import BuyerRatingSerializer, OrderSerializer
 from organizations.permissions import FINANCE_ROLES, OrgScopedMixin, check_plan_quota
 from organizations.views.core import OrgPagination
 
@@ -62,7 +63,7 @@ class OrgProductViewSet(OrgScopedMixin, viewsets.ModelViewSet):
     def perform_update(self, serializer):
         if serializer.validated_data.get("is_active") and not serializer.instance.is_active:
             check_plan_quota(self.org, "products")
-        listing = serializer.save()
+        listing = save_product_form(serializer, self.request.user)
         self.audit("product.updated", listing, f"Updated {listing.name}")
 
     def perform_destroy(self, instance):
@@ -74,7 +75,7 @@ class OrgProductViewSet(OrgScopedMixin, viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def feature(self, request, org_slug=None, pk=None):
         if not self.org.has_feature("featured_products"):
-            raise PermissionDenied({"detail": "Featured products are part of the Prime plan.",
+            raise PermissionDenied({"detail": "Featured products are part of the Premium plan.",
                                     "code": "plan_feature_required", "feature": "featured_products"})
         listing = self.get_object()
         if not listing.is_active:
@@ -97,7 +98,8 @@ class OrgSalesOrderViewSet(OrgScopedMixin, mixins.ListModelMixin, mixins.Retriev
             "dispatch": (Order.Status.ACCEPTED, Order.Status.OUT_FOR_DELIVERY)}
 
     def get_queryset(self):
-        qs = Order.objects.filter(seller_organization=self.org).select_related("buyer", "seller", "listing", "organization")
+        qs = (Order.objects.filter(seller_organization=self.org)
+              .select_related("buyer", "seller", "listing", "organization", "rating", "buyer_rating"))
         if self.request.query_params.get("status"):
             qs = qs.filter(status=self.request.query_params["status"])
         return qs.order_by("-placed_at")
@@ -125,6 +127,15 @@ class OrgSalesOrderViewSet(OrgScopedMixin, mixins.ListModelMixin, mixins.Retriev
     @action(detail=True, methods=["post"], url_path="dispatch")
     def dispatch_order(self, request, org_slug=None, pk=None):
         return self._move(pk, "dispatch")
+
+    @action(detail=True, methods=["post"], url_path="rate-buyer")
+    def rate_buyer(self, request, org_slug=None, pk=None):
+        """An owner, manager or clerk rates the buyer of a delivered order for the cooperative (rules T1-T6)."""
+        from orders.ratings import rate_buyer
+        order = self.get_object()
+        rating = rate_buyer(order.pk, request.user, request.data)
+        self.audit("order.buyer_rated", order, f"Rated the buyer of order #{order.pk}: {rating.stars} stars")
+        return Response(BuyerRatingSerializer(rating).data, status=201)
 
 
 class OrgPurchaseOrderViewSet(OrgScopedMixin, mixins.ListModelMixin, viewsets.GenericViewSet):

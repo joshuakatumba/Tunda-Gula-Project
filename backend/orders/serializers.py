@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Order, Rating, SubscriptionOrder
+from .models import BuyerRating, Order, Rating, SubscriptionOrder
 
 
 DELIVERY_FEES = {
@@ -20,12 +20,22 @@ class RatingSerializer(serializers.ModelSerializer):
         read_only_fields = ["buyer", "created_at"]
 
 
+class BuyerRatingSerializer(serializers.ModelSerializer):
+    """What the seller said about the buyer. Shown only to the two sides of the order (rule T7)."""
+
+    class Meta:
+        model = BuyerRating
+        fields = ["id", "order", "stars", "comment", "created_at"]
+        read_only_fields = fields
+
+
 class OrderSerializer(serializers.ModelSerializer):
     buyer_name = serializers.CharField(source="buyer.name", read_only=True)
     seller_name = serializers.CharField(source="seller.name", read_only=True)
     total = serializers.IntegerField(read_only=True)
     deposit_amount = serializers.IntegerField(read_only=True)
     rating = RatingSerializer(read_only=True)
+    buyer_rating = serializers.SerializerMethodField()
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     thumbnail = serializers.SerializerMethodField()
     category = serializers.SerializerMethodField()
@@ -52,10 +62,16 @@ class OrderSerializer(serializers.ModelSerializer):
             "status", "status_label", "delivery_mode",
             "buyer", "buyer_name", "seller", "seller_name",
             "listing", "harvest_plan",
-            "rating", "thumbnail", "category",
+            "rating", "buyer_rating", "thumbnail", "category",
             "placed_at", "accepted_at", "delivered_at", "is_paid",
         ]
         read_only_fields = fields
+
+    def get_buyer_rating(self, obj):
+        try:
+            return BuyerRatingSerializer(obj.buyer_rating).data
+        except BuyerRating.DoesNotExist:
+            return None
 
     def get_is_paid(self, obj):
         """Money is held by TundaGula (or already released) for this order."""

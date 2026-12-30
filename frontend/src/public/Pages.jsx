@@ -30,10 +30,10 @@ export function Pricing() {
           {plans.data.map((p) => {
             const price = period === "monthly" ? p.monthly_ugx : p.yearly_ugx;
             return (
-              <div key={p.plan} className={`price-card ${p.plan === "growth" ? "hl" : ""}`}>
+              <div key={p.plan} className={`price-card ${p.plan === "premium" ? "hl" : ""}`}>
                 <div className="ws-row" style={{ justifyContent: "space-between" }}>
                   <div style={{ fontWeight: 700, fontSize: 18 }}>{t(`org.plan_${p.plan}`)}</div>
-                  {p.plan === "growth" && <Badge tone="brand">{t("site.popular")}</Badge>}
+                  {p.plan === "premium" && <Badge tone="brand">{t("site.popular")}</Badge>}
                 </div>
                 <div className="ws-muted">{t(`ws.plan_d.${p.plan}`)}</div>
                 <div className="amt">{price ? ugx(price) : t("ws.st.contact_us")}{price ? <span className="ws-small ws-muted" style={{ fontWeight: 500 }}> / {t(period === "monthly" ? "ws.st.mo" : "ws.st.yr")}</span> : null}</div>
@@ -41,7 +41,7 @@ export function Pricing() {
                 <PlanLimits limits={p.limits} />
                 <ul>{FEATURE_ORDER.filter((f) => p.features.includes(f)).map((f) => <li key={f}><Check size={16} /> {t(`ws.feature.${f}`)}</li>)}</ul>
                 <div style={{ marginTop: "auto" }}>
-                  {price ? <Button variant={p.plan === "growth" ? "primary" : "secondary"} style={{ width: "100%" }} onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.start_with", { plan: t(`org.plan_${p.plan}`) })}</Button>
+                  {price ? <Button variant={p.plan === "premium" ? "primary" : "secondary"} style={{ width: "100%" }} onClick={() => requireAuth(() => navigate("/app"), "join")}>{t("site.start_with", { plan: t(`org.plan_${p.plan}`) })}</Button>
                     : <a href="/#demo" className="ws-btn secondary" style={{ width: "100%" }}>{t("site.talk_to_us")}</a>}
                 </div>
               </div>

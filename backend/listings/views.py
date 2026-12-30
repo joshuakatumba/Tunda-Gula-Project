@@ -5,7 +5,10 @@ from rest_framework.response import Response
 from django.db import transaction
 from django.db.models import Sum, Avg, Count
 from django.utils import timezone
+from activity.record import record_search
 from billing.limits import check_account
+from inventory.services import save_product_form
+from regions.filters import by_place
 
 from .models import Listing, PreHarvestPlan, FarmExpense, InputCreditRequest
 from .serializers import (
@@ -83,7 +86,6 @@ class ListingViewSet(viewsets.ModelViewSet):
 
         # Marketplace filters — matches Marketplace.tsx filter logic
         category = self.request.query_params.get("category")
-        district = self.request.query_params.get("district")
         grade = self.request.query_params.get("grade")
         max_price = self.request.query_params.get("max_price")
         search = self.request.query_params.get("q")
@@ -91,8 +93,7 @@ class ListingViewSet(viewsets.ModelViewSet):
 
         if category and category != "All":
             qs = qs.filter(category=category)
-        if district and district != "All":
-            qs = qs.filter(district=district)
+        qs = by_place(qs, self.request.query_params)
         if grade and grade != "All":
             qs = qs.filter(grade=grade)
         if max_price:
@@ -112,6 +113,12 @@ class ListingViewSet(viewsets.ModelViewSet):
 
         return qs
 
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        count = response.data.get("count") if isinstance(response.data, dict) else len(response.data)
+        record_search(request, request.query_params, count, ("category", "district", "grade", "max_price"))
+        return response
+
     def get_serializer_class(self):
         if self.action in ("create", "update", "partial_update"):
             return ListingCreateSerializer
@@ -125,11 +132,17 @@ class ListingViewSet(viewsets.ModelViewSet):
         self._bust_listing_cache()
 
     def perform_update(self, serializer):
-        serializer.save()
+        # A changed quantity becomes one "count corrected" line in the stock book.
+        save_product_form(serializer, self.request.user)
         self._bust_listing_cache()
 
     def perform_destroy(self, instance):
-        instance.delete()
+        if instance.stock_movements.exists():
+            # The stock book keeps pointing at the product, so hide it instead of deleting it.
+            instance.is_active = False
+            instance.save(update_fields=["is_active"])
+        else:
+            instance.delete()
         self._bust_listing_cache()
 
     @staticmethod

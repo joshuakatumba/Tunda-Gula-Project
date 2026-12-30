@@ -8,6 +8,7 @@ import { Field } from "../components/Field";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/Badge";
 import { FeeNote } from "../components/FeeNote";
+import { RatingBadge } from "../components/RatingBadge";
 
 const plusDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const input = { width: "100%", height: 48, padding: "0 14px", borderRadius: 12, border: "1px solid var(--border-subtle, #dde2d8)", font: "inherit", fontSize: 16 };
@@ -55,6 +56,7 @@ export default function QuoteRequests({ say }) {
               <div>
                 <b>{r.product_name}</b>
                 <div style={{ fontSize: 14, color: "var(--color-slate)" }}>{r.quantity} {r.unit} · {r.buyer_name}</div>
+                <RatingBadge rating={r.buyer_rating} who="buyer" />
                 {r.comment && <div style={{ fontSize: 14, marginTop: 4 }}>{r.comment}</div>}
               </div>
               {r.status === "quoted" ? <Badge tone="accent">{t("q.req_quoted")}</Badge> : null}

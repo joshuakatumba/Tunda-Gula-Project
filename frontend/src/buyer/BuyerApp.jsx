@@ -20,7 +20,7 @@ export default function BuyerApp(props) {
   const [cart, setCart] = useState([]);
   const [preordering, setPreordering] = useState(null);
   const [rating, setRating] = useState(null);
-  const [f, setF] = useState({ q: "", cat: "All", district: "All", max: "", minRating: 0, sort: "relevance" });
+  const [f, setF] = useState({ q: "", cat: "All", region: "All", district: "All", max: "", minRating: 0, sort: "relevance" });
   useEffect(() => {
     setOpen(null);
   }, [tab]);

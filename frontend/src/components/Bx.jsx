@@ -1,6 +1,6 @@
 import {
   BookOpen, Building2, Calendar, ChartColumn, ChartPie, CircleAlert, House, LayoutGrid, MapPin, Package, ReceiptText, RefreshCw, Search, ShieldCheck,
-  SlidersHorizontal, Store, Trash2, Users, X,
+  SlidersHorizontal, Store, Trash2, Users, Warehouse, X,
 } from "../icons";
 
 // Icon names the menus use, drawn from the app's own bundle so they appear without a second download.
@@ -8,7 +8,7 @@ const ICONS = {
   "bx-bar-chart-alt-2": ChartColumn, "bx-book-open": BookOpen, "bx-buildings": Building2, "bx-calendar": Calendar, "bx-check-shield": ShieldCheck, "bx-error-circle": CircleAlert,
   "bx-grid-alt": LayoutGrid, "bxs-grid-alt": LayoutGrid, "bx-group": Users, "bx-home-alt-2": House, "bx-map": MapPin, "bx-package": Package,
   "bx-pie-chart-alt-2": ChartPie, "bx-receipt": ReceiptText, "bx-refresh": RefreshCw, "bx-search": Search, "bx-slider-alt": SlidersHorizontal,
-  "bx-store-alt": Store, "bx-trash": Trash2, "bx-x": X,
+  "bx-store-alt": Store, "bx-trash": Trash2, "bx-box": Warehouse, "bx-x": X,
 };
 
 export const Bx = ({ name, size = 20, ...rest }) => {

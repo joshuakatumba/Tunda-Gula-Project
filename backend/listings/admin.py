@@ -14,6 +14,10 @@ class ListingAdmin(admin.ModelAdmin):
     search_fields = ("name", "seller__name", "description")
     inlines = [ListingPhotoInline]
 
+    def get_readonly_fields(self, request, obj=None):
+        # Stock changes go through the stock book (inventory app), never through this form.
+        return ("quantity",) if obj else ()
+
 
 @admin.register(PreHarvestPlan)
 class PreHarvestPlanAdmin(admin.ModelAdmin):

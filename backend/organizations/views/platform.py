@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from accounts.permissions import IsPlatformAdmin
 from listings.models import Listing
 from orders.models import Order
+from regions.filters import by_place
 from ..models import AuditEvent, CollectionRecord, Organization
 from ..permissions import record_audit
 
@@ -27,6 +28,7 @@ def _org_row(org):
         "name": org.name,
         "org_type": org.org_type,
         "district": org.district,
+        "region": org.region,
         "plan": org.plan,
         "plan_status": org.plan_status,
         "is_verified": org.is_verified,
@@ -50,6 +52,7 @@ def org_list(request):
     q = (request.query_params.get("q") or "").strip()[:80]
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(district__icontains=q))
+    qs = by_place(qs, request.query_params)
     return Response([_org_row(o) for o in qs[:500]])
 
 
