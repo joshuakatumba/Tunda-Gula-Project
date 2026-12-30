@@ -58,3 +58,12 @@
 .tg-facts > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .tg-facts dt { color: var(--color-slate); font-size: 14px; }
 .tg-facts dd { margin: 0; font-weight: 600; }
+
+/* Empty states: centred, balanced, room to breathe */
+html .ws-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  gap: 12px; padding: 28px 24px 32px; }
+html .ws-empty > div:last-child { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+html .ws-empty .ic { width: 48px; height: 48px; }
+html .ws-empty h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-secondary, #454745); text-wrap: balance; }
+html .ws-empty :is(.ws-btn, button, a.ws-btn) { min-height: 44px; padding: 0 22px; font-size: 14px; }
+html .ws-card .ws-empty { padding-top: 20px; }
