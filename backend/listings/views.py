@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from django.db import transaction
 from django.db.models import Sum, Avg, Count
 from django.utils import timezone
+from activity.record import record_search
 from billing.limits import check_account
 from inventory.services import save_product_form
 from regions.filters import by_place
@@ -111,6 +112,12 @@ class ListingViewSet(viewsets.ModelViewSet):
             qs = qs.order_by("-is_promoted", "-created_at")
 
         return qs
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        count = response.data.get("count") if isinstance(response.data, dict) else len(response.data)
+        record_search(request, request.query_params, count, ("category", "district", "grade", "max_price"))
+        return response
 
     def get_serializer_class(self):
         if self.action in ("create", "update", "partial_update"):

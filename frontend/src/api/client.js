@@ -1,3 +1,4 @@
+import { visitorId } from "../utils/activity";
 const API_URL = import.meta.env.VITE_API_URL || (typeof window !== "undefined" ? "/api/v1" : "http://localhost:8000/api/v1");
 let onUnauthorized = null;
 let onTokenRefresh = null;
@@ -33,7 +34,7 @@ async function request(path, options) {
   const token = isPublic ? null : localStorage.getItem("tg_token");
   const headers = {
     "Content-Type": "application/json",
-    ...token ? { Authorization: `Token ${token}` } : {}
+    ...token ? { Authorization: `Token ${token}` } : { "X-Visitor-Id": visitorId() }
   };
   const res = await fetch(`${API_URL}${path}`, {
     ...options,

@@ -16,7 +16,8 @@ import { User, LayoutGrid, Store } from "./icons";
 import { AccountMenu } from "./components/AccountMenu";
 import { LanguageMenu } from "./components/LanguageMenu";
 import { UpgradeSheet } from "./components/UpgradeSheet";
-import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { routeName, setActivityEnabled, track } from "./utils/activity";
 import SiteLayout, { useSite } from "./public/SiteLayout";
 const Landing = React.lazy(() => import("./landing/Landing"));
 const Auth = React.lazy(() => import("./auth/Auth"));
@@ -208,6 +209,10 @@ function LegacyApp() {
       setScreen("landing");
     }
   }, [user, authLoading, fetchData]);
+  useEffect(() => {
+    if (screen === "landing") track("page", "/");
+    else if (screen === "app" && user && user.role !== "admin") track("page", `app/${tab}`);
+  }, [screen, tab, user]);
   const handleTabChange = (newTab) => {
     setTab(newTab);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -241,6 +246,7 @@ function LegacyApp() {
       { id: "overview", label: t("nav.overview"), icon: "bx-pie-chart-alt-2" },
       { id: "accounts", label: t("nav.accounts"), icon: "bx-group" },
       { id: "orgs", label: t("nav.orgs"), icon: "bx-buildings" },
+      { id: "aactivity", label: t("nav.activity"), icon: "bx-search" },
       { id: "adelivery", label: t("nav.delivery"), icon: "bx-map" },
       { id: "areports", label: t("nav.reports"), icon: "bx-bar-chart-alt-2" }
     ]
@@ -271,6 +277,7 @@ function LegacyApp() {
       ],
       moreTabs: [
         { id: "orgs", label: t("nav.orgs"), icon: "bx-buildings" },
+        { id: "aactivity", label: t("nav.activity"), icon: "bx-search" },
         { id: "adelivery", label: t("nav.delivery"), icon: "bx-map" },
         { id: "areports", label: t("nav.reports"), icon: "bx-bar-chart-alt-2" }
       ]
@@ -374,9 +381,20 @@ function RequireAuth({ children }) {
 
 
 
+/** Counts which pages are opened, by route pattern. The admin's own use is not counted. */
+function ActivityTracker() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const isAdmin = user?.role === "admin";
+  useEffect(() => { setActivityEnabled(!isAdmin); }, [isAdmin]);
+  useEffect(() => { if (!isAdmin && pathname !== "/") track("page", routeName(pathname)); }, [pathname, isAdmin]);
+  return null;
+}
+
 export default function App() {
   return (
     <>
+      <ActivityTracker />
       <Routes>
         <Route path="/app" element={<RequireAuth><Public><OrgPicker /></Public></RequireAuth>} />
         <Route path="/app/:orgSlug/*" element={<RequireAuth><Shell /></RequireAuth>} />

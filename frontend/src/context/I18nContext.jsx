@@ -4,6 +4,7 @@ import { PageTranslator } from "../i18n/live";
 import en from "../i18n/en.json";
 import lg from "../i18n/lg.json";
 import sw from "../i18n/sw.json";
+import { track } from "../utils/activity";
 
 const DICTS = { en, lg, sw };
 const BUILT_IN = [
@@ -57,6 +58,7 @@ export function I18nProvider({ children }) {
   const [revision, setRevision] = useState(0); // bumped when phrases arrive, so every label is drawn again
 
   const setLang = useCallback((next) => {
+    track("feature", `language.${next}`);
     current = next;
     phrases = {};
     shown.clear();
