@@ -7,6 +7,7 @@ import AdminAccounts from "./AdminAccounts";
 import AdminDisputes from "./AdminDisputes";
 import AdminDelivery from "./AdminDelivery";
 import AdminReports from "./AdminReports";
+import AdminOrgs from "./AdminOrgs";
 import RejectModal from "./RejectModal";
 import ResolveModal from "./ResolveModal";
 import { useI18n } from "../context/I18nContext";
@@ -61,7 +62,7 @@ export default function AdminApp(props) {
     } catch {
     }
   };
-  return <>{tab === "overview" && <AdminOverview orders={orders} commission={commission} setCommission={handleCommissionChange} depositDefault={depositDefault} setDepositDefault={handleDepositChange} pending={pending} />}{tab === "verify" && <AdminVerify pending={pending} onApprove={(s) => decide(s, true)} onReview={setReviewing} />}{tab === "accounts" && <AdminAccounts listings={listings} setListings={setListings} say={say} />}{tab === "disputes" && <AdminDisputes disputes={disputes} onResolve={setResolving} />}{tab === "adelivery" && <AdminDelivery />}{tab === "areports" && <AdminReports listings={listings} say={say} />}{reviewing && <RejectModal seller={reviewing} onClose={() => setReviewing(null)} onReject={(r) => decide(reviewing, false, r)} />}{resolving && <ResolveModal dispute={resolving} onClose={() => setResolving(null)} onResolve={async (decision) => {
+  return <>{tab === "overview" && <AdminOverview orders={orders} commission={commission} setCommission={handleCommissionChange} depositDefault={depositDefault} setDepositDefault={handleDepositChange} pending={pending} />}{tab === "verify" && <AdminVerify pending={pending} onApprove={(s) => decide(s, true)} onReview={setReviewing} />}{tab === "accounts" && <AdminAccounts listings={listings} setListings={setListings} say={say} />}{tab === "disputes" && <AdminDisputes disputes={disputes} onResolve={setResolving} />}{tab === "orgs" && <AdminOrgs say={say} />}{tab === "adelivery" && <AdminDelivery />}{tab === "areports" && <AdminReports listings={listings} say={say} />}{reviewing && <RejectModal seller={reviewing} onClose={() => setReviewing(null)} onReject={(r) => decide(reviewing, false, r)} />}{resolving && <ResolveModal dispute={resolving} onClose={() => setResolving(null)} onResolve={async (decision) => {
     const payload = typeof decision === "string" ? { resolution: decision } : decision;
     try {
       const disputeId = resolving.id.replace("D-", "");

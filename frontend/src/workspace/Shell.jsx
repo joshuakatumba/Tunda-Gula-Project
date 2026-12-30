@@ -248,6 +248,7 @@ function useOutside(ref, onClose) {
 const menuStyle = { position: "absolute", top: "calc(100% + 4px)", zIndex: 70, background: "var(--surface-card)", color: "var(--text-secondary)", border: "1px solid var(--border-subtle)", borderRadius: "var(--r-lg)", boxShadow: "var(--sh-2)", padding: 8, minWidth: 260 };
 
 function OrgSwitcher({ current, onClose, anchor }) {
+  const { user } = useAuth();
   const { t } = useI18n();
   const ref = useRef(null);
   const [orgs, setOrgs] = useState(null);
@@ -262,9 +263,9 @@ function OrgSwitcher({ current, onClose, anchor }) {
           {o.slug === current && <Check size={16} style={{ marginLeft: "auto", color: "var(--brand)" }} />}
         </Link>
       ))}
-      <div style={{ borderTop: "1px solid var(--g-100)", marginTop: 8, paddingTop: 8 }}>
+      {user?.role === "seller" && <div style={{ borderTop: "1px solid var(--g-100)", marginTop: 8, paddingTop: 8 }}>
         <Link to="/app?new=1" className="ws-cmd-item" onClick={onClose}><Plus size={16} /> {t("ws.new_org")}</Link>
-      </div>
+      </div>}
     </div>
   );
 }

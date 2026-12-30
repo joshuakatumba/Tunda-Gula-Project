@@ -108,3 +108,11 @@ html .page-fade { animation-fill-mode: backwards; }
 html .fee-note { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--tg-leaf-soft, #eef6e6); }
 html .fee-note b { font-size: 18px; color: var(--color-forest-ink, #163300); }
 html .fee-note small { grid-column: 1 / -1; color: var(--color-slate, #5d6b57); }
+
+/* The admin's read-only look inside an organization */
+html .admin-look-note { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--color-fog-soft, #f3f5f1); color: var(--color-slate, #5d6b57); font-size: 14px; }
+html .admin-look-h { margin: 24px 0 8px; font-size: 16px; font-weight: 600; }
+html .admin-look-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-fog, #e3e7df); border-radius: 12px; }
+html .admin-look-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: 14px; }
+html .admin-look-list li + li { border-top: 1px solid var(--color-fog, #e3e7df); }
+html .admin-look-list .muted { color: var(--color-slate, #5d6b57); white-space: nowrap; }

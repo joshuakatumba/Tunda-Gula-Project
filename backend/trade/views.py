@@ -14,6 +14,7 @@ from django.db import transaction
 from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from accounts.permissions import is_platform_admin
 from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -61,11 +62,6 @@ def acts_for_seller(user, seller_id, seller_org_id):
     return bool(seller_org_id) and OrgMembership.objects.filter(
         organization_id=seller_org_id, user=user, is_active=True, role__in=SELLER_ROLES
     ).exists()
-
-
-def is_platform_admin(user):
-    return bool(user and user.is_authenticated and
-                (user.is_staff or user.is_superuser or getattr(user, "role", None) == "admin"))
 
 
 def refuse_admin_trading(user):
@@ -461,6 +457,7 @@ class BuyerRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
 
     @transaction.atomic
     def perform_create(self, serializer):
+        refuse_admin_trading(self.request.user)
         org = resolve_buyer_org(self.request)
         if org:
             check_org(org, "open_requests")
@@ -484,6 +481,7 @@ class BuyerRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
     @transaction.atomic
     def respond(self, request, pk=None):
         """A seller answers with a quotation, optionally tied to one of their listings."""
+        refuse_admin_trading(request.user)
         br = get_object_or_404(BuyerRequest, pk=pk, status=BuyerRequest.Status.OPEN)
         if br.deadline < timezone.localdate():
             raise ValidationError({"detail": "This request has passed its deadline."})
@@ -524,6 +522,7 @@ class InquiryCreateView(APIView):
 
     @transaction.atomic
     def post(self, request):
+        refuse_admin_trading(request.user)
         s = InquirySerializer(data=request.data)
         s.is_valid(raise_exception=True)
         listing = s.validated_data["listing"]

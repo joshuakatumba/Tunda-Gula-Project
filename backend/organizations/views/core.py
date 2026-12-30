@@ -23,6 +23,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
+from accounts.permissions import is_platform_admin
 from config import throttles
 from accounts.utils import clean_phone
 from listings.models import Listing
@@ -132,6 +133,14 @@ class OrganizationViewSet(
 
     @transaction.atomic
     def perform_create(self, serializer):
+        # Rules R2, R4, R5: only a farmer or cooperative account (role seller) creates an organization.
+        user = self.request.user
+        if is_platform_admin(user):
+            raise PermissionDenied("The TundaGula admin account cannot create organizations.")
+        if user.role != User.Role.SELLER:
+            raise PermissionDenied("Organizations are for farmers and cooperatives. Buyers buy with their own account.")
+        if serializer.validated_data.get("org_type") == Organization.OrgType.BULK_BUYER:
+            raise ValidationError({"org_type": "Buyers buy with their own account, not an organization."})
         owned = OrgMembership.objects.filter(user=self.request.user, role=OWNER, is_active=True).count()
         if owned >= MAX_OWNED_ORGS:
             raise ValidationError({"detail": f"You can own at most {MAX_OWNED_ORGS} organizations."})
@@ -228,6 +237,8 @@ class MemberViewSet(OrgScopedMixin, viewsets.ModelViewSet):
         )
         if not target:
             raise ValidationError({"identifier": "No TundaGula account uses this email or phone. Ask them to sign up first."})
+        if is_platform_admin(target):
+            raise ValidationError({"identifier": OrgMembership.ADMIN_REFUSED})
 
         existing = OrgMembership.objects.filter(organization=self.org, user=target).first()
         if existing and existing.is_active:

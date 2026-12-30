@@ -239,6 +239,7 @@ function LegacyApp() {
       { id: "disputes", label: t("nav.disputes"), icon: "bx-error-circle" },
       { id: "overview", label: t("nav.overview"), icon: "bx-pie-chart-alt-2" },
       { id: "accounts", label: t("nav.accounts"), icon: "bx-group" },
+      { id: "orgs", label: t("nav.orgs"), icon: "bx-buildings" },
       { id: "adelivery", label: t("nav.delivery"), icon: "bx-map" },
       { id: "areports", label: t("nav.reports"), icon: "bx-bar-chart-alt-2" }
     ]
@@ -267,6 +268,7 @@ function LegacyApp() {
         { id: "accounts", label: t("nav.accounts"), icon: "bx-group" }
       ],
       moreTabs: [
+        { id: "orgs", label: t("nav.orgs"), icon: "bx-buildings" },
         { id: "adelivery", label: t("nav.delivery"), icon: "bx-map" },
         { id: "areports", label: t("nav.reports"), icon: "bx-bar-chart-alt-2" }
       ]
@@ -310,12 +312,12 @@ function LegacyApp() {
       </div>
     );
   }
-  return <div className="tg">{screen === "landing" ? <Suspense fallback={<LazyFallback />}><Landing t={t} signedIn={!!session} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense> : <><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><LanguageMenu /><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link><Link to="/market" className="tb-ctl tb-text desktop-only">{t("site.marketplace")}</Link><AccountMenu
+  return <div className="tg">{screen === "landing" ? <Suspense fallback={<LazyFallback />}><Landing t={t} signedIn={!!session} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense> : <><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><LanguageMenu /><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>{session.role !== "admin" && <Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link>}<Link to="/market" className="tb-ctl tb-text desktop-only">{t("site.marketplace")}</Link><AccountMenu
     userName={session.name}
     onLogout={signOut}
     items={[
       { id: "profile", label: t("nav.profile"), icon: User, onSelect: () => setProfileOpen(true) },
-      { id: "workspace", label: t("site.workspace"), icon: LayoutGrid, onSelect: () => navigate("/app") },
+      ...(session.role === "admin" ? [] : [{ id: "workspace", label: t("site.workspace"), icon: LayoutGrid, onSelect: () => navigate("/app") }]),
       { id: "market", label: t("site.marketplace"), icon: Store, onSelect: () => navigate("/market") },
     ]}
   /><MobileNav
