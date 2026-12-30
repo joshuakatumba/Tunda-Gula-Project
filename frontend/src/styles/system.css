@@ -2,7 +2,7 @@
  * TundaGula design layer. Loaded after every other stylesheet and written with an
  * `html` prefix so it wins over the older files without !important.
  *
- * One typeface (Geist), full-pill buttons in near-black ink, 44px tap targets,
+ * full-pill buttons in near-black ink, 44px tap targets,
  * room to breathe, soft shadows instead of lines, one motion system.
  */
 
@@ -53,19 +53,18 @@
 /* ── type ───────────────────────────────────────────────── */
 html {
   font-family: var(--font-inter);
-  font-synthesis: none;              /* 700 falls back to the real 600, never a fake bold */
   font-variant-numeric: tabular-nums; /* money and quantities line up */
   font-feature-settings: "tnum" 1;
   text-rendering: optimizeLegibility;
 }
 html body, html .ws, html .site, html .ws-overlay, html .ws-drawer, html .ws-cmd, html .live { font-family: var(--font-inter); }
-html :is(h1, h2, h3, h4) { font-family: var(--font-inter); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+html :is(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 html :is(p, li, dd, blockquote) { text-wrap: pretty; }
 html :is(b, strong, th) { font-weight: 600; }
 html .brand, html .lp-brand { font-weight: 600; }
 html .ws-page-h h1 { font-size: clamp(24px, 2vw + 16px, 30px); font-weight: 600; line-height: 1.15; }
-html .ws-kpi .v { font-family: var(--font-inter); font-weight: 600; font-size: clamp(24px, 1.5vw + 16px, 30px); }
-html :is(.ws-card-h h3, .ws-modal-h h2, .ws-h2, .mk-name) { font-family: var(--font-inter); font-weight: 600; }
+html .ws-kpi .v { font-family: var(--font-display); font-weight: 600; font-size: clamp(24px, 1.5vw + 16px, 30px); }
+html :is(.ws-card-h h3, .ws-modal-h h2, .ws-h2, .mk-name) { font-family: var(--font-display); font-weight: 600; }
 
 /* Links: bigger, with an easy, quick color change */
 html a, html .ws-link-btn, html .link { transition: color var(--dur-fast) var(--ease-link), background-color var(--dur-fast) var(--ease-link), opacity var(--dur-fast) var(--ease-link); }
