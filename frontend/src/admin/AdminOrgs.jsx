@@ -12,7 +12,7 @@ import { useI18n } from "../context/I18nContext";
 import { REGIONS } from "../data/regions";
 import ReasonModal from "./ReasonModal";
 
-const mono = { fontFamily: "var(--font-monospace)" };
+const mono = { fontVariantNumeric: "tabular-nums" }; // numbers line up, same font as the text
 const muted = { textAlign: "center", color: "var(--color-slate)", padding: 24 };
 
 // The platform owners' read-only view of every organization. Opening one is

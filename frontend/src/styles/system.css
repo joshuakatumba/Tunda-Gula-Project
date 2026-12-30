@@ -112,7 +112,12 @@ html :is(.ws, .site, .ws-overlay, .ws-drawer) :is(input, select, textarea):is(.w
   height: 48px; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: var(--radius-inputs);
 }
 html :is(.ws, .site, .ws-overlay, .ws-drawer) textarea.ws-textarea:not([type="checkbox"]) { height: auto; }
-html :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.vx-input *):focus { border-color: var(--text-primary); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06); }
+html :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.vx-input *):focus { border-color: var(--color-forest-ink); box-shadow: 0 0 0 3px rgba(22, 51, 0, 0.14); outline: none; }
+/* errors light red */
+html :is(input, select, textarea)[aria-invalid="true"]:not([type="checkbox"]):not([type="radio"]),
+html .has-error :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]),
+html :is(.ws-input, .ws-select, .ws-textarea).bad { border-color: var(--color-tomato); box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.14); }
+html .ws-cmd input:not([type="checkbox"]):focus { box-shadow: 0 0 0 2px var(--color-forest-ink); background: var(--surface-card, #fff); }
 :root[data-theme="dark"] :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.vx-input *) { border-color: rgba(255, 255, 255, 0.12); }
 html .ws-field { gap: 8px; }
 html .ws-field > span { font-weight: 500; }

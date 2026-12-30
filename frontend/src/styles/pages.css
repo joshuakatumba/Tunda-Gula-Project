@@ -82,3 +82,9 @@ html .ws-card .ws-empty { padding-top: 20px; }
 .tg-facts dd { text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .tg-stat-tap:active { transform: scale(.985); }
 .tg-stat-tap:focus-visible { outline: 2px solid var(--color-forest-ink); outline-offset: 2px; }
+
+/* Tables: whole words, short headers on one line, actions side by side */
+html .tbl th { white-space: nowrap; }
+html .tbl td { overflow-wrap: normal; word-break: normal; }
+html .tbl td .row { flex-wrap: nowrap !important; align-items: center; }
+html .tbl td:last-child { white-space: nowrap; }

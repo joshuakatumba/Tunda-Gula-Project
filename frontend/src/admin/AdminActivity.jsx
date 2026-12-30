@@ -7,7 +7,7 @@ import { ENDPOINTS } from "../api/endpoints";
 import { formatApiError } from "../utils/errorHandler";
 import { useI18n } from "../context/I18nContext";
 
-const mono = { fontFamily: "var(--font-monospace)" };
+const mono = { fontVariantNumeric: "tabular-nums" }; // numbers line up, same font as the text
 const muted = { textAlign: "center", color: "var(--color-slate)", padding: 24 };
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };

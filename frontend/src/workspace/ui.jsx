@@ -165,7 +165,7 @@ export function StatusBadge({ status, label }) {
 /** Errors show under the field; hints do not. */
 export function Field({ label, error, children, full }) {
   return (
-    <label className={`ws-field ${full ? "full" : ""}`}>
+    <label className={`ws-field ${full ? "full" : ""} ${error ? "has-error" : ""}`}>
       {label && <span>{label}</span>}
       {children}
       {error ? <em>{error}</em> : null}

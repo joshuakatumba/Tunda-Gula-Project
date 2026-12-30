@@ -220,8 +220,7 @@ h1, h2, h3, h4 {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
 }
 
 .grid > *, .row > *, .stack > *, .between > * {
@@ -229,7 +228,7 @@ h1, h2, h3, h4 {
 }
 
 .card, .listing, .badge, p, span, td, th {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word; /* break only a word too long for its line, never "Cooperativ-e" */
 }
 
 #root, .tg, .shell, .app-layout, .main-content {
