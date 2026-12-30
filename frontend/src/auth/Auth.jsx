@@ -20,6 +20,21 @@ function formatPhone(phone) {
 }
 
 
+/* One box per digit. A pasted or autofilled code (the SMS one-time code) is spread across the boxes. */
+function fillOtp(otp, i, el) {
+  const digits = el.value.replace(/\D/g, "");
+  const n = [...otp];
+  if (digits.length > 1) {
+    digits.slice(0, 6 - i).split("").forEach((d, k) => { n[i + k] = d; });
+    const boxes = el.parentElement?.querySelectorAll("input");
+    boxes?.[Math.min(i + digits.length, 5)]?.focus();
+    return n;
+  }
+  n[i] = digits;
+  if (digits && el.nextSibling) el.nextSibling.focus();
+  return n;
+}
+
 export default function Auth({ init, onClose, onDone, say }) {
   const { login, googleLogin, requestOtp, verifyOtp, register } = useAuth();
   const { t } = useI18n();
@@ -177,15 +192,12 @@ export default function Auth({ init, onClose, onDone, say }) {
                     {otp.map((v, i) => (
                       <input
                         key={i}
-                        maxLength={1}
+                        maxLength={i === 0 ? 6 : 1}
                         value={v}
                         inputMode="numeric"
-                        onChange={e => {
-                          const n = [...otp];
-                          n[i] = e.target.value.replace(/\D/, "");
-                          setOtp(n);
-                          if (e.target.value && e.target.nextSibling) e.target.nextSibling.focus();
-                        }}
+                        autoComplete={i === 0 ? "one-time-code" : "off"}
+                        aria-label={`${i + 1}`}
+                        onChange={e => setOtp(fillOtp(otp, i, e.target))}
                       />
                     ))}
                   </div>
@@ -319,15 +331,12 @@ export default function Auth({ init, onClose, onDone, say }) {
               {otp.map((v, i) => (
                 <input
                   key={i}
-                  maxLength={1}
+                  maxLength={i === 0 ? 6 : 1}
                   value={v}
                   inputMode="numeric"
-                  onChange={e => {
-                    const n = [...otp];
-                    n[i] = e.target.value.replace(/\D/, "");
-                    setOtp(n);
-                    if (e.target.value && e.target.nextSibling) e.target.nextSibling.focus();
-                  }}
+                  autoComplete={i === 0 ? "one-time-code" : "off"}
+                  aria-label={`${i + 1}`}
+                  onChange={e => setOtp(fillOtp(otp, i, e.target))}
                 />
               ))}
             </div>
