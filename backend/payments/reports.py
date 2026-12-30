@@ -105,6 +105,7 @@ def transactions_csv(request):
 def _user_rows():
     users = (
         User.objects.exclude(role="admin")
+        .select_related("standing")
         .annotate(
             buyer_count=Count("buyer_orders", distinct=True),
             seller_count=Count("seller_orders", distinct=True),
@@ -122,7 +123,10 @@ def users_json(request):
     for u, orders in _user_rows():
         kind = u.seller_type if u.role == "seller" else u.buyer_type
         label = u.get_role_display() + (f" · {kind.title()}" if kind else "")
-        if not u.is_active:
+        standing = getattr(u, "standing", None)
+        if standing is not None and standing.status == "banned":
+            status = "Banned"
+        elif not u.is_active:
             status = "Suspended"
         elif u.role == "seller" and not u.is_verified:
             status = "Unverified"
@@ -136,6 +140,8 @@ def users_json(request):
             "status": status,
             "orders": orders,
             "is_active": u.is_active,
+            "standing": standing.status if standing is not None else "good",
+            "warnings": standing.warnings if standing is not None else 0,
         })
     return Response(data)
 

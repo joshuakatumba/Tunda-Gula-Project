@@ -75,6 +75,8 @@ INSTALLED_APPS = [
     "inventory",
     "regions",
     "activity",
+    "recs",
+    "control",
 ]
 
 
@@ -256,6 +258,7 @@ RATE_LIMITS = {
     "public-form": "10/1h",
     "trace": "60/1m",
     "activity": "60/1m",
+    "recs": "120/1m",
 }
 for _pair in filter(None, os.environ.get("RATE_LIMITS", "").split(",")):
     _name, _rate = _pair.split("=")

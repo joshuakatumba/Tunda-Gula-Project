@@ -42,6 +42,8 @@ urlpatterns = [
     path("api/v1/billing/", include("billing.urls")),
     path("api/v1/vici/", include("vici.urls")),
     path("api/v1/activity/", include("activity.urls")),
+    path("api/v1/recs/", include("recs.urls")),
+    path("api/v1/control/", include("control.urls")),
 ]
 
 # Development only

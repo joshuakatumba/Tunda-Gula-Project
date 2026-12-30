@@ -246,6 +246,7 @@ function LegacyApp() {
       { id: "verify", label: t("nav.verify"), icon: "bx-check-shield" },
       { id: "disputes", label: t("nav.disputes"), icon: "bx-error-circle" },
       { id: "overview", label: t("nav.overview"), icon: "bx-pie-chart-alt-2" },
+      { id: "acontrol", label: t("nav.control"), icon: "bx-grid-alt" },
       { id: "accounts", label: t("nav.accounts"), icon: "bx-group" },
       { id: "orgs", label: t("nav.orgs"), icon: "bx-buildings" },
       { id: "aactivity", label: t("nav.activity"), icon: "bx-search" },
@@ -282,6 +283,7 @@ function LegacyApp() {
         { id: "accounts", label: t("nav.accounts"), icon: "bx-group" }
       ],
       moreTabs: [
+        { id: "acontrol", label: t("nav.control"), icon: "bx-grid-alt" },
         { id: "orgs", label: t("nav.orgs"), icon: "bx-buildings" },
         { id: "aactivity", label: t("nav.activity"), icon: "bx-search" },
         { id: "adelivery", label: t("nav.delivery"), icon: "bx-map" },

@@ -10,6 +10,8 @@ import { ENDPOINTS } from "../api/endpoints";
 import { Mic, Loader2, ShieldCheck } from "../icons";
 import { SkeletonGrid } from "../components/ui/Skeleton";
 import { getCached } from "../utils/apiCache";
+import { api } from "../api/client";
+import { sendRecTap } from "../utils/recs";
 import { useDebounce } from "../utils/debounce";
 import { Thumb } from "../components/Thumb";
 import { FilterChips } from "../components/FilterChips";
@@ -81,6 +83,11 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
   useEffect(() => {
     fetchListings({ ...f, q: debouncedQ });
   }, [f.cat, f.region, f.district, f.max, f.sort, f.minRating, debouncedQ, fetchListings]);
+  const [forYou, setForYou] = useState(null);
+  useEffect(() => {
+    api.get(`${ENDPOINTS.forYou}?limit=8`).then(setForYou).catch(() => setForYou(null));
+  }, []);
+  const browsing = !f.q && (!f.cat || f.cat === "All") && (!f.region || f.region === "All") && (!f.district || f.district === "All") && !f.max;
   const regions = useRegions();
   const region = f.region && f.region !== "All" ? f.region : "";
   const districts = useMemo(() => ["All", ...districtsOf(regions, region)], [regions, region]);
@@ -106,7 +113,15 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     activeId={f.cat}
     onChange={(id) => setF({ ...f, cat: id })}
   /></div></div><div className="row" style={{ marginBottom: 16, alignItems: "center" }}><span style={{ fontSize: "13px", color: "var(--color-slate)", display: "inline-flex", alignItems: "center", gap: 6 }}>{loading && <Loader2 size={14} className="spin" />}{shown.length} / {total}
-        </span></div>{loading && shown.length === 0 ? <SkeletonGrid count={6} /> : shown.length === 0 && !loading ? <div className="card" style={{ textAlign: "center", padding: "48px 24px" }}><h2 style={{ fontSize: "20px", fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>{t("buyer.no_produce")}</h2><Button variant="outline" onClick={() => setF({ q: "", cat: "All", region: "All", district: "All", max: "", minRating: 0, sort: "relevance" })}>
+        </span></div>{browsing && forYou?.items?.length > 0 && <div style={{ marginBottom: 24 }}><h2 style={{ fontSize: "17px", fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>{t("buyer.for_you")}</h2><div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 4 }}>{forYou.items.map((item) => {
+    const l = mapApiListing(item);
+    return <button
+      key={l.id}
+      className="listing"
+      onClick={() => { sendRecTap(forYou.rec_id, item); onOpen(l); }}
+      style={{ textAlign: "left", cursor: "pointer", padding: 0, flex: "0 0 150px" }}
+    ><div style={{ position: "relative", width: "100%", aspectRatio: "1/1" }}><Thumb src={l.thumbnail} alt={l.name} fallback={EMOJI[l.cat]} size="100%" className="listing-thumb" /></div><div style={{ padding: "10px", display: "flex", flexDirection: "column", gap: "4px" }}><h3 style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "var(--color-obsidian)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tp(l.name)}</h3><div style={{ fontSize: "12px", color: "var(--color-slate)" }}>{l.district}</div><div style={{ fontSize: "14px", fontWeight: 700, color: "var(--color-forest-ink)" }}>{ugx(l.price)} <span style={{ fontSize: "11px", fontWeight: 400, color: "var(--color-pebble)" }}> {t("per", { unit: tu(l.unit) })}</span></div></div></button>;
+  })}</div></div>}{loading && shown.length === 0 ? <SkeletonGrid count={6} /> : shown.length === 0 && !loading ? <div className="card" style={{ textAlign: "center", padding: "48px 24px" }}><h2 style={{ fontSize: "20px", fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>{t("buyer.no_produce")}</h2><Button variant="outline" onClick={() => setF({ q: "", cat: "All", region: "All", district: "All", max: "", minRating: 0, sort: "relevance" })}>
             {t("common.clear_filters")}
           </Button></div> : <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))" }}>{shown.map((l) => <button
     className="listing"
