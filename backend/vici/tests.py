@@ -633,3 +633,164 @@ class HarnessAndLearningTests(OrgTestBase):
         self.assertIn("now (word reader)", out.getvalue())
         with self.assertRaises(CommandError):
             call_command("vici_evaluate", "--live", "--org", self.org.slug, stdout=StringIO())  # no --yes
+
+
+# ── a record said to Vici: card, one tap, undo (R1–R7 in record_tasks.py) ──────
+
+from datetime import date, timedelta  # noqa: E402
+
+from inventory.models import StockMovement  # noqa: E402
+from inventory.services import ledger_stock  # noqa: E402
+from listings.models import FarmExpense, FarmIncome, Listing  # noqa: E402
+
+from . import record_parser, record_tasks, spoken_records  # noqa: E402
+
+
+class LugandaRecordParseTests(SimpleTestCase):
+    """Ten things a farmer says in Luganda, read with no model."""
+
+    TODAY = date(2026, 12, 30)
+    PRODUCTS = [(1, "Tomatoes", "kg"), (2, "Maize", "kg"), (3, "Beans", "bag"), (4, "Cows", "head"), (6, "Matooke", "bunch")]
+
+    def test_ten_luganda_records(self):
+        y = (self.TODAY - timedelta(days=1)).isoformat()
+        t = self.TODAY.isoformat()
+        for text, kind, quantity, amount, listing, day in [
+            ("Leero nkungudde ennyaanya 20", "harvest", 20, None, 1, t),
+            ("Jjo nkungudde kasooli kilo ebikumi bibiri", "harvest", 200, None, 2, y),
+            ("Nkungudde ebijanjaalo ensawo ttaano", "harvest", 5, None, 3, t),
+            ("Ntunze ente bbiri ku bukadde busatu", "sale", 2, 3_000_000, 4, t),
+            ("Nsasudde abapakasi emitwalo etaano", "expense", None, 50_000, None, t),
+            ("Ngulidde ebigimusa emitwalo kkumi na ttaano jjo", "expense", None, 150_000, None, y),
+            ("Ennyaanya kilo kkumi zivunze", "loss", 10, None, 1, t),
+            ("Ente emu efudde leero", "loss", 1, None, 4, t),
+            ("Twongedde kasooli kilo amakumi ataano mu sitoowa", "stock", 50, None, 2, t),
+            ("Leero ntunze matooke enkota amakumi abiri ku mitwalo kkumi na munaana", "sale", 20, 180_000, 6, t),
+        ]:
+            r = record_parser.task(text, self.TODAY, self.PRODUCTS)
+            self.assertIsNotNone(r, text)
+            self.assertEqual((r["kind"], r["quantity"], r["amount"], r["listing"], r["date"]),
+                             (kind, quantity, amount, listing, day), text)
+
+    def test_r4_r6_no_future_and_no_questions(self):
+        r = record_parser.task("Enkya nja kukungula ennyaanya 30", self.TODAY, self.PRODUCTS)
+        self.assertTrue(r["future"])
+        self.assertIn("date", r["missing"])  # the card cannot be saved until a past day is chosen
+        for text in ("Twatunze ssente meka jjo?", "Twatunze ki jjo", "how many tomatoes did we harvest",
+                     "Nnaguze kasooli kilo 200 okuva ewa Nambi ku 1200", "Buy 500 kg maize at 1200 by March",
+                     "add a farmer Sarah 0772555001"):
+            self.assertIsNone(record_parser.task(text, self.TODAY, self.PRODUCTS), text)
+
+
+@override_settings(ANTHROPIC_API_KEY="test-key", SUNBIRD_API_KEY="", VICI_LOCAL_URL="")
+class RecordTaskTests(OrgTestBase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        Organization.objects.filter(pk=self.org.pk).update(plan="premium")
+        self.org.refresh_from_db()
+        self.tomatoes = Listing.objects.create(seller=self.owner, organization=self.org, name="Tomatoes",
+                                               category="Vegetables", quantity=120, unit="kg", price=2000,
+                                               district="Wakiso")
+
+    def _say(self, text, client=None):
+        with mock.patch("vici.agent._client", side_effect=AssertionError("a record needs no model")):
+            r = (client or self.c).post(f"/api/v1/vici/org/{self.org.slug}/chat/",
+                                        {"messages": [{"role": "user", "content": text}], "lang": "lg"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()
+
+    def _save(self, record, client=None):
+        keep = ("kind", "amount", "quantity", "listing", "product", "unit", "category", "date")
+        body = {k: v for k, v in record.items() if k in keep and v not in (None, "")}
+        return (client or self.c).post("/api/v1/vici/records/save/", {**body, "org": self.org.slug}, format="json")
+
+    def _undo(self, token, client=None):
+        return (client or self.c).post("/api/v1/vici/records/undo/", {"undo": token, "org": self.org.slug}, format="json")
+
+    def _writes(self):
+        return StockMovement.objects.count(), FarmIncome.objects.count(), FarmExpense.objects.count()
+
+    def test_r1_the_card_writes_nothing_and_one_save_writes_once(self):
+        before = self._writes()
+        body = self._say("Leero nkungudde ennyaanya 20")
+        self.assertEqual(body["code"], "record")
+        rec = body["action"]["record"]
+        self.assertEqual((rec["kind"], rec["quantity"], rec["listing"], rec["missing"]),
+                         ("harvest", 20, self.tomatoes.pk, []))
+        action = actions.prepare("prepare_record", {"kind": "harvest", "product": "tomatoes", "quantity": 20},
+                                 self.org, "owner")
+        self.assertEqual(action["record"]["listing"], self.tomatoes.pk)
+        self.assertEqual(self._writes(), before)  # neither the words nor Claude's tool wrote anything
+        r = self._save(rec)
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual((r.json()["stock"]["stock_left"], ledger_stock(self.tomatoes.pk)), (140, 140))
+        self.assertEqual(self._writes(), (before[0] + 1, before[1], before[2]))
+
+    def test_r2_plan_and_role_gate(self):
+        viewer, viewer_c = self.add_member("viewer")
+        self.assertEqual(self._say("Leero nkungudde ennyaanya 20", viewer_c)["code"], "record_role")
+        rec = {"kind": "harvest", "quantity": 20, "listing": self.tomatoes.pk}
+        self.assertEqual(self._save(rec, viewer_c).status_code, 403)
+        with self.assertRaises(PermissionError):
+            actions.prepare("prepare_record", {"kind": "harvest"}, self.org, "viewer")
+        _, accountant_c = self.add_member("accountant")
+        self.assertEqual(self._save(rec, accountant_c).status_code, 403)  # money role, but no stock role
+        self.assertEqual(self._save({"kind": "expense", "amount": 5000}, accountant_c).status_code, 201)
+        Organization.objects.filter(pk=self.org.pk).update(plan="starter")
+        self.org.refresh_from_db()
+        self.assertEqual(self._say("Leero nkungudde ennyaanya 20")["code"], "record_plan")
+        self.assertEqual(self._save(rec).status_code, 403)
+        with self.assertRaises(actions.NotReady):
+            actions.prepare("prepare_record", {"kind": "harvest"}, self.org, "owner")
+        self.assertEqual(ledger_stock(self.tomatoes.pk), 120)
+
+    def test_r3_stock_never_goes_below_zero(self):
+        self.assertEqual(self._save({"kind": "loss", "quantity": 500, "listing": self.tomatoes.pk}).status_code, 400)
+        harvest = self._save({"kind": "harvest", "quantity": 20, "listing": self.tomatoes.pk}).json()
+        self.assertEqual(self._save({"kind": "loss", "quantity": 130, "listing": self.tomatoes.pk}).status_code, 201)
+        self.assertEqual(self._undo(harvest["undo"]).status_code, 400)  # taking 20 back from 10 would go below zero
+        self.assertEqual(ledger_stock(self.tomatoes.pk), 10)
+
+    def test_r4_no_record_in_the_future(self):
+        with self.assertRaises(actions.NotReady):
+            actions.prepare("prepare_record", {"kind": "harvest", "quantity": 1, "product": "Tomatoes",
+                                               "date": "2999-01-01"}, self.org, "owner")
+        r = self._save({"kind": "harvest", "quantity": 1, "listing": self.tomatoes.pk, "date": "2999-01-01"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_r5_undo_reverses_exactly_once_and_only_by_its_maker(self):
+        body = self._say("Ntunze ennyaanya kilo 20 ku mitwalo ena")
+        rec = body["action"]["record"]
+        self.assertEqual((rec["kind"], rec["quantity"], rec["amount"]), ("sale", 20, 40000))
+        saved = self._save(rec).json()
+        self.assertEqual((ledger_stock(self.tomatoes.pk), FarmIncome.objects.count()), (100, 1))
+        _, manager_c = self.add_member("manager")
+        self.assertEqual(self._undo(saved["undo"], manager_c).status_code, 403)
+        r = self._undo(saved["undo"])
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual((ledger_stock(self.tomatoes.pk), FarmIncome.objects.count()), (120, 0))
+        back = StockMovement.objects.filter(listing=self.tomatoes).order_by("-id").first()
+        self.assertEqual((back.direction, back.reason, back.quantity), ("in", "adjustment", 20))
+        self.assertEqual(self._undo(saved["undo"]).status_code, 400)  # only once
+        self.assertEqual(ledger_stock(self.tomatoes.pk), 120)
+        late = self._save({"kind": "expense", "amount": 5000}).json()
+        with mock.patch("vici.spoken_records.UNDO_SECONDS", -1):
+            self.assertEqual(self._undo(late["undo"]).status_code, 400)
+        self.assertEqual(FarmExpense.objects.count(), 1)
+
+    def test_r6_questions_go_to_the_model(self):
+        for text in ("Twatunze ennyaanya mmeka jjo?", "How much did we sell this week",
+                     "Record 35 kg of beans from Okello at 4,200"):
+            self.assertIsNone(record_tasks.from_chat([{"role": "user", "content": text}], self.org,
+                                                     OrgMembership.objects.get(user=self.owner), self.owner), text)
+
+    def test_r7_next_step_counts_buyers_for_that_crop(self):
+        from trade.models import BuyerRequest
+
+        buyer = make_user("Buyer", role="buyer")
+        BuyerRequest.objects.create(buyer=buyer, product_name="Tomatoes", category="Vegetables", quantity=500, unit="kg",
+                                    district="Kampala", deadline=date.today() + timedelta(days=7))
+        r = self._save({"kind": "harvest", "quantity": 20, "listing": self.tomatoes.pk}).json()
+        self.assertEqual(r["next"]["key"], "vici.next_buyers")
+        self.assertEqual((r["next"]["params"]["count"], r["next"]["params"]["crop"]), (1, "Tomatoes"))
