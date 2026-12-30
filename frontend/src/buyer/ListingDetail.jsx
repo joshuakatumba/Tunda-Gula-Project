@@ -118,7 +118,7 @@ export default function ListingDetail({ l: initial, other, onBack, onAdd, onOpen
     size="sm"
     onClick={onCheckout}
     style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-  ><ShoppingBag size={16} /><span>{t("buyer.basket")} ({cart.length})</span></Button>}</div></div>{loading && <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "var(--color-slate)", marginBottom: "12px" }}><Loader2 size={14} className="spin" /> {t("detail.loading")}
+  ><ShoppingBag size={16} /><span>{t("q.request_quotes")} ({cart.length})</span></Button>}</div></div>{loading && <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "var(--color-slate)", marginBottom: "12px" }}><Loader2 size={14} className="spin" /> {t("detail.loading")}
         </div>}<div className="listing-layout"><div className="stack" style={{ gap: "20px" }}><div className="card" style={{ padding: 0, overflow: "hidden" }}><div style={{ height: 320, background: "var(--color-fog)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 96, position: "relative" }}><button
     className="listing-mobile-back"
     onClick={onBack}

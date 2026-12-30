@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useEffect } from "react";
-import { ugx, dshort } from "../utils/helpers";
+import { dshort } from "../utils/helpers";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { formatApiError } from "../utils/errorHandler";
@@ -8,16 +8,16 @@ import Marketplace from "./Marketplace";
 import ListingDetail from "./ListingDetail";
 import PreOrders from "./PreOrders";
 import MyOrders from "./MyOrders";
-import Checkout from "./Checkout";
 import PreorderModal from "./PreorderModal";
 import RateModal from "./RateModal";
+import { useNavigate } from "react-router-dom";
 import { useI18n } from "../context/I18nContext";
 export default function BuyerApp(props) {
   const { tab, onTabChange, listings, setListings, plans, setPlans, orders, setOrders, commission, say, pushSms, session, fetchData } = props;
   const { t, tp, tu } = useI18n();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(null);
   const [cart, setCart] = useState([]);
-  const [checkout, setCheckout] = useState(false);
   const [preordering, setPreordering] = useState(null);
   const [rating, setRating] = useState(null);
   const [f, setF] = useState({ q: "", cat: "All", district: "All", max: "", minRating: 0, sort: "relevance" });
@@ -33,36 +33,21 @@ export default function BuyerApp(props) {
     });
     say(t("toast.added_basket", { qty, unit: tu(l.unit), name: tp(l.name) }), "success");
   }, [say, t, tp, tu]);
-  const pay = useCallback(async ({ provider = "MTN", phone, deliveryMode = "Motorcycle" } = {}) => {
+  // Buying goes through Request a quote (rule Q2): one request per product. The seller confirms the price,
+  // the buyer accepts it and pays on the My quotes page.
+  const requestQuotes = useCallback(async () => {
     try {
-      const buyerPhone = phone || session?.phone || "0772000000";
-      const batchRes = await api.post(ENDPOINTS.batchCheckout, {
-        delivery_mode: deliveryMode,
-        items: cart.map((c) => ({
-          listing: Number(String(c.id).replace("L-", "")),
-          quantity: c.qty,
-        })),
-      });
-      for (const ord of (batchRes?.orders || [])) {
-        await api.post(ENDPOINTS.initiate, {
-          order: ord.id,
-          provider,
-          phone: buyerPhone,
-          amount: ord.total + (ord.delivery_fee || 0),
-        });
+      for (const c of cart) {
+        await api.post("/trade/quotation-requests/", { listing: Number(String(c.id).replace("L-", "")), quantity: c.qty });
       }
-      say(t("toast.paid_order", { amount: ugx(batchRes?.total_amount ?? cartTotal), provider }), "success");
+      say(t("q.requested_title", { n: cart.length }), "success");
       setCart([]);
-      setCheckout(false);
       setOpen(null);
-      clearCache();
-      if (fetchData) await fetchData();
-      if (onTabChange) onTabChange("myorders");
+      navigate("/market/quotes");
     } catch (err) {
       say(formatApiError(err), "error");
-      throw err;
     }
-  }, [cart, session, fetchData, say, cartTotal, onTabChange, t]);
+  }, [cart, say, t, navigate]);
   const raiseDispute = useCallback(async (o, reason) => {
     try {
       const orderId = Number(String(o.id).replace("ORD-", "").replace("PRE-", ""));
@@ -147,21 +132,13 @@ export default function BuyerApp(props) {
     onOpen={setOpen}
     cart={cart}
     cartTotal={cartTotal}
-    onCheckout={() => setCheckout(true)}
+    onCheckout={requestQuotes}
   /> : <Marketplace
     f={f}
     setF={setF}
     onOpen={setOpen}
     cart={cart}
     cartTotal={cartTotal}
-    onCheckout={() => setCheckout(true)}
-  />)}{tab === "preorders" && <PreOrders plans={plans} t={t} onPreorder={setPreordering} />}{tab === "myorders" && <MyOrders orders={myOrders} onConfirm={confirmReceipt} onRate={setRating} onDispute={raiseDispute} />}{checkout && <Checkout
-    cart={cart}
-    setCart={setCart}
-    commission={commission}
-    onClose={() => setCheckout(false)}
-    onPay={pay}
-    t={t}
-    session={session}
-  />}{preordering && <PreorderModal plan={preordering} onClose={() => setPreordering(null)} onPay={placePreorder} />}{rating && <RateModal order={rating} onClose={() => setRating(null)} onSubmit={handleRate} />}</>;
+    onCheckout={requestQuotes}
+  />)}{tab === "preorders" && <PreOrders plans={plans} t={t} onPreorder={setPreordering} />}{tab === "myorders" && <MyOrders orders={myOrders} onConfirm={confirmReceipt} onRate={setRating} onDispute={raiseDispute} />}{preordering && <PreorderModal plan={preordering} onClose={() => setPreordering(null)} onPay={placePreorder} />}{rating && <RateModal order={rating} onClose={() => setRating(null)} onSubmit={handleRate} />}</>;
 }

@@ -14,8 +14,9 @@ from django.db import transaction
 from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from accounts.permissions import is_platform_admin
 from rest_framework import mixins, permissions, status, viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
@@ -61,6 +62,12 @@ def acts_for_seller(user, seller_id, seller_org_id):
     return bool(seller_org_id) and OrgMembership.objects.filter(
         organization_id=seller_org_id, user=user, is_active=True, role__in=SELLER_ROLES
     ).exists()
+
+
+def refuse_admin_trading(user):
+    """The admin account belongs to the platform owners: it referees, it never buys or sells."""
+    if is_platform_admin(user):
+        raise PermissionDenied("The admin account cannot buy or sell on the marketplace.")
 
 
 def seller_org_ids(user):
@@ -279,6 +286,9 @@ class QuotationRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mi
     def perform_create(self, serializer):
         listing = serializer.validated_data["listing"]
         u = self.request.user
+        refuse_admin_trading(u)
+        if not listing.is_active:
+            raise ValidationError({"listing": "This product is no longer available."})
         if acts_for_seller(u, listing.seller_id, listing.organization_id):
             raise ValidationError({"listing": "You cannot request a quotation on your own product."})
         if serializer.validated_data["quantity"] < listing.min_order_qty:
@@ -302,6 +312,7 @@ class QuotationRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mi
     @action(detail=True, methods=["post"])
     @transaction.atomic
     def quote(self, request, pk=None):
+        refuse_admin_trading(request.user)
         qr = self._seller_obj(pk)
         if qr.status not in (QuotationRequest.Status.OPEN, QuotationRequest.Status.QUOTED):
             raise ValidationError({"detail": "This request is closed."})
@@ -363,7 +374,16 @@ class QuotationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
     @action(detail=True, methods=["post"])
     @transaction.atomic
     def accept(self, request, pk=None):
-        q = get_object_or_404(Quotation.objects.select_for_update(of=("self",)), pk=pk, buyer=request.user)
+        refuse_admin_trading(request.user)
+        found = get_object_or_404(Quotation.objects.only("id", "request_id"), pk=pk, buyer=request.user)
+        if found.request_id:
+            # Lock order: the request first, then the quote. Two accepts on one request queue here,
+            # so at most one quote per request is ever accepted (rule Q5), with no deadlock.
+            QuotationRequest.objects.select_for_update().filter(pk=found.request_id).first()
+        q = Quotation.objects.select_for_update(of=("self",)).get(pk=found.pk)
+        if q.request_id and QuotationRequest.objects.filter(pk=q.request_id).exclude(
+                status__in=(QuotationRequest.Status.OPEN, QuotationRequest.Status.QUOTED)).exists():
+            raise ValidationError({"detail": "This request is already closed."})
         if q.status != Quotation.Status.PENDING:
             raise ValidationError({"detail": "This quotation is no longer open."})
         if q.valid_until < timezone.localdate():
@@ -437,6 +457,7 @@ class BuyerRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
 
     @transaction.atomic
     def perform_create(self, serializer):
+        refuse_admin_trading(self.request.user)
         org = resolve_buyer_org(self.request)
         if org:
             check_org(org, "open_requests")
@@ -460,6 +481,7 @@ class BuyerRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
     @transaction.atomic
     def respond(self, request, pk=None):
         """A seller answers with a quotation, optionally tied to one of their listings."""
+        refuse_admin_trading(request.user)
         br = get_object_or_404(BuyerRequest, pk=pk, status=BuyerRequest.Status.OPEN)
         if br.deadline < timezone.localdate():
             raise ValidationError({"detail": "This request has passed its deadline."})
@@ -500,6 +522,7 @@ class InquiryCreateView(APIView):
 
     @transaction.atomic
     def post(self, request):
+        refuse_admin_trading(request.user)
         s = InquirySerializer(data=request.data)
         s.is_valid(raise_exception=True)
         listing = s.validated_data["listing"]
@@ -507,6 +530,8 @@ class InquiryCreateView(APIView):
         if acts_for_seller(u, listing.seller_id, listing.organization_id):
             raise ValidationError({"listing": "This is your own product."})
         kind = s.validated_data["kind"]
+        if kind == Inquiry.Kind.MEETING:
+            raise ValidationError({"kind": "Meetings are not arranged on TundaGula. Ask a question or request a quote."})
         label = Inquiry.Kind(kind).label
         text = s.validated_data.get("message", "").strip() or f"{label}: {listing.name}"
         if s.validated_data.get("preferred_date"):
@@ -556,6 +581,7 @@ class CartViewSet(viewsets.ModelViewSet):
                          "count": sum(len(g["items"]) for g in sellers)})
 
     def create(self, request, *args, **kwargs):
+        refuse_admin_trading(request.user)
         listing = get_object_or_404(Listing, pk=request.data.get("listing"))
         try:
             qty = int(request.data.get("quantity") or listing.min_order_qty)
@@ -585,37 +611,55 @@ class CartViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["post"])
     @transaction.atomic
     def checkout(self, request):
-        """One order per cart line; delivery fee is charged once per seller."""
-        mode = request.data.get("delivery_mode") or Order.DeliveryMode.MOTORCYCLE
-        if mode not in Order.DeliveryMode.values:
-            raise ValidationError({"delivery_mode": "Choose a delivery mode."})
+        """Request quotes for everything in the cart: one quote request per product.
+
+        Nothing is bought here. Each seller confirms a price, the buyer accepts a quote,
+        and only then is an order made and paid for (rule Q2).
+        """
+        refuse_admin_trading(request.user)
         buyer_org = resolve_buyer_org(request)
-        items = list(CartItem.objects.filter(user=request.user).order_by("listing_id"))
+        comment = str(request.data.get("comment") or "").strip()[:2000]
+        items = list(CartItem.objects.filter(user=request.user).select_related("listing", "listing__seller")
+                     .order_by("listing_id"))
         if not items:
             raise ValidationError({"detail": "Your cart is empty."})
-        batch_ref = f"CART-{uuid.uuid4().hex[:10].upper()}"
-        seen, orders, total = set(), [], 0
+        requests_made = []
         for item in items:
-            listing = Listing.objects.select_for_update().select_related("seller").get(pk=item.listing_id)
+            listing = item.listing
             self._check(listing, item.quantity)
-            key = (listing.organization_id, listing.seller_id)
-            fee = DELIVERY_FEES.get(mode, 0) if key not in seen else 0
-            seen.add(key)
-            order = Order.objects.create(
-                buyer=request.user, seller=listing.seller, listing=listing, item_name=listing.name,
-                quantity=item.quantity, unit=listing.unit, price_per_unit=listing.price, delivery_mode=mode,
-                delivery_fee=fee, batch_ref=batch_ref, order_type=Order.OrderType.ORDER, organization=buyer_org,
-                seller_organization=listing.organization,
-                is_repeat_b2b=bool(buyer_org) and is_repeat_buyer(request.user, listing.seller_id, listing.organization_id),
+            if acts_for_seller(request.user, listing.seller_id, listing.organization_id):
+                raise ValidationError({"detail": f"{listing.name} is your own product. Remove it from the cart."})
+            convo = start_conversation(
+                f"Quotation: {listing.name}", listing, [request.user, listing.seller], opening_from=request.user,
+                opening_text=f"Requested a quotation for {item.quantity} {listing.unit}. {comment}".strip(),
             )
-            listing.quantity -= item.quantity
-            listing.save(update_fields=["quantity"])
-            orders.append(order)
-            total += order.total + order.delivery_fee
-            notify(listing.seller.phone, f"TundaGula: new order #{order.pk} — {order.quantity} {order.unit} of {order.item_name}.")
+            qr = QuotationRequest.objects.create(
+                listing=listing, product_name=listing.name, quantity=item.quantity, unit=listing.unit, comment=comment,
+                buyer=request.user, buyer_org=buyer_org, seller=listing.seller, seller_org=listing.organization,
+                conversation=convo,
+            )
+            requests_made.append(qr)
+            notify(listing.seller.phone, f"TundaGula: new quotation request for {qr.quantity} {qr.unit} of {qr.product_name}.")
         CartItem.objects.filter(pk__in=[i.pk for i in items]).delete()
-        return Response({"batch_ref": batch_ref, "total_amount": total,
-                         "orders": OrderSerializer(orders, many=True).data}, status=status.HTTP_201_CREATED)
+        return Response({"requests": QuotationRequestSerializer(requests_made, many=True, context={"request": request}).data,
+                         "count": len(requests_made)}, status=status.HTTP_201_CREATED)
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def fee_preview(request):
+    """What a seller receives for a quote total, using the same fee rules as payouts (F1-F3)."""
+    from payments.fees import split_fee
+    from payments.models import PlatformSettings
+    try:
+        total = int(request.query_params.get("total", 0))
+    except (TypeError, ValueError):
+        raise ValidationError({"total": "Enter a whole number."})
+    if total < 0:
+        raise ValidationError({"total": "Enter a whole number."})
+    rate = PlatformSettings.load().commission_rate
+    fee, receive = split_fee(total, rate)
+    return Response({"total": total, "rate": str(rate), "fee": fee, "seller_receives": receive})
 
 
 # ── messaging ───────────────────────────────────────────────────────────────

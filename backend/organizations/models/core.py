@@ -139,6 +139,19 @@ class OrgMembership(models.Model):
     def __str__(self):
         return f"{self.user.name} @ {self.organization.name} ({self.role})"
 
+    ADMIN_REFUSED = "The TundaGula admin account cannot join an organization's team."
+
+    def clean(self):
+        from accounts.permissions import is_platform_admin
+        from django.core.exceptions import ValidationError
+        if self.is_active and self.user_id and is_platform_admin(self.user):
+            raise ValidationError(self.ADMIN_REFUSED)
+
+    def save(self, *args, **kwargs):
+        # Rule R3: the admin never holds an active membership, whichever path saves it.
+        self.clean()
+        super().save(*args, **kwargs)
+
 
 class Outgrower(models.Model):
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="outgrowers")
@@ -430,6 +443,15 @@ class AuditEvent(models.Model):
 
     def __str__(self):
         return f"{self.action} by {self.actor_id} @ {self.organization_id}"
+
+    def save(self, *args, **kwargs):
+        # Rule R7: an audit line is written once and never changed.
+        if not self._state.adding:
+            raise PermissionError("Audit lines cannot be changed.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("Audit lines cannot be deleted.")
 
 
 class OrgDocument(models.Model):

@@ -130,12 +130,13 @@ class QuotationSerializer(serializers.ModelSerializer):
     buyer_name = serializers.CharField(source="buyer.name", read_only=True)
     total = serializers.IntegerField(read_only=True)
     is_expired = serializers.SerializerMethodField()
+    seller_receives = serializers.SerializerMethodField()
 
     class Meta:
         model = Quotation
         fields = ["id", "request", "buyer_request", "listing", "product_name", "seller_name", "buyer_name",
                   "quantity", "unit", "unit_price", "total", "incoterm", "valid_until", "notes", "status",
-                  "is_expired", "order", "created_at"]
+                  "is_expired", "seller_receives", "order", "created_at"]
         read_only_fields = ["request", "buyer_request", "listing", "product_name", "status", "order", "created_at"]
 
     def get_seller_name(self, obj):
@@ -143,6 +144,12 @@ class QuotationSerializer(serializers.ModelSerializer):
 
     def get_is_expired(self, obj):
         return obj.valid_until < timezone.localdate()
+
+    def get_seller_receives(self, obj):
+        """What the seller is paid for this quote after the platform fee (rule Q10)."""
+        from payments.fees import split_fee
+        from payments.models import PlatformSettings
+        return split_fee(obj.total, PlatformSettings.load().commission_rate)[1]
 
 
 class QuoteCreateSerializer(serializers.Serializer):

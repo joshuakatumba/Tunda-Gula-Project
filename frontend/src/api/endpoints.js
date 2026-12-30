@@ -1,4 +1,7 @@
 export const ENDPOINTS = {
+  // ── Platform owners' read-only look at organizations ─────────────
+  platformOrgs: "/platform/orgs/",
+  platformOrg: (slug) => `/platform/orgs/${slug}/`,
   // ── Auth ──────────────────────────────────────────────────────────
   login: "/accounts/login/",
   google: "/accounts/google/",

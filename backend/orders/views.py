@@ -21,6 +21,9 @@ def _is_admin(user):
     return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser or getattr(user, "role", None) == "admin"))
 
 
+QUOTE_FIRST = "Buying now goes through Request a quote: the seller confirms the price, you accept it, then you pay."
+
+
 class OrderViewSet(viewsets.ModelViewSet):
     """
     /api/v1/orders/
@@ -44,36 +47,9 @@ class OrderViewSet(viewsets.ModelViewSet):
             return OrderCreateSerializer
         return OrderSerializer
 
-    @transaction.atomic
-    def perform_create(self, serializer):
-        listing_obj = Listing.objects.select_for_update().get(pk=serializer.validated_data["listing"].pk)
-        qty = serializer.validated_data["quantity"]
-        if listing_obj.seller == self.request.user:
-            raise ValidationError({"listing": "You cannot order your own listing."})
-        if listing_obj.quantity < qty:
-            raise ValidationError({"quantity": f"Only {listing_obj.quantity} {listing_obj.unit} available in stock."})
-
-        mode = serializer.validated_data.get("delivery_mode") or Order.DeliveryMode.MOTORCYCLE
-        fee = DELIVERY_FEES.get(mode, 0)
-
-        order = serializer.save(
-            buyer=self.request.user,
-            seller=listing_obj.seller,
-            listing=listing_obj,
-            item_name=listing_obj.name,
-            unit=listing_obj.unit,
-            price_per_unit=listing_obj.price,
-            delivery_mode=mode,
-            delivery_fee=fee,
-            order_type="order",
-        )
-        listing_obj.quantity = max(0, listing_obj.quantity - order.quantity)
-        listing_obj.save(update_fields=["quantity"])
-        from public_site.caching import clear_cached_pages
-        clear_cached_pages()
-
-        from notifications.sms import send_sms
-        send_sms(order.seller.phone, f"New Order: {order.quantity} {listing_obj.unit} of {listing_obj.name} ordered by {order.buyer.name}.")
+    def create(self, request, *args, **kwargs):
+        # Rule Q2: every marketplace order comes from an accepted quote. Nobody buys around one.
+        return Response({"error": QUOTE_FIRST}, status=status.HTTP_410_GONE)
 
     @action(detail=True, methods=["post"])
     def accept(self, request, pk=None):
@@ -127,19 +103,17 @@ class OrderViewSet(viewsets.ModelViewSet):
         order.delivered_at = timezone.now()
         order.save(update_fields=["status", "delivered_at"])
 
-        from payments.models import Payment, Payout, PlatformSettings
+        from payments.models import Payment, Payout
         payment = Payment.objects.filter(order=order, status="held").first()
         net_amount = 0
         if payment:
             payment.status = "released"
             payment.save(update_fields=["status"])
 
-            settings_obj = PlatformSettings.load()
-            # Anti-bypass B2B tier: 2% fee on recurring B2B contracts, standard commission otherwise
-            commission_rate = 2.0 if order.is_repeat_b2b else settings_obj.commission_rate
+            from payments.fees import rate_for, split_fee
+            commission_rate = rate_for(order)
             gross_amount = payment.amount
-            commission_amount = int(gross_amount * (commission_rate / 100))
-            net_amount = gross_amount - commission_amount
+            commission_amount, net_amount = split_fee(gross_amount, commission_rate)
 
             Payout.objects.get_or_create(
                 order=order,
@@ -241,6 +215,8 @@ def create_preorder(request):
     serializer.is_valid(raise_exception=True)
     plan = PreHarvestPlan.objects.select_for_update().get(pk=serializer.validated_data["harvest_plan"].pk)
     qty = serializer.validated_data["quantity"]
+    if _is_admin(request.user):
+        return Response({"error": "The admin account cannot buy or sell on the marketplace."}, status=status.HTTP_403_FORBIDDEN)
     if plan.seller == request.user:
         return Response({"error": "You cannot reserve your own harvest plan."}, status=status.HTTP_400_BAD_REQUEST)
     if plan.available < qty:
@@ -267,74 +243,9 @@ def create_preorder(request):
 @transaction.atomic
 def batch_checkout(request):
     """
-    POST /api/v1/orders/batch-checkout/
-    Atomically creates orders for an entire cart + returns a single combined total & batch_ref.
+    POST /api/v1/orders/batch-checkout/ — retired. Buying goes through Request a quote (rule Q2).
     """
-    items = request.data.get("items") or []
-    delivery_mode = request.data.get("delivery_mode") or Order.DeliveryMode.MOTORCYCLE
-    if delivery_mode not in [c[0] for c in Order.DeliveryMode.choices]:
-        return Response({"error": "Invalid delivery mode."}, status=status.HTTP_400_BAD_REQUEST)
-    if not items:
-        return Response({"error": "Cart is empty."}, status=status.HTTP_400_BAD_REQUEST)
-
-    batch_ref = f"BATCH-{uuid.uuid4().hex[:10].upper()}"
-    created_orders = []
-    seen_sellers = set()
-    total_amount = 0
-
-    # Canonical lock ordering by listing_id prevents AB-BA database deadlocks
-    normalized_items = []
-    for entry in items:
-        listing_id = entry.get("listing")
-        try:
-            lid = int(listing_id)
-            qty = int(entry.get("quantity", 0))
-        except (TypeError, ValueError):
-            return Response({"error": "Invalid listing or quantity."}, status=status.HTTP_400_BAD_REQUEST)
-        if lid <= 0 or qty <= 0:
-            return Response({"error": "Each item requires a valid listing and positive quantity."}, status=status.HTTP_400_BAD_REQUEST)
-        normalized_items.append((lid, qty))
-    normalized_items.sort(key=lambda pair: pair[0])
-
-    for listing_id, qty in normalized_items:
-        listing_obj = Listing.objects.select_for_update().filter(pk=listing_id, is_active=True).first()
-        if not listing_obj:
-            return Response({"error": f"Listing {listing_id} not found."}, status=status.HTTP_404_NOT_FOUND)
-        if listing_obj.seller == request.user:
-            return Response({"error": "You cannot order your own listing."}, status=status.HTTP_400_BAD_REQUEST)
-        if listing_obj.quantity < qty:
-            return Response({"error": f"Only {listing_obj.quantity} {listing_obj.unit} of {listing_obj.name} left."}, status=status.HTTP_400_BAD_REQUEST)
-
-        # Charge delivery fee once per unique seller in the batch
-        fee = DELIVERY_FEES.get(delivery_mode, 0) if listing_obj.seller_id not in seen_sellers else 0
-        seen_sellers.add(listing_obj.seller_id)
-
-        order = Order.objects.create(
-            buyer=request.user,
-            seller=listing_obj.seller,
-            listing=listing_obj,
-            item_name=listing_obj.name,
-            quantity=qty,
-            unit=listing_obj.unit,
-            price_per_unit=listing_obj.price,
-            delivery_mode=delivery_mode,
-            delivery_fee=fee,
-            batch_ref=batch_ref,
-            order_type="order",
-        )
-        listing_obj.quantity -= qty
-        listing_obj.save(update_fields=["quantity"])
-        created_orders.append(order)
-        total_amount += order.total + order.delivery_fee
-
-    from public_site.caching import clear_cached_pages
-    clear_cached_pages()
-
-    return Response({
-        "batch_ref": batch_ref,
-        "total_amount": total_amount,
-        "orders": OrderSerializer(created_orders, many=True).data,
-    }, status=status.HTTP_201_CREATED)
+    return Response({"error": QUOTE_FIRST}, status=status.HTTP_410_GONE)
 
 
 class SubscriptionOrderViewSet(viewsets.ModelViewSet):

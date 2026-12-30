@@ -79,7 +79,7 @@ class Payout(models.Model):
         related_name="payouts",
     )
     gross_amount = models.PositiveIntegerField(help_text="Total order value in UGX")
-    commission_rate = models.DecimalField(max_digits=4, decimal_places=2, help_text="e.g. 7.00")
+    commission_rate = models.DecimalField(max_digits=4, decimal_places=2, help_text="e.g. 5.00")
     commission_amount = models.PositiveIntegerField()
     net_amount = models.PositiveIntegerField(help_text="Amount sent to seller")
     status = models.CharField(max_length=10, choices=Status.choices, default="pending")
@@ -107,8 +107,8 @@ class PlatformSettings(models.Model):
     """
 
     commission_rate = models.DecimalField(
-        max_digits=4, decimal_places=2, default=7.00,
-        help_text="Platform commission percentage (5–8%)",
+        max_digits=4, decimal_places=2, default=5.00,
+        help_text="Platform commission percentage (5% agreed; admin can change it)",
     )
     default_deposit_percentage = models.PositiveSmallIntegerField(
         default=30,

@@ -11,6 +11,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 from accounts import views as accounts_views
+from organizations.views import platform as platform_views
 
 from .throttles import admin_login
 
@@ -31,6 +32,8 @@ urlpatterns = [
     path("api/v1/disputes/", include("disputes.urls")),
     path("api/v1/market/", include("market_data.urls")),
     path("api/v1/org/", include("organizations.urls")),
+    path("api/v1/platform/orgs/", platform_views.org_list, name="platform-org-list"),
+    path("api/v1/platform/orgs/<slug:org_slug>/", platform_views.org_overview, name="platform-org-overview"),
     path("api/v1/trade/", include("trade.urls")),
     path("api/v1/public/", include("public_site.urls")),
     path("api/v1/billing/", include("billing.urls")),
