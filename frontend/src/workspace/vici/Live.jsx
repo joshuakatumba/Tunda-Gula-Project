@@ -1,27 +1,44 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Hand, Keyboard, Mic, MicOff, X } from "../../icons";
 import { toast } from "sonner";
 import { useI18n } from "../../context/I18nContext";
 import { ActionCard } from "./ActionCard";
 import { Curve } from "./Curve";
+import { missingOf, productOf, recordLine, savedLine } from "./record";
 import { plainReply } from "./reply";
-import { useLive, verdict } from "./useLive";
+import { isUndo, useLive, verdict } from "./useLive";
 
 /**
  * Talking with Vici. A small bar that leaves the page in view, because Vici opens
  * pages and saves records there while you talk. It can shrink to one line.
+ *
+ * A record, hands-free: "Leero nkungudde ennyaanya 20" → the card and "Harvest: 20 kg Tomatoes, today.
+ * Say yes to save." → "yes" → "Saved. Tomatoes in stock: 140 kg." and the next step → "undo" within 10 seconds.
  */
 export default function Live({ org, chat, onClose, onType }) {
-  const { t, lang, setLang, languages } = useI18n();
+  const i18n = useI18n();
+  const { t, lang, setLang, languages } = i18n;
   const language = languages.find((l) => l.code === lang);
   const [heard, setHeard] = useState("");
   const [said, setSaid] = useState("");
   const [missed, setMissed] = useState("");
   const [small, setSmall] = useState(false);
 
+  const offer = useRef(null); // the next step offered after a save, answered with yes or no
+
   const say = (text) => { setSaid(text); return text; };
-  const save = async () => say((await chat.confirm()) ? t("vici.saved_say") : t("vici.not_saved_say"));
+  const save = async () => {
+    const action = chat.pending();
+    if (chat.incomplete(action)) return say(t("vici.rec_missing"));
+    const done = await chat.confirm();
+    if (!done) return say(t("vici.not_saved_say"));
+    if (action?.kind !== "record") return say(t("vici.saved_say"));
+    offer.current = done.next || null;
+    return say([savedLine(done, i18n), done.next && t(done.next.key, done.next.params || {})].filter(Boolean).join(" "));
+  };
   const drop = () => { chat.cancel(); return say(t("vici.cancelled_say")); };
+  const takeBack = async () => { offer.current = null; return say((await chat.undo()) ? t("vici.rec_undone") : t("vici.rec_undo_failed")); };
+  const readOut = (action) => `${recordLine(action.record, productOf(action), i18n)}. ${t(missingOf(action.record).length ? "vici.rec_missing" : "vici.rec_say_yes")}`;
 
   const live = useLive({
     lang,
@@ -37,9 +54,18 @@ export default function Live({ org, chat, onClose, onType }) {
         const decision = verdict(text, lang);
         if (decision === "yes") return save();
         if (decision === "no") return drop();
+      } else if (chat.undoable() && isUndo(text, lang)) {
+        return takeBack();
+      } else if (offer.current) {
+        const step = offer.current;
+        offer.current = null;
+        const decision = verdict(text, lang);
+        if (decision === "no") return say(t("vici.cancelled_say"));
+        if (decision === "yes") text = t(step.ask, step.ask_params || {}); // "Which buyers want Tomatoes?"
       }
       const answer = await chat.ask(text, true).answer;
       if (!answer) return "";
+      if (answer.action?.kind === "record") return say(readOut(answer.action));
       return say(answer.code ? t(`vici.${answer.code}`) : plainReply(answer.content, t));
     },
   });
@@ -73,7 +99,9 @@ export default function Live({ org, chat, onClose, onType }) {
             {chat.error && live.state !== "thinking" && <p className="live-error" role="alert">{t(chat.error)}</p>}
             {missed && !chat.error && <p className="live-error">{t(missed)}</p>}
           </div>
-          {action && action.status !== "cancelled" && <ActionCard action={action} onConfirm={tap(save)} onCancel={tap(drop)} />}
+          {action && action.status !== "cancelled" && (
+            <ActionCard action={action} onConfirm={tap(save)} onCancel={tap(drop)} onUndo={tap(takeBack)} onEdit={chat.edit} />
+          )}
           <footer>
             <label>
               <select value={lang} onChange={(e) => setLang(e.target.value)} translate="no" aria-label={t("vici.live_language")}>

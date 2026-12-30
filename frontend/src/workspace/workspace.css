@@ -241,6 +241,21 @@
 .vici-card .vici-note { margin: 0; }
 .vici-card-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .vici-done { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--color-forest-ink); }
+/* A record read from what was said: one line, one big Save, Change; Undo for 10 seconds after saving */
+.vici-rec .vici-rec-line { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.vici-rec .vici-note.warn { color: var(--danger); }
+.vici-rec-acts { display: flex; gap: 8px; align-items: stretch; }
+.vici-rec-acts .ws-btn { min-height: 48px; }
+.vici-rec-acts .vici-rec-save { flex: 1; font-size: 16px; justify-content: center; }
+.vici-rec-saved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.vici-rec-saved .ws-btn { min-height: 44px; }
+.vici-rec-edit { display: flex; flex-direction: column; gap: 10px; }
+.vici-rec-edit label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--g-500); }
+.vici-rec-edit input, .vici-rec-edit select { min-height: 44px; padding: 0 12px; border: 1px solid var(--g-200); border-radius: 12px; background: var(--surface-card); color: var(--text-primary); font: inherit; font-size: 16px; }
+.vici-rec-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.vici-rec-kinds button { min-height: 44px; padding: 0 14px; border: 1px solid var(--g-200); border-radius: 999px; background: var(--surface-card); color: var(--text-primary); font: inherit; font-size: 14px; cursor: pointer; }
+.vici-rec-kinds button.on { border-color: var(--color-forest-ink); background: var(--color-linen-mist); font-weight: 700; }
+.vici-rec-drop { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--g-500); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 
 /* talking with Vici: a small bar in the corner, along the bottom on phones */
 .live { position: fixed; right: 24px; bottom: 24px; z-index: 95; width: 340px; max-height: calc(100dvh - 120px); display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 20px; background: var(--color-forest-ink); color: #fff; box-shadow: var(--sh-2); font-family: var(--font-inter); font-size: 15px; line-height: 1.45; }
@@ -279,6 +294,8 @@ body:has(> .live) .ws-top .vici-ctls, body:has(> .ws-drawer.vici) .ws-top .vici-
   .live, .live.small { right: 12px; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: 70dvh; }
   .live.small { left: auto; width: 250px; }
   .live footer select { font-size: 16px; } /* iOS zooms in on smaller ones */
+  .live-bar .main { width: 60px; height: 60px; border-radius: 30px; } /* the mic: easy to hit with a thumb, hands busy */
+  .live .vici-rec-acts .ws-btn { min-height: 56px; }
   .ws-top .vici-ctls { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   body:has(> .live:not(.small)) .ws-content { padding-bottom: 50dvh; }
   .vici-form { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }

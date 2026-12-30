@@ -5,11 +5,13 @@ Turn one spoken sentence into a farm record, with plain rules and no paid model.
     -> {"kind": "sale", "amount": 100000, "quantity": None, "product": "", "date": "2026-12-30", ...}
 
 It reads Luganda, English and Kiswahili, digits, and the most common Runyankore number words. It picks out:
-  kind      sale, expense, harvest or loss (None when it cannot tell)
+  kind      sale, expense, harvest, loss or stock (stock added, without saying it was a harvest);
+            None when it cannot tell
   amount    money in UGX
   quantity  how many (bags, kg, cows...)
   product   in English, matched to one of the person's products when it can
-  date      today, yesterday or the day before (default today)
+  date      today, yesterday or the day before (default today). A day still to come ("kesho",
+            "enkya", "tomorrow") is never a record: it is flagged "future" and the card asks for the day.
 
 Nothing here touches the database: give it the person's products as (id, name, unit) and it
 returns a plain dict, so every rule can be tested with a sentence and a date.
@@ -31,10 +33,10 @@ from datetime import date as Date, timedelta
 ATOMS = {}
 for value, words in {
     1: "emu omu limu kimu kamu gumu lumu wumu kumu bumu moja emwe",
-    2: "bbiri biri abiri ebiri bibiri babiri abbiri ebbiri mbiri bubiri tubiri zibiri mbili ibiri",
-    3: "ssatu satu asatu esatu bisatu basatu nsatu busatu tusatu tatu ishatu",
-    4: "nnya ennya bina nne",
-    5: "ttaano taano ataano etaano bitaano bataano butaano tutaano tano itaano",
+    2: "bbiri biri abiri ebiri bibiri babiri abbiri ebbiri mbiri bubiri tubiri zibiri mbili ibiri wawili",
+    3: "ssatu satu asatu esatu bisatu basatu nsatu busatu tusatu tatu ishatu watatu",
+    4: "nnya ennya ena bina nne wanne",
+    5: "ttaano taano ataano etaano bitaano bataano butaano tutaano tano itaano watano",
     6: "mukaaga mukaga sita",
     7: "musanvu saba mushanju",
     8: "munaana munana nane",
@@ -68,7 +70,7 @@ for value, words in {
     10: "amakumi makumi",
     100: "ebikumi bikumi mia",
     1000: "enkumi nkumi elfu",
-    10_000: "omutwalo mutwalo emitwalo mitwalo omutwaro emitwaro",
+    10_000: "omutwalo mutwalo emitwalo mitwalo omutwaro mutwaro emitwaro mitwaro",
     100_000: "akasiriivu kasiriivu obusiriivu busiriivu laki",
     1_000_000: "akakadde kakadde obukadde bukadde milioni",
     1_000_000_000: "akawumbi kawumbi obuwumbi buwumbi bilioni",
@@ -91,17 +93,24 @@ AND = {"na", "ne", "mu", "and", "n"}
 KINDS = {
     "loss": [r"lost", r"loss", r"spoil\w*", r"rott\w*", r"died", r"dead", r"stolen", r"damaged", r"wasted",
              r"\w*fudde", r"\w*fiir\w*", r"\w*vunz\w*", r"\w*vund\w*", r"\w*bbib\w*", r"\w*bbidd\w*", r"\w*onoon\w*",
-             r"hasara", r"\w*potea", r"(?:ime|zime|ime|ku)?oza", r"\w*ibiwa", r"\w*kufa"],
+             r"hasara", r"\w*potea", r"(?:ime|zime|ime|ku)?oza", r"\w*ibiwa", r"\w*kufa", r"\w*kafa", r"\w*zaafa"],
     "harvest": [r"harvest\w*", r"picked", r"\w*kungul\w*", r"\w*kungudd\w*", r"\w*makungula",
-                r"\w*vuna", r"\w*vuno"],
+                r"\w*vuna", r"\w*vuno", r"\w*sharur\w*"],
     "expense": [r"bought", r"buy\w*", r"spent", r"spend\w*", r"cost\w*", r"expense\w*", r"hired",
-                r"\w*gula", r"\w*guze", r"\w*gura", r"\w*sasud\w*", r"\w*sasula", r"\w*saasaany\w*",
+                r"\w*gula", r"\w*guze", r"\w*gura", r"\w*gulidde", r"\w*guzire", r"\w*sasud\w*", r"\w*sasula", r"\w*saasaany\w*",
                 r"\w*nunua", r"\w*nunuliwa", r"gharama", r"matumizi", r"\w*lipa", r"\w*lipia"],
-    "sale": [r"sold", r"sell\w*", r"sale\w*", r"earn\w*", r"made", r"income", r"received", r"got",
-             r"(?!matunda$)\w*tunda", r"\w*tunze", r"\w*tundidd\w*", r"\w*kozeyo", r"\w*funye", r"\w*funa", r"\w*funyeyo",
-             r"(?:tume|nime|nili|tuli|wali|ame|ali|ku|tu)?uza", r"\w*meuzwa", r"uzwa", r"mauzo", r"\w*pata", r"\w*lipwa", r"\w*guza"],
+    "sale": [r"sold", r"sell\w*", r"sale\w*", r"income",
+             r"(?!matunda$)\w*tunda", r"\w*tunze\w*", r"\w*tundidd\w*", r"\w*kozeyo",
+             r"(?:tume|nime|nili|tuli|wali|ame|ali|ku|tu)?uza", r"\w*meuzwa", r"uzwa", r"mauzo", r"\w*lipwa", r"\w*guza",
+             r"\w*gurisa\w*", r"\w*gurisize", r"\w*guriise"],
+    # Stock added without saying how it came: "add 50 kg to stock", "twongedde", "nimeongeza", "nkongyera".
+    "stock": [r"add", r"added", r"adding", r"restock\w*", r"recorded", r"\w*ongedde", r"\w*yongera", r"\w*ongera",
+              r"\w*ongeza", r"\w*ongyer\w*"],
+    # Weak words for money in: they count only when nothing stronger was said ("10 kg got spoiled" is a loss).
+    "sale_weak": [r"earn\w*", r"made", r"received", r"got", r"\w*funye", r"\w*funa", r"\w*funyeyo", r"\w*pata"],
 }
 KIND_RE = {kind: re.compile(r"^(?:" + "|".join(words) + r")$") for kind, words in KINDS.items()}
+KIND_ORDER = ("loss", "harvest", "expense", "sale", "stock")
 # "we paid" is a cost, "we were paid / got paid" is income.
 PAID_TO_US = re.compile(r"\b(?:got|were|was|been|get) paid\b")
 PAID = re.compile(r"\bpaid\b")
@@ -112,10 +121,10 @@ CURRENCY = {"ugx", "ushs", "shs", "sh", "shilling", "shillings", "ssente", "sent
             "money", "cash"}
 UNITS = {}  # spoken unit -> the unit products use (Listing.Unit where there is one)
 for unit, words in {
-    "kg": "kg kgs kilo kilos kilogram kilograms",
+    "kg": "kg kgs kilo kilos kiro kilogram kilograms",
     "bag": "bag bags sack sacks ensawo nsawo gunia magunia",
     "bunch": "bunch bunches enkota nkota mkungu mikungu",
-    "tray": "tray trays ebitereyi bitereyi",
+    "tray": "tray trays ebitereyi bitereyi trei",
     "head": "head heads",
     "crate": "crate crates",
     "litre": "litre litres liter liters lita",
@@ -136,16 +145,16 @@ for english, words in {
     "Pigs": "pig pigs embizzi mbizzi nguruwe",
     "Chickens": "chicken chickens hens hen enkoko nkoko kuku",
     "Eggs": "egg eggs amagi magi mayai",
-    "Milk": "milk amata mata maziwa",
+    "Milk": "milk amata mata maziwa amate",
     "Maize": "maize corn kasooli kasoli mahindi",
-    "Beans": "beans bean bijanjaalo ebijanjaalo bijanjalo maharage",
+    "Beans": "beans bean bijanjaalo ebijanjaalo bijanjalo maharage ebishyimbo bishyimbo",
     "Matooke": "matooke matoke gonja",
     "Bananas": "bananas banana ndizi",
     "Cassava": "cassava muwogo omuwogo muhogo mihogo",
     "Sweet potatoes": "lumonde lumoonde viazi",
     "Irish potatoes": "potatoes potato",
     "Coffee": "coffee emmwanyi mmwanyi kahawa",
-    "Tomatoes": "tomatoes tomato nnyaanya nyaanya nyanya",
+    "Tomatoes": "tomatoes tomato ennyaanya nnyaanya nyaanya nyanya",
     "Groundnuts": "groundnuts groundnut ebinyeebwa binyeebwa karanga",
     "Onions": "onions onion obutungulu butungulu vitunguu",
     "Cabbages": "cabbages cabbage kabichi",
@@ -171,11 +180,15 @@ CATEGORY_RE = {name: re.compile(r"^(?:" + words + r")$") for name, words in CATE
 
 DAYS_AGO = [
     (2, re.compile(r"\b(?:day before yesterday|jjuuzi|juuzi|juzi)\b")),
-    (1, re.compile(r"\b(?:yesterday|jjo|ggulo|eggulo|jana)\b")),
-    (0, re.compile(r"\b(?:today|leero|lero|leo)\b")),
+    (1, re.compile(r"\b(?:yesterday|jjo|ggulo|eggulo|jana|nyekiro)\b")),
+    (0, re.compile(r"\b(?:today|leero|lero|leo|erizooba)\b")),
 ]
+# A day still to come. A record is what happened, so these are never saved as said.
+FUTURE = re.compile(r"\b(?:tomorrow|next week|will|going to|kesho|enkya|nkya|nja|tuja|nditunda|ndikungula|"
+                    r"nita\w+|tuta\w+|nyenkya)\b")
 
-KIND_LABEL = {"sale": "Sale", "expense": "Expense", "harvest": "Harvest", "loss": "Loss"}
+KIND_LABEL = {"sale": "Sale", "expense": "Expense", "harvest": "Harvest", "loss": "Loss", "stock": "Stock in"}
+QUANTITY_KINDS = ("harvest", "loss", "stock")
 
 
 # ── reading the words ──────────────────────────────────────────────────────
@@ -314,10 +327,12 @@ def find_kind(toks, text):
     if PAID_TO_US.search(text):
         return "sale"
     for tok in toks:
-        for kind in ("loss", "harvest", "expense", "sale"):
+        for kind in KIND_ORDER:
             if KIND_RE[kind].match(tok):
                 return kind
-    return "expense" if PAID.search(text) else None
+    if PAID.search(text):
+        return "expense"
+    return "sale" if any(KIND_RE["sale_weak"].match(tok) for tok in toks) else None
 
 
 def find_date(text, today):
@@ -394,12 +409,12 @@ def split_numbers(toks, kind, product_positions):
         by_unit = before in UNITS or after in UNITS
         by_product = after in PRODUCTS or end in product_positions or (
             value < 1000 and (before in PRODUCTS or (start - 1) in product_positions))
-        if big or currency:
+        if currency or (big and not by_unit):
             amount = value if amount is None else amount
         elif by_unit or by_product:
             if quantity is None:
                 quantity, unit = value, UNITS.get(after) or UNITS.get(before) or ""
-        elif before in ("for", "at", "worth", "za", "ya", "wa", "ga", "ku"):
+        elif before in ("for", "at", "worth", "za", "ya", "wa", "ga", "ku", "kwa", "aha"):
             amount = value if amount is None else amount
         else:
             rest.append(value)
@@ -408,6 +423,8 @@ def split_numbers(toks, kind, product_positions):
             amount = value
         elif quantity is None:
             quantity = value
+    if kind in QUANTITY_KINDS and quantity is None and amount is not None and not any(t in CURRENCY for t in toks):
+        quantity, amount = amount, None  # "nkungudde emmwanyi lukumi": a harvest is counted, not paid
     return amount, quantity, unit
 
 
@@ -453,7 +470,9 @@ def needs(record):
     missing = []
     if kind in ("sale", "expense") and not record.get("amount"):
         missing.append("amount")
-    if kind in ("harvest", "loss"):
+    if record.get("future"):
+        missing.append("date")
+    if kind in QUANTITY_KINDS:
         if not record.get("quantity"):
             missing.append("quantity")
         if not record.get("listing"):
@@ -485,7 +504,41 @@ def parse(text, today=None, products=()):
         "listing": listing,
         "category": find_category(toks) if kind == "expense" else "",
         "date": find_date(flat, today).isoformat(),
+        "future": bool(FUTURE.search(flat)),
     }
     record["summary"] = describe(record, today)
     record["missing"] = needs(record)
+    return record
+
+
+# ── is it a record at all? ─────────────────────────────────────────────────
+
+# Words that make a message a question about records, not a record: "how much did we sell?".
+QUESTION_WORDS = {"how", "what", "which", "when", "where", "why", "who", "did", "does", "show", "list", "meka", "mmeka",
+                  "bimeka", "kimeka", "ki", "kiki", "ddi", "ngapi", "gani", "nini", "lini", "wapi", "je", "ota",
+                  "nkahi", "ryari", "zingapi", "ngahi"}
+# "Buy 500 kg at 1,200 by March" is a buying target, not something already spent.
+PLANS = {"buy", "buying", "order", "target", "nunua", "gula"}
+# "Bought 200 kg from Sarah": a purchase from a registered farmer (prepare_purchase), not a farm expense.
+FROM_FARMER = re.compile(r"\b(?:from|okuva ewa|okuva ku|ewa|kutoka kwa|kutoka|kuruga ahari)\s+[a-z]")
+
+
+def task(text, today=None, products=()):
+    """
+    The record a message asks to save, or None when it is not one: a question, a purchase from a
+    farmer, no number. Plain rules, no model, so the card shows at once and no model is paid for.
+    """
+    toks = normalize(text)
+    if not toks or "?" in (text or "") or any(t in QUESTION_WORDS for t in toks):
+        return None
+    record = parse(text, today, products)
+    kind = record["kind"]
+    if kind is None or not (record["amount"] or record["quantity"]):
+        return None
+    if kind == "expense" and (PLANS.intersection(toks) or (record["unit"] == "kg" and FROM_FARMER.search(" ".join(toks)))):
+        return None
+    if kind in QUANTITY_KINDS and not (record["quantity"] and (record["product"] or record["unit"])):
+        return None
+    if kind in ("sale", "expense") and not record["amount"] and not record["product"]:
+        return None
     return record

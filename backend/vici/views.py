@@ -13,7 +13,7 @@ from organizations.permissions import ADMIN_ROLES, ALL_ROLES, OrgScopedMixin, ge
 
 import logging
 
-from . import agent, local_model, nudges, spoken_records, sunbird, translator, understand
+from . import agent, local_model, nudges, record_tasks, spoken_records, sunbird, translator, understand
 from .languages import BUILT_IN, CODES, LANGUAGES
 from .models import OrgLesson, Phrase, TranslationCorrection, ViciMiss
 
@@ -133,6 +133,10 @@ class ChatView(OrgScopedMixin, APIView):
     def post(self, request, org_slug=None):
         s = ChatSerializer(data=request.data)
         s.is_valid(raise_exception=True)
+        # A record ("Leero nkungudde ennyaanya 20") is read by plain rules into a card: no model, no AI question used.
+        card = record_tasks.from_chat(s.validated_data["messages"], self.org, self.membership, request.user)
+        if card:
+            return Response(card)
         limits.take_org(self.org, "ai_questions")
         try:
             result = self._answer(**s.validated_data)
@@ -459,7 +463,7 @@ class RecordDraftView(_OrgFromRequest, APIView):
 
 
 class RecordSaveSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=["sale", "expense", "harvest", "loss"])
+    kind = serializers.ChoiceField(choices=["sale", "expense", "harvest", "loss", "stock"])
     amount = serializers.IntegerField(min_value=1, max_value=spoken_records.MAX_INCOME, required=False, allow_null=True)
     quantity = serializers.IntegerField(min_value=1, max_value=spoken_records.MAX_QUANTITY, required=False,
                                         allow_null=True)
@@ -486,4 +490,26 @@ class RecordSaveView(_OrgFromRequest, APIView):
         if org:
             record_audit(request, org, "records.spoken", summary=f"Recorded by voice: {result['summary']}",
                          data={k: result[k] for k in ("stock", "income", "expense")})
+            result["next"] = record_tasks.next_after(org, membership, result["kind"], s.validated_data.get("listing"))
         return Response(result, status=status.HTTP_201_CREATED)
+
+
+class RecordUndoSerializer(serializers.Serializer):
+    undo = serializers.CharField(max_length=500)
+    org = serializers.CharField(max_length=64, required=False, allow_blank=True)
+
+
+class RecordUndoView(_OrgFromRequest, APIView):
+    """POST /vici/records/undo/ {undo, org} — take back a record saved moments ago (R5)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [throttles.Vici]
+
+    def post(self, request):
+        s = RecordUndoSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        org, membership = self.org_of(request)
+        result = spoken_records.undo(request.user, org, membership, s.validated_data["undo"])
+        if org:
+            record_audit(request, org, "records.spoken_undone", summary="Undid a record made by voice", data=result)
+        return Response(result)

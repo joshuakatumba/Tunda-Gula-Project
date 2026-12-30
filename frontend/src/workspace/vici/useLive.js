@@ -35,6 +35,20 @@ const NO = {
   sw: ["hapana", "ghairi", "acha", "sio", "si", "badilisha", "subiri"],
 };
 
+const UNDO = {
+  en: ["undo", "take it back", "remove it", "delete it"],
+  lg: ["kiggyewo", "kiggyeko", "ggyawo", "kizzeeyo", "kisazeemu", "sazaamu"],
+  sw: ["tendua", "rudisha", "futa", "ondoa"],
+  nyn: ["kiihemu", "kigarure", "sazamu"],
+};
+
+/** "undo", said alone or nearly: take back the record just saved. */
+export function isUndo(text, lang) {
+  const said = text.toLowerCase().replace(/[^\p{L}' ]/gu, " ").replace(/\s+/g, " ").trim();
+  if (!said || said.split(" ").length > 4) return false;
+  return [...UNDO.en, ...(UNDO[lang] || [])].some((w) => ` ${said} `.includes(` ${w} `));
+}
+
 /** "yes", "no" or null. Only a short, plain reply counts, so money is never moved on a guess. */
 export function verdict(text, lang) {
   const words = text.toLowerCase().replace(/[^\p{L}' ]/gu, " ").split(/\s+/).filter(Boolean);

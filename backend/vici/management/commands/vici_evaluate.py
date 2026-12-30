@@ -91,9 +91,12 @@ class Command(BaseCommand):
         now = [evaluation.offline(c, allowed) for c in rows]
         if baseline:
             self._report("before (insight keywords only)", [evaluation.baseline(c, allowed) for c in rows])
+        if baseline:
+            self._records("records before (parser alone, no card in the chat)", [evaluation.baseline(c, allowed) for c in rows])
         score = self._report("now (word reader)", now)
         for lang, value in evaluation.by_language(now).items():
             self.stdout.write(f"  intent {lang}: {value:.0%}")
+        self._records("records now (card in the chat)", now)
         self._worst(evaluation.worst(now, worst))
         if score["intent"] < min_intent:
             raise CommandError(f"Intent accuracy {score['intent']:.0%} is below {min_intent:.0%}.")
@@ -110,6 +113,17 @@ class Command(BaseCommand):
                 p = evaluation.summary(sub, live_run)
                 self.stdout.write(f"  {part}: intent {p['intent']:.0%}, tool {p['tool']:.0%}, args {p['args']:.0%}")
         return s
+
+    def _records(self, label, results):
+        s = evaluation.record_summary(results)
+        if not s["cases"]:
+            return
+        fields = ", ".join(f"{k} {s[k]:.0%}" for k in evaluation.RECORD_FIELDS)
+        self.stdout.write(f"{label}: {s['cases']} cases, card {s['card']:.0%}, all fields {s['all_fields']:.0%} "
+                          f"({fields}); other messages turned into a card: {s['false_cards']}")
+        for lang in sorted({r.case.get("lang", "en") for r in results if r.case.get("record")}):
+            sub = [r for r in results if r.case.get("record") and r.case.get("lang") == lang]
+            self.stdout.write(f"  {lang}: all fields {sum(r.record_ok for r in sub) / len(sub):.0%}")
 
     def _worst(self, results, live_run=False):
         if results:

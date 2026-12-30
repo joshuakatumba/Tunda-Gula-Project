@@ -1,5 +1,5 @@
 """
-Work Vici can prepare: a purchase, a farmer, a buying target, a collection centre.
+Work Vici can prepare: a purchase, a farmer, a buying target, a collection centre, a farm record.
 
 Nothing here saves. Each function checks the details with the same serializer
 the workspace uses and returns an action the app shows as a card. Only when the
@@ -165,6 +165,12 @@ def prepare_centre(org, role, args):
             "rows": [["centre", data["name"]], ["district", data["district"]]]}
 
 
+def prepare_record(org, role, args):
+    from .record_tasks import prepare_record as prepare
+
+    return prepare(org, role, args)
+
+
 def _schema(props, required):
     return {"type": "object", "properties": props, "required": required, "additionalProperties": False}
 
@@ -213,6 +219,19 @@ ACTIONS = [
         "description": "Prepare a new collection centre, for the user to confirm.",
         "input_schema": _schema({"name": TEXT, "district": TEXT}, ["name"]),
         "roles": ADMIN_ROLES, "run": prepare_centre,
+    },
+    {
+        "name": "prepare_record",
+        "description": "Prepare a farm record for the user to save with one tap: a sale, an expense, a harvest, a loss, or stock added to a product. Use it when the user says what happened, in any language, e.g. 'Leero nkungudde ennyaanya 20' (harvest, Tomatoes, 20). Not for buying from a registered farmer (prepare_purchase). Give only what was said; never guess a number or a date in the future.",
+        "input_schema": _schema({
+            "kind": {"type": "string", "enum": ["sale", "expense", "harvest", "loss", "stock"]},
+            "product": {"type": "string", "description": "The product or crop in English, e.g. Tomatoes."},
+            "quantity": {"type": "integer", "description": "How many, in the product's unit."},
+            "amount": {"type": "integer", "description": "Uganda shillings, for a sale or an expense."},
+            "date": {"type": "string", "description": "YYYY-MM-DD; leave out for today."},
+            "category": {"type": "string", "enum": ["seeds", "fertilizer", "labor", "transport", "other"]},
+        }, ["kind"]),
+        "roles": frozenset({"owner", "manager", "clerk", "accountant"}), "run": prepare_record,
     },
 ]
 

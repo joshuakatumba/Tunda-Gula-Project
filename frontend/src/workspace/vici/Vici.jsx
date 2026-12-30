@@ -81,6 +81,8 @@ function Panel({ org, voice, chat, onClose, onTalk }) {
   const language = languages.find((l) => l.code === lang);
   const { turns, busy, error } = chat;
   const [text, setText] = useState("");
+  const textRef = useRef("");
+  textRef.current = text;
   const [lessons, setLessons] = useState(false);
   const [teaching, setTeaching] = useState(null); // index of the answer being corrected
   const [opening, setOpening] = useState(null); // the next step offered when Vici opens
@@ -102,6 +104,8 @@ function Panel({ org, voice, chat, onClose, onTalk }) {
     org: org.slug,
     onError: fail,
     onText: (heard) => {
+      // Spoken into an empty box: send it at once, so a record's card shows right after speaking.
+      if (!textRef.current.trim() && heard.trim() && chat.ask(heard.slice(0, MAX_CHARS)).sent) return;
       setText((s) => (s.trim() ? `${s.trim()} ${heard}` : heard).slice(0, MAX_CHARS));
       input.current?.focus();
     },
@@ -186,7 +190,7 @@ function Panel({ org, voice, chat, onClose, onTalk }) {
                 <div className="vx-text" translate={m.code ? undefined : "no"}>{m.code ? t(`vici.${m.code}`) : parseReply(m.content, t).map((p, j) => (p.to
                   ? <Link key={j} to={`/app/${org.slug}/${p.to}`} onClick={leave}>{p.text}</Link>
                   : <React.Fragment key={j}>{p.text}</React.Fragment>))}</div>
-                {m.action && <ActionCard action={m.action} onConfirm={chat.confirm} onCancel={chat.cancel} />}
+                {m.action && <ActionCard action={m.action} onConfirm={chat.confirm} onCancel={chat.cancel} onUndo={chat.undo} onEdit={chat.edit} />}
                 {!m.code && (
                   <div className="vx-acts">
                     {voice && language?.speaks && (
