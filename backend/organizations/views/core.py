@@ -514,7 +514,7 @@ class BatchViewSet(OrgScopedMixin, viewsets.ReadOnlyModelViewSet):
     def publish(self, request, org_slug=None, pk=None):
         """Publish part of a batch to the marketplace as a traceable wholesale listing."""
         if not self.org.has_feature("marketplace_selling"):
-            raise PermissionDenied({"detail": "Selling on the marketplace needs the Growth plan or higher.",
+            raise PermissionDenied({"detail": "Selling on the marketplace needs the Premium plan or higher.",
                                     "code": "plan_feature_required", "feature": "marketplace_selling"})
         batch = get_object_or_404(
             TraceableBatch.objects.select_for_update(of=("self",)).select_related("centre"),
@@ -631,7 +631,7 @@ class ProjectViewSet(OrgScopedMixin, viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         if not self.org.has_feature("projects_create"):
-            raise PermissionDenied({"detail": "Creating projects needs the Growth plan or higher.",
+            raise PermissionDenied({"detail": "Creating projects needs the Premium plan or higher.",
                                     "code": "plan_feature_required", "feature": "projects_create"})
         proj = serializer.save(organization=self.org)
         self.audit("project.created", proj, f"Created project {proj.title}")

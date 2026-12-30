@@ -5,13 +5,15 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 
-PLAN_ORDER = ["starter", "growth", "prime", "enterprise"]
+PLAN_ORDER = ["starter", "premium", "enterprise"]
+
+# Plans that no longer exist, and the plan that replaced each one (see organizations/plan_merge.py).
+LEGACY_PLANS = {"growth": "premium", "prime": "premium"}
 
 # Features unlocked by each plan. Higher plans include everything below them.
 PLAN_FEATURES = {
     "starter": ["supply_chain", "traceability", "financing", "projects_join"],
-    "growth": ["marketplace_selling", "projects_create", "analytics", "exports"],
-    "prime": ["featured_products"],
+    "premium": ["marketplace_selling", "projects_create", "analytics", "exports", "featured_products"],
     "enterprise": ["trace_branding"],
 }
 
@@ -27,10 +29,8 @@ PLAN_LIMITS = {
     # ai_questions and voice count per calendar month; the rest are how many can exist at one time.
     "starter": {"members": 3, "farmers": 50, "centres": 2, "products": 0, "open_requests": 3,
                 "ai_questions": 60, "voice": 60},
-    "growth": {"members": 15, "farmers": 500, "centres": 10, "products": 50, "open_requests": 25,
-               "ai_questions": 1500, "voice": 1500},
-    "prime": {"members": 50, "farmers": 5000, "centres": 50, "products": 500, "open_requests": 200,
-              "ai_questions": 10000, "voice": 10000},
+    "premium": {"members": 50, "farmers": 5000, "centres": 50, "products": 500, "open_requests": 200,
+                "ai_questions": 10000, "voice": 10000},
     "enterprise": {"members": 500, "farmers": 100000, "centres": 1000, "products": 10000, "open_requests": 2000,
                    "ai_questions": 100000, "voice": 100000},
 }
@@ -55,8 +55,7 @@ class Organization(models.Model):
 
     class Plan(models.TextChoices):
         STARTER = "starter", "Starter"
-        GROWTH = "growth", "Growth"
-        PRIME = "prime", "Prime"
+        PREMIUM = "premium", "Premium"
         ENTERPRISE = "enterprise", "Enterprise"
 
     name = models.CharField(max_length=200)
@@ -111,7 +110,10 @@ class Organization(models.Model):
         return feature in self.features
 
     def apply_plan_limits(self, plan_name):
-        limits = PLAN_LIMITS.get(plan_name, PLAN_LIMITS["starter"])
+        plan_name = LEGACY_PLANS.get(plan_name, plan_name)
+        if plan_name not in PLAN_LIMITS:
+            raise ValueError(f"Unknown plan {plan_name!r}")
+        limits = PLAN_LIMITS[plan_name]
         self.plan = plan_name
         self.max_members = limits["members"]
         self.max_farmers = limits["farmers"]

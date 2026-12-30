@@ -1,4 +1,5 @@
 from .core import (  # noqa: F401
+    LEGACY_PLANS,
     PLAN_FEATURES,
     PLAN_LIMITS,
     PLAN_ORDER,
