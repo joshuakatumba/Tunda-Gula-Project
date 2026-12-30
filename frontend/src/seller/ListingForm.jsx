@@ -8,7 +8,7 @@ import { Select } from "../components/ui/Select";
 import { useI18n } from "../context/I18nContext";
 import { api } from "../api/client";
 import { formatApiError } from "../utils/errorHandler";
-const DISTRICTS = ["Wakiso", "Kampala", "Mukono", "Mpigi", "Luweero", "Nakaseke", "Buikwe", "Mityana"];
+import { DistrictPicker } from "../components/DistrictPicker";
 export default function ListingForm({ onClose, onSave, initial = null }) {
   const { t, tu } = useI18n();
   const [d, setD] = useState({
@@ -138,12 +138,7 @@ export default function ListingForm({ onClose, onSave, initial = null }) {
     onChange={(val) => setD({ ...d, unit: val })}
     options={["kg", "bunch", "bag", "head", "tray"].map((u) => ({ value: u, label: tu(u) }))}
     grid={false}
-  /></Field><Field label={t("form.price_ugx")}><input type="number" value={d.price} onChange={(e) => setD({ ...d, price: Number(e.target.value) })} /></Field></div><Field label={t("buyer.district")}><Select
-    value={d.district}
-    onChange={(val) => setD({ ...d, district: val })}
-    options={DISTRICTS}
-    grid={false}
-  /></Field><Field label={t("form.description")}><textarea rows={2} value={d.note} placeholder={t("form.desc_placeholder")} onChange={(e) => setD({ ...d, note: e.target.value })} /></Field>{
+  /></Field><Field label={t("form.price_ugx")}><input type="number" value={d.price} onChange={(e) => setD({ ...d, price: Number(e.target.value) })} /></Field></div><DistrictPicker label={t("buyer.district")} value={d.district} onChange={(val) => setD({ ...d, district: val })} grid={false} /><Field label={t("form.description")}><textarea rows={2} value={d.note} placeholder={t("form.desc_placeholder")} onChange={(e) => setD({ ...d, note: e.target.value })} /></Field>{
     /* Thumbnail */
   }<Field label={t("form.thumbnail")}><div className="row" style={{ gap: 8 }}>{thumbnail ? <div style={{ position: "relative" }}><img
     src={thumbnailUrl ?? void 0}

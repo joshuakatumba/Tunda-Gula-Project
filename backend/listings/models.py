@@ -11,8 +11,10 @@ Maps to frontend data structures:
 from django.db import models
 from django.conf import settings
 
+from regions.models import HasRegion
 
-class Listing(models.Model):
+
+class Listing(HasRegion, models.Model):
     """
     A produce listing posted by a verified seller.
     Maps 1:1 to seedData.ts SEED_LISTINGS structure.
@@ -186,7 +188,7 @@ class ListingPhoto(models.Model):
         super().save(*args, **kwargs)
 
 
-class PreHarvestPlan(models.Model):
+class PreHarvestPlan(HasRegion, models.Model):
     """
     Pre-harvest listing — farmers list produce before it's harvested.
     Maps to SEED_PLANS and PlanForm.tsx.

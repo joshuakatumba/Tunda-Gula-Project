@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "trade",
     "public_site",
     "inventory",
+    "regions",
 ]
 
 

@@ -3,6 +3,8 @@
 from django.conf import settings
 from django.db import models
 
+from regions.models import HasRegion
+
 from .core import Organization, Outgrower, Project, TraceableBatch
 
 
@@ -76,7 +78,7 @@ class ProjectActivity(models.Model):
         ordering = ["-date"]
 
 
-class ServiceListing(models.Model):
+class ServiceListing(HasRegion, models.Model):
     class Category(models.TextChoices):
         TRANSPORT = "transport", "Transport"
         STORAGE = "storage", "Storage / warehousing"

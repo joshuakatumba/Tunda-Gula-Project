@@ -4,10 +4,12 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Sum
 
+from regions.models import HasRegion
+
 from .core import CollectionCentre, Organization, Outgrower, Project, TraceableBatch
 
 
-class Customer(models.Model):
+class Customer(HasRegion, models.Model):
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="customers")
     name = models.CharField(max_length=150)
     contact_person = models.CharField(max_length=120, blank=True, default="")

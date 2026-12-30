@@ -24,7 +24,7 @@ class ListingSerializer(serializers.ModelSerializer):
         model = Listing
         fields = [
             "id", "name", "category", "grade", "is_promoted", "quantity", "unit", "price",
-            "description", "district", "voice_duration", "voice_file",
+            "description", "district", "region", "voice_duration", "voice_file",
             "thumbnail",
             "seller", "seller_name", "seller_verified",
             "seller_rating", "seller_rating_count",
@@ -73,7 +73,7 @@ class ListingCreateSerializer(serializers.ModelSerializer):
         model = Listing
         fields = [
             "name", "category", "grade", "quantity", "unit", "price",
-            "description", "voice_duration", "district",
+            "description", "voice_duration", "district", "region",
             "voice_file", "photo_files", "thumbnail",
         ]
 
@@ -111,7 +111,7 @@ class PreHarvestPlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = PreHarvestPlan
         fields = [
-            "id", "name", "category", "district",
+            "id", "name", "category", "district", "region",
             "date_planted", "expected_harvest",
             "quantity", "reserved", "available", "unit",
             "price", "deposit_percentage", "advance_drawn",

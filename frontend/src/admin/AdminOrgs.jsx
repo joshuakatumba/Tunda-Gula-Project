@@ -9,6 +9,7 @@ import { ENDPOINTS } from "../api/endpoints";
 import { formatApiError } from "../utils/errorHandler";
 import { ugx } from "../utils/helpers";
 import { useI18n } from "../context/I18nContext";
+import { REGIONS } from "../data/regions";
 
 const mono = { fontFamily: "var(--font-monospace)" };
 const muted = { textAlign: "center", color: "var(--color-slate)", padding: 24 };
@@ -19,16 +20,18 @@ export default function AdminOrgs({ say }) {
   const { t } = useI18n();
   const [rows, setRows] = useState(null);
   const [q, setQ] = useState("");
+  const [region, setRegion] = useState("");
   const [open, setOpen] = useState(null);
 
   useEffect(() => {
     const id = setTimeout(() => {
-      api.get(ENDPOINTS.platformOrgs + (q ? `?q=${encodeURIComponent(q)}` : ""))
+      const qs = new URLSearchParams({ ...(q ? { q } : {}), ...(region ? { region } : {}) }).toString();
+      api.get(ENDPOINTS.platformOrgs + (qs ? `?${qs}` : ""))
         .then((d) => setRows(Array.isArray(d) ? d : d.results || []))
         .catch((e) => { setRows([]); say(formatApiError(e), "error"); });
     }, 250);
     return () => clearTimeout(id);
-  }, [q]);
+  }, [q, region]);
 
   const columns = [
     { key: "name", label: t("admin.col_org"), render: (r) => <strong>{r.name}</strong> },
@@ -45,6 +48,11 @@ export default function AdminOrgs({ say }) {
     <Head title={t("admin.orgs_title")} />
     <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("admin.orgs_search")}
       aria-label={t("admin.orgs_search")} style={{ width: "100%", maxWidth: 360, marginBottom: 16 }} />
+    <select value={region} onChange={(e) => setRegion(e.target.value)} aria-label={t("common.region")}
+      style={{ maxWidth: 200, marginBottom: 16, marginLeft: 8 }}>
+      <option value="">{t("common.any_region")}</option>
+      {REGIONS.map((r) => <option key={r} value={r}>{t(`common.region_${r}`)}</option>)}
+    </select>
     <div className="card" style={{ padding: 0 }}>
       {rows === null ? <div style={muted}>{t("common.loading")}</div>
         : rows.length === 0 ? <div style={muted}>{t("admin.orgs_none")}</div>
