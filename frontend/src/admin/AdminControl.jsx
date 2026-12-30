@@ -84,7 +84,7 @@ function Business({ say }) {
       <FilterChips options={METRICS.map((id) => ({ id, label: t(`control.m_${id}`) }))} activeId={metric} onChange={setMetric} />
     </div>
     {card(t(`control.m_${metric}`) + " · " + t("control.by_month_region"),
-      <ResponsiveTable columns={columns} data={rows} keyField="month" />)}
+      <ResponsiveTable columns={columns} data={rows} keyField="month" title={(r) => r.month} />)}
   </>;
 }
 
@@ -130,7 +130,7 @@ function Product({ say }) {
       {card(t("control.recs_title"), <>
         <p className="muted" style={{ marginTop: 0 }}>{t("control.recs_line", { shown: data.recommendations.shown, tapped: data.recommendations.tapped, share: pct(data.recommendations.tap_share) })}</p>
         {!versions || versions.error ? null : versions.length === 0 ? <div style={muted}>{t("control.recs_none")}</div> :
-          <ResponsiveTable keyField="id" data={versions} columns={[
+          <ResponsiveTable keyField="id" data={versions} title={(v) => new Date(v.created_at).toLocaleDateString()} columns={[
             { key: "created_at", label: t("admin.col_date"), render: (v) => <span style={mono}>{new Date(v.created_at).toLocaleDateString()}</span> },
             { key: "score", label: t("control.recs_score"), render: (v) => <span style={mono}>{v.score == null ? "—" : pct(v.score)} / {v.live_score == null ? "—" : pct(v.live_score)}</span> },
             { key: "holdout_people", label: t("control.recs_people"), render: (v) => <span style={mono}>{v.holdout_people}</span> },
@@ -214,7 +214,7 @@ function AuditLog({ say }) {
       {rows === null ? <div style={muted}>{t("common.loading")}</div>
         : rows.error ? null
         : rows.length === 0 ? <div style={muted}>{t("control.audit_none")}</div>
-        : <ResponsiveTable columns={columns} data={rows} keyField="id" />}
+        : <ResponsiveTable columns={columns} data={rows} keyField="id" title={(r) => r.target} />}
     </div>
   </>;
 }

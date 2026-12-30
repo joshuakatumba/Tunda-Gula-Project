@@ -12,6 +12,8 @@ import { ENDPOINTS } from "../api/endpoints";
 import { formatApiError } from "../utils/errorHandler";
 import { useI18n } from "../context/I18nContext";
 import PriceSheetUpload from "./PriceSheetUpload";
+import { Sheet } from "../components/Sheet";
+import { TapCard } from "../components/TapCard";
 const fmtUgx = (n) => `UGX ${Number(n).toLocaleString()}`;
 export default function AdminReports({ listings, say }) {
   const { t } = useI18n();
@@ -21,6 +23,8 @@ export default function AdminReports({ listings, say }) {
   const [exporting, setExporting] = useState(null);
   const [cats, setCats] = useState(STATIC_CATEGORIES.map((name) => ({ id: null, name, examples: CAT_EG[name] || "" })));
   const [editing, setEditing] = useState(null);
+  const [pickedCat, setPickedCat] = useState(null);
+  const catName = (c) => (t(`cat.${c.name}`) !== `cat.${c.name}` ? t(`cat.${c.name}`) : c.name);
   const loadTxns = useCallback(async () => {
     try {
       const data = await api.get(ENDPOINTS.reportTransactions);
@@ -119,15 +123,15 @@ export default function AdminReports({ listings, say }) {
     onChange={setFilter}
   /></div><div className="card" style={{ padding: 0 }}>{loading ? <div style={{ textAlign: "center", color: "var(--color-slate)", padding: "24px" }}>{t("admin.loading_txns")}</div> : filteredTxns.length === 0 ? <div style={{ textAlign: "center", color: "var(--color-slate)", padding: "24px" }}>
             {t("admin.no_txns")}
-          </div> : <ResponsiveTable columns={txnColumns} data={filteredTxns} keyField="id" />}</div><h2 style={{ marginTop: "32px", marginBottom: "16px", fontSize: "20px", fontWeight: 700, color: "var(--color-obsidian)" }}>
+          </div> : <ResponsiveTable columns={txnColumns} data={filteredTxns} keyField="id" title={(r) => r.user} />}</div><h2 style={{ marginTop: "32px", marginBottom: "16px", fontSize: "20px", fontWeight: 700, color: "var(--color-obsidian)" }}>
         {t("admin.produce_cats")}
-      </h2><div className="card"><div className="stack" style={{ gap: "12px" }}>{cats.map((c) => <div
-    className="between"
-    key={c.name}
-    style={{ borderBottom: "1px solid var(--color-fog)", paddingBottom: "12px", alignItems: "center" }}
-  ><div className="row" style={{ gap: "12px" }}><span style={{ fontSize: "22px" }}>{EMOJI[c.name] || "\u{1F331}"}</span><div><strong style={{ fontSize: "15px", color: "var(--color-obsidian)" }}>{t(`cat.${c.name}`) !== `cat.${c.name}` ? t(`cat.${c.name}`) : c.name}</strong><div style={{ fontSize: "12px", color: "var(--color-slate)", marginTop: "2px" }}>{t("admin.listings_count", { count: listings.filter((l) => l.cat === c.name).length })}{c.examples ? ` \xB7 ${c.examples}` : ""}</div></div></div><button className="btn-sm" onClick={() => setEditing(c)}>{t("admin.manage")}</button></div>)}<div style={{ paddingTop: "8px" }}><Button variant="outline" onClick={() => setEditing({ id: null, name: "", examples: "" })}>
+      </h2><div className="stack" style={{ gap: "8px" }}>{cats.map((c) => <TapCard key={c.name} title={`${EMOJI[c.name] || "\u{1F331}"}  ${catName(c)}`} onClick={() => setPickedCat(c)} />)}<div style={{ paddingTop: "8px" }}><Button variant="outline" onClick={() => setEditing({ id: null, name: "", examples: "" })}>
               {t("admin.add_cat_btn")}
-            </Button></div></div></div>{editing && <CategoryModal
+            </Button></div></div>{pickedCat && <Sheet title={catName(pickedCat)} onClose={() => setPickedCat(null)}
+    footer={<Button variant="primary" onClick={() => { const c = pickedCat; setPickedCat(null); setEditing(c); }}>{t("admin.manage")}</Button>}>
+    <p style={{ margin: 0 }}>{t("admin.listings_count", { count: listings.filter((l) => l.cat === pickedCat.name).length })}</p>
+    {pickedCat.examples && <p className="muted" style={{ margin: "8px 0 0" }}>{pickedCat.examples}</p>}
+  </Sheet>}{editing && <CategoryModal
     cat={editing}
     onClose={() => setEditing(null)}
     onSave={saveCategory}

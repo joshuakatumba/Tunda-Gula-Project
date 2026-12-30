@@ -58,3 +58,18 @@
 .tg-facts > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .tg-facts dt { color: var(--color-slate); font-size: 14px; }
 .tg-facts dd { margin: 0; font-weight: 600; }
+/* A product tile that opens its details when tapped. */
+.tg-tap-tile { display: flex; flex-direction: column; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; overflow: hidden; }
+.tg-tap-tile:focus-visible { outline: 2px solid var(--color-forest-ink); outline-offset: 2px; }
+/* Phone views of tables: one line per row (see the Table in workspace/ui.jsx). */
+.tg-phone-only { display: none !important; }
+@media (max-width: 767px) {
+  .tg-phone-only { display: flex !important; }
+  .tg-wide-only { display: none !important; }
+}
+.tg-tap-list { flex-direction: column; gap: 8px; padding: 12px; }
+.tg-tap-title .sub { display: none; }
+.tg-sheet-title .sub, .tg-facts .sub { display: block; font-size: 14px; font-weight: 400; color: var(--color-slate); }
+.tg-facts dd { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.tg-stat-tap:active { transform: scale(.985); }
+.tg-stat-tap:focus-visible { outline: 2px solid var(--color-forest-ink); outline-offset: 2px; }

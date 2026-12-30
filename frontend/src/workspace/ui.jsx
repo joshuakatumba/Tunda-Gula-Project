@@ -6,6 +6,8 @@ import "./workspace.css";
 import { useI18n } from "../context/I18nContext";
 import { Skeleton as Shapes, SkeletonShape } from "../components/ui/Skeleton";
 import { useSheet } from "../hooks/useSheet";
+import { Sheet as TapSheet } from "../components/Sheet";
+import { TapCard, Facts } from "../components/TapCard";
 
 /* ── formatting ─────────────────────────────────────────── */
 export const num = (v) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString("en-UG"));
@@ -278,29 +280,64 @@ export function ErrorNote({ error, onRetry }) {
 /**
  * Data table. columns: [{key, label, render?(row), num?, width?}]
  */
-export function Table({ columns, rows, onRowClick, loading, error, onRetry, empty, rowKey = "id" }) {
+const NOT_TITLE = /^(_|id$|at$|date$|.*_at$|.*_date$)/;
+
+/* On wide screens a table. On a phone each row is one line (its main column); tapping it opens a
+   small sheet with the other columns and the row's actions. `title(row)` and `dot(row)` override the
+   line and mark rows waiting for the person. Tables with a selection column stay tables. */
+export function Table({ columns, rows, onRowClick, loading, error, onRetry, empty, rowKey = "id", title, dot }) {
+  const { t } = useI18n();
+  const [openKey, setOpenKey] = useState(null);
   if (loading && !rows?.length) return <Skeleton shape="table" cols={Math.min(columns?.length || 4, 6)} />;
   if (error) return <ErrorNote error={error} onRetry={onRetry} />;
   if (!rows?.length) return empty || null;
+  const cell = (c, r) => (c.render ? c.render(r) : r[c.key] ?? "—");
+  const phone = !columns.some((c) => c.key === "_sel");
+  const titleCol = columns.find((c) => !NOT_TITLE.test(c.key)) || columns[0];
+  const actionCol = columns.find((c) => c.key === "_actions");
+  const titleOf = (r) => (title ? title(r) : cell(titleCol, r));
+  const open = openKey != null && rows.find((r) => r[rowKey] === openKey);
+  const tap = (r) => (onRowClick && !actionCol ? onRowClick(r) : setOpenKey(r[rowKey]));
   return (
-    <div className="ws-table-wrap">
-      <table className="ws-table">
-        <thead>
-          <tr>{columns.map((c) => <th key={c.key} className={c.num ? "num" : ""} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r[rowKey]} className={onRowClick ? "click" : ""} onClick={onRowClick ? () => onRowClick(r) : undefined}>
-              {columns.map((c) => (
-                <td key={c.key} className={c.num ? "num" : c.key === "_actions" ? "actions" : ""} onClick={c.key === "_actions" ? (e) => e.stopPropagation() : undefined}>
-                  {c.render ? c.render(r) : r[c.key] ?? "—"}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <div className={`ws-table-wrap${phone ? " tg-wide-only" : ""}`}>
+        <table className="ws-table">
+          <thead>
+            <tr>{columns.map((c) => <th key={c.key} className={c.num ? "num" : ""} style={c.width ? { width: c.width } : undefined}>{c.label}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r[rowKey]} className={onRowClick ? "click" : ""} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+                {columns.map((c) => (
+                  <td key={c.key} className={c.num ? "num" : c.key === "_actions" ? "actions" : ""} onClick={c.key === "_actions" ? (e) => e.stopPropagation() : undefined}>
+                    {cell(c, r)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {phone && (
+        <div className="tg-phone-only tg-tap-list">
+          {rows.map((r) => <TapCard key={r[rowKey]} title={titleOf(r)} dot={dot?.(r)} onClick={() => tap(r)} />)}
+        </div>
+      )}
+      {open && (
+        <TapSheet
+          title={<span className="tg-sheet-title">{titleOf(open)}</span>}
+          onClose={() => setOpenKey(null)}
+          footer={(actionCol || onRowClick) && (
+            <div className="ws-row" style={{ justifyContent: "flex-end" }} onClickCapture={(e) => { if (e.target.closest("button, a")) setOpenKey(null); }}>
+              {actionCol && cell(actionCol, open)}
+              {onRowClick && <Button variant="primary" onClick={() => onRowClick(open)}>{t("ws.open")}</Button>}
+            </div>
+          )}
+        >
+          <Facts rows={columns.filter((c) => c !== actionCol && (title || c !== titleCol)).map((c) => [c.label, cell(c, open)])} />
+        </TapSheet>
+      )}
+    </>
   );
 }
 

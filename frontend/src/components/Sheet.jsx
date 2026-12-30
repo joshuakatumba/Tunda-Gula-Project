@@ -17,7 +17,7 @@ export function Sheet({ title, onClose, children, footer, wide = false }) {
   useSheet(ref, onClose);
   return createPortal(
     <div className="ws-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div ref={ref} className={`ws-modal ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={ref} className={`ws-modal ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}>
         <div className="ws-modal-h">
           {title && <h2>{title}</h2>}
           <button type="button" className="ws-btn ghost icon" onClick={onClose} aria-label={t("common.close")}>

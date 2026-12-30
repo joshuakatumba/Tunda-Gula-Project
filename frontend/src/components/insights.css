@@ -45,3 +45,7 @@
   .ins-rank li { flex-wrap: wrap; }
   .ins-rank-money { align-items: flex-start; text-align: left; width: 100%; padding-left: 40px; }
 }
+.ins-trend-t { display: inline-flex; align-items: center; gap: 8px; }
+.ins-trend-t svg { flex: none; vertical-align: middle; }
+.ins-trend-t.rising svg { color: var(--color-gold); }
+.ins-trend-t.falling svg { color: var(--color-tomato); }

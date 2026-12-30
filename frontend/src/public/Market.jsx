@@ -17,6 +17,8 @@ import { PriceCompare } from "../components/RegionPicker";
 import { sendRecTap } from "../utils/recs";
 import { districtsOf, useRegions } from "../data/regions";
 import { RatingBadge } from "../components/RatingBadge";
+import { Sheet } from "../components/Sheet";
+import { TapCard, Facts } from "../components/TapCard";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Input, Modal, Pager, Seg, Select, Skeleton, Table, date, num, plusDays,
   ugx, useFetch,
@@ -436,6 +438,8 @@ export function MyQuotes() {
   const orgs = useFetch(user ? "/org/" : null);
   const [accepting, setAccepting] = useState(null);
   const [paying, setPaying] = useState(null);
+  const [openQuote, setOpenQuote] = useState(null);
+  const [openReq, setOpenReq] = useState(null);
 
   if (!user) return <section className="site-sec"><Card><Empty icon={FileText} title={t("q.signin")} action={<Button variant="primary" onClick={() => requireAuth(() => {})}>{t("nav.login")}</Button>} /></Card></section>;
   const orgOptions = asList(orgs.data).map((o) => [o.slug, o.name]);
@@ -446,6 +450,9 @@ export function MyQuotes() {
     try { await api.post(`/trade/quotation-requests/${r.id}/cancel/`); reqs.reload(); } catch (e) { toast.error(e.message); }
   };
   const list = asList(quotes.data);
+  const quote = list.find((q) => q.id === openQuote);
+  const req = asList(reqs.data).find((r) => r.id === openReq);
+  const quoteWaits = (q) => (q.status === "pending" && !q.is_expired) || (q.status === "accepted" && q.payment && !q.payment.is_paid);
 
   return (
     <section className="site-sec" style={{ paddingTop: 32 }}>
@@ -454,43 +461,52 @@ export function MyQuotes() {
       <div style={{ marginTop: 16 }}>
         {tab === "quotes" && (quotes.error ? <ErrorNote error={quotes.error} onRetry={quotes.reload} /> : !quotes.data ? <Skeleton rows={4} /> : !list.length
           ? <Card><Empty icon={FileText} title={t("q.none")} action={<Link to="/market" className="ws-btn primary sm">{t("ws.browse_market")}</Link>} /></Card>
-          : <ul className="quote-list">{list.map((q) => (
-            <li key={q.id} className={`quote-card q-${q.status}${q.is_expired ? " q-expired" : ""}`}>
-              <div className="quote-main">
-                <b className="quote-name">{q.product_name}</b>
-                <span className="ws-small ws-muted">{q.seller_name}</span>
-                <span className="ws-small tg-num">{num(q.quantity)} {q.unit} · {ugx(q.unit_price)} {t("per", { unit: q.unit })}</span>
-              </div>
-              <div className="quote-side">
-                <b className="quote-total ws-num">{ugx(q.total)}</b>
-                {q.status === "pending" && !q.is_expired && (
-                  <div className="ws-row">
-                    <Button size="sm" variant="ghost" icon={X} onClick={() => decline(q)}>{t("ws.decline")}</Button>
-                    <Button size="sm" variant="primary" icon={Check} onClick={() => setAccepting(q)}>{t("q.accept")}</Button>
-                  </div>
-                )}
-                {q.status === "accepted" && q.payment && <PayButton payment={q.payment} onPay={setPaying} />}
-                {q.status === "pending" && q.is_expired && <Badge>{t("q.expired")}</Badge>}
-                {q.status !== "pending" && q.status !== "accepted" && <Badge>{t(`q.status_${q.status}`)}</Badge>}
-              </div>
-            </li>
-          ))}</ul>)}
+          : <div className="ws-stack" style={{ gap: 8 }}>{list.map((q) => (
+            <TapCard key={q.id} title={q.product_name} dot={quoteWaits(q)} dotLabel={t("q.tab_quotes")} onClick={() => setOpenQuote(q.id)} />
+          ))}</div>)}
         {tab === "requests" && (reqs.error ? <ErrorNote error={reqs.error} onRetry={reqs.reload} /> : !reqs.data ? <Skeleton rows={4} /> : !asList(reqs.data).length
           ? <Card><Empty icon={FileText} title={t("q.no_requests")} /></Card>
-          : <ul className="quote-list">{asList(reqs.data).map((r) => (
-            <li key={r.id} className="quote-card">
-              <div className="quote-main">
-                <b className="quote-name">{r.product_name}</b>
-                <span className="ws-small ws-muted">{r.seller_name}</span>
-                <span className="ws-small tg-num">{num(r.quantity)} {r.unit}</span>
-              </div>
-              <div className="quote-side">
-                <Badge tone={r.status === "quoted" ? "brand" : undefined}>{t(`q.req_${r.status}`)}</Badge>
-                {(r.status === "open" || r.status === "quoted") && <Button size="sm" variant="ghost" onClick={() => cancel(r)}>{t("ws.cancel")}</Button>}
-              </div>
-            </li>
-          ))}</ul>)}
+          : <div className="ws-stack" style={{ gap: 8 }}>{asList(reqs.data).map((r) => (
+            <TapCard key={r.id} title={r.product_name} onClick={() => setOpenReq(r.id)} />
+          ))}</div>)}
       </div>
+
+      {quote && (
+        <Sheet
+          title={quote.product_name}
+          onClose={() => setOpenQuote(null)}
+          footer={quote.status === "pending" && !quote.is_expired ? <>
+            <Button variant="ghost" icon={X} onClick={() => { setOpenQuote(null); decline(quote); }}>{t("ws.decline")}</Button>
+            <Button variant="primary" icon={Check} onClick={() => { setOpenQuote(null); setAccepting(quote); }}>{t("q.accept")}</Button>
+          </> : quote.status === "accepted" && quote.payment && !quote.payment.is_paid
+            ? <PayButton payment={quote.payment} onPay={(pm) => { setOpenQuote(null); setPaying(pm); }} />
+            : null}
+        >
+          <Facts rows={[
+            [t("auth.role.seller"), quote.seller_name],
+            [t("form.quantity"), <span className="tg-num">{num(quote.quantity)} {quote.unit}</span>],
+            [t("admin.col_price"), <span className="tg-num">{ugx(quote.unit_price)} {t("per", { unit: quote.unit })}</span>],
+            [t("mk.total"), <b className="tg-num">{ugx(quote.total)}</b>],
+            [t("ws.status"), quote.status === "accepted" ? (quote.payment?.is_paid ? <Badge tone="ok">{t("q.paid")}</Badge> : <Badge>{t("q.req_accepted")}</Badge>)
+              : quote.status === "pending" ? (quote.is_expired ? <Badge>{t("q.expired")}</Badge> : null)
+              : <Badge>{t(`q.status_${quote.status}`)}</Badge>],
+          ]} />
+        </Sheet>
+      )}
+
+      {req && (
+        <Sheet
+          title={req.product_name}
+          onClose={() => setOpenReq(null)}
+          footer={(req.status === "open" || req.status === "quoted") && <Button variant="ghost" onClick={() => { setOpenReq(null); cancel(req); }}>{t("ws.cancel")}</Button>}
+        >
+          <Facts rows={[
+            [t("auth.role.seller"), req.seller_name],
+            [t("form.quantity"), <span className="tg-num">{num(req.quantity)} {req.unit}</span>],
+            [t("ws.status"), <Badge tone={req.status === "quoted" ? "brand" : undefined}>{t(`q.req_${req.status}`)}</Badge>],
+          ]} />
+        </Sheet>
+      )}
 
       {accepting && <FormModal title={t("q.accept_title", { x: accepting.product_name })} onClose={() => setAccepting(null)} submitLabel={t("q.accept")}
         intro={<b className="ws-num" style={{ fontSize: 20 }}>{ugx(accepting.total)}</b>}

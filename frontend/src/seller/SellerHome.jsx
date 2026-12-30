@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from "react";
-import { ugx } from "../utils/helpers";
+import { ugx, STATUS_TONE } from "../utils/helpers";
+import { Badge } from "../components/Badge";
+import { Button } from "../components/ui/Button";
 import { Head } from "../components/Head";
 import { Stat } from "../components/Stat";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
+import { Sheet } from "../components/Sheet";
+import { TapCard, Facts } from "../components/TapCard";
 
 export default function SellerHome({ session, mine, myOrders, gross, advance, onTabChange }) {
   const { t, tp, tu } = useI18n();
@@ -22,6 +26,9 @@ export default function SellerHome({ session, mine, myOrders, gross, advance, on
   const ratingCount = stats?.rating_count ?? 0;
   const avgRating = stats && ratingCount > 0 ? `${stats.avg_rating} ★` : "—";
   const pending = myOrders.filter((o) => o.status !== "delivered");
+  const [contract, setContract] = useState(null);
+  const [orderId, setOrderId] = useState(null);
+  const order = pending.find((o) => o.id === orderId);
 
   return (
     <>
@@ -41,42 +48,57 @@ export default function SellerHome({ session, mine, myOrders, gross, advance, on
       )}
 
       {contracts.length > 0 && (
-        <div className="card" style={{ marginTop: 14, padding: 14 }}>
+        <div style={{ marginTop: 14 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700, margin: "0 0 10px" }}>{t("seller.recurring_buyers")}</h2>
           <div className="stack" style={{ gap: 8 }}>
             {contracts.map((c) => (
-              <div key={c.id} className="between" style={{ fontSize: 13 }}>
-                <span><strong>{c.buyer_name}</strong> · {c.quantity} {tu(c.unit)} {tp(c.listing_name)}</span>
-              </div>
+              <TapCard key={c.id} title={c.buyer_name} onClick={() => setContract(c)} />
             ))}
           </div>
         </div>
       )}
 
-      <div className="card" style={{ marginTop: 14 }}>
+      <div style={{ marginTop: 14 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>
           {t("seller.pending_orders")}
         </h2>
-        <div className="stack" style={{ gap: 10 }}>
+        <div className="stack" style={{ gap: 8 }}>
           {pending.length === 0 ? (
             <div style={{ fontSize: 13, color: "var(--color-slate)" }}>{t("seller.no_pending")}</div>
           ) : (
             pending.map((o) => (
-              <div key={o.id} className="between" style={{ borderBottom: "1px solid var(--color-fog)", paddingBottom: 10, alignItems: "center" }}>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: "var(--color-obsidian)" }}>{o.qty} {tu(o.unit)} {tp(o.item)}</div>
-                  <div style={{ fontSize: 12, color: "var(--color-slate)" }}>{o.buyer}</div>
-                </div>
-                {o.type === "order" && o.status !== "out_for_delivery" && (
-                  <button className="btn-sm" onClick={() => advance(o)}>
-                    {t(o.status === "placed" ? "seller.accept_order" : "seller.start_delivery")}
-                  </button>
-                )}
-              </div>
+              <TapCard key={o.id} title={tp(o.item)} dot={o.type === "order" && o.status !== "out_for_delivery"} dotLabel={t(`status.${o.status}`)} onClick={() => setOrderId(o.id)} />
             ))
           )}
         </div>
       </div>
+
+      {contract && (
+        <Sheet title={contract.buyer_name} onClose={() => setContract(null)}>
+          <Facts rows={[
+            [t("stock.speak_product"), tp(contract.listing_name)],
+            [t("form.quantity"), `${contract.quantity} ${tu(contract.unit)}`],
+          ]} />
+        </Sheet>
+      )}
+
+      {order && (
+        <Sheet
+          title={tp(order.item)}
+          onClose={() => setOrderId(null)}
+          footer={order.type === "order" && order.status !== "out_for_delivery" && (
+            <Button variant="primary" onClick={() => { const o = order; setOrderId(null); advance(o); }}>
+              {t(order.status === "placed" ? "seller.accept_order" : "seller.start_delivery")}
+            </Button>
+          )}
+        >
+          <Facts rows={[
+            [t("ws.status"), <Badge tone={STATUS_TONE[order.status]}>{t(`status.${order.status}`)}</Badge>],
+            [t("form.quantity"), `${order.qty} ${tu(order.unit)}`],
+            [t("auth.role.buyer"), order.buyer],
+          ]} />
+        </Sheet>
+      )}
     </>
   );
 }

@@ -12,6 +12,8 @@ import Stock from "./Stock";
 import Insights from "../../components/Insights";
 import { RatingBadge } from "../../components/RatingBadge";
 import { PayButton, PayModal } from "../../public/Market";
+import { Sheet } from "../../components/Sheet";
+import { TapCard, Facts } from "../../components/TapCard";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Kpi, MiniChart, Modal, PageHeader, Pager, Skeleton, StatusBadge,
   Table, Tabs, date, num, plusDays, ugx, useFetch,
@@ -349,6 +351,8 @@ function RequestQuotes({ req, onClose }) {
   const { data, loading, error, reload } = useFetch(`/trade/buyer-requests/${req.id}/quotations/`);
   const [busy, setBusy] = useState(null);
   const [paying, setPaying] = useState(null);
+  const [picked, setPicked] = useState(null);
+  const quote = (data || []).find((q) => q.id === picked);
   const accept = async (q) => {
     if (busy) return;
     setBusy(q.id);
@@ -362,21 +366,25 @@ function RequestQuotes({ req, onClose }) {
   return (
     <FormModalShell title={t("ws.quotes_for", { x: req.product_name })} onClose={onClose}>
       {loading ? <Skeleton /> : error ? <ErrorNote error={error} onRetry={reload} /> : (data || []).length ? (
-        <div className="ws-list">
+        <div className="ws-stack" style={{ gap: 8 }}>
           {data.map((q) => (
-            <div key={q.id} className="ws-list-item" style={{ paddingLeft: 0, paddingRight: 0 }}>
-              <div className="main">
-                <div className="t">{q.seller_name} <RatingBadge rating={q.seller_rating} who="seller" /></div>
-                <div className="s">{num(q.quantity)} {q.unit} · {ugx(q.unit_price)} {t("per", { unit: q.unit })}</div>
-              </div>
-              <b className="ws-num">{ugx(q.total)}</b>
-              {q.status === "pending" && !q.is_expired ? <Button size="sm" variant="primary" loading={busy === q.id} onClick={() => accept(q)}>{t("ws.accept")}</Button>
-                : q.status === "accepted" && q.payment ? <PayButton payment={q.payment} onPay={setPaying} />
-                  : <StatusBadge status={q.is_expired && q.status === "pending" ? "expired" : q.status} />}
-            </div>
+            <TapCard key={q.id} title={q.seller_name} dot={(q.status === "pending" && !q.is_expired) || (q.status === "accepted" && q.payment && !q.payment.is_paid)} onClick={() => setPicked(q.id)} />
           ))}
         </div>
       ) : <Empty title={t("ws.mk.no_quotes")} />}
+      {quote && (
+        <Sheet title={quote.seller_name} onClose={() => setPicked(null)}
+          footer={quote.status === "pending" && !quote.is_expired ? <Button variant="primary" loading={busy === quote.id} onClick={() => accept(quote)}>{t("ws.accept")}</Button>
+            : quote.status === "accepted" && quote.payment && !quote.payment.is_paid ? <PayButton payment={quote.payment} onPay={(pm) => { setPicked(null); setPaying(pm); }} /> : null}>
+          <Facts rows={[
+            [t("seller.rating"), <RatingBadge rating={quote.seller_rating} who="seller" />],
+            [t("ws.f.quantity"), <span className="ws-num">{num(quote.quantity)} {quote.unit}</span>],
+            [t("ws.f.price"), <span className="ws-num">{ugx(quote.unit_price)} {t("per", { unit: quote.unit })}</span>],
+            [t("ws.total"), <b className="ws-num">{ugx(quote.total)}</b>],
+            [t("ws.status"), <StatusBadge status={quote.is_expired && quote.status === "pending" ? "expired" : quote.status} />],
+          ]} />
+        </Sheet>
+      )}
       {paying && <PayModal order={paying} onClose={() => setPaying(null)} onPaid={() => { setPaying(null); reload(); }} />}
     </FormModalShell>
   );

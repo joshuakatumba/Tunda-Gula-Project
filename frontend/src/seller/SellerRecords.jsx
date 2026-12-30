@@ -12,6 +12,8 @@ import { ENDPOINTS } from "../api/endpoints";
 import { useFeatures } from "../api/features";
 import { useI18n } from "../context/I18nContext";
 import { SpeakRecord } from "../components/SpeakRecord";
+import { Sheet } from "../components/Sheet";
+import { TapCard, Facts } from "../components/TapCard";
 
 const EXP_CATS = ["seeds", "fertilizer", "labor", "transport", "other"];
 const CREDIT_TYPES = ["seeds", "fertilizer", "pesticides", "transport"];
@@ -27,6 +29,7 @@ export default function SellerRecords({ say, session }) {
   const [adding, setAdding] = useState(false);
   const [requestingCredit, setRequestingCredit] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [line, setLine] = useState(null);
   const [form, setForm] = useState({
     crop_name: "",
     category: "seeds",
@@ -203,32 +206,31 @@ export default function SellerRecords({ say, session }) {
         </div>
       )}
 
-      <div className="card" style={{ marginTop: 14, padding: 14 }}>
-        {loading ? (
-          <div style={{ padding: 20, textAlign: "center", color: "var(--color-slate)" }}>{t("common.loading")}</div>
-        ) : lines.length === 0 ? (
-          <div style={{ padding: 24, textAlign: "center", color: "var(--color-slate)" }}>{t("seller.no_records")}</div>
-        ) : (
-          <div className="stack" style={{ gap: 10 }}>
-            {lines.map((e) => (
-              <div key={`${e.income ? "i" : "e"}${e.id}`} className="between" style={{ borderBottom: "1px solid var(--color-fog)", paddingBottom: 10, alignItems: "center" }}>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 600 }}>{tp(e.crop_name)}</div>
-                  <div style={{ fontSize: 12, color: "var(--color-slate)" }}>
-                    {e.income ? t("stock.speak_kind_sale") : t(`seller.exp_${e.category}`)} · {e.date}
-                  </div>
-                </div>
-                <div className="row" style={{ gap: 10, alignItems: "center" }}>
-                  <strong className="tg-num" style={{ fontSize: 14, color: e.income ? "var(--color-forest-ink)" : "var(--color-alarm-red)" }}>{e.income ? "+" : "−"}{ugx(e.amount)}</strong>
-                  <button onClick={() => handleDelete(e)} aria-label={t("common.delete")} style={{ background: "none", border: "none", color: "var(--color-slate)", cursor: "pointer", padding: 4 }}>
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {loading ? (
+        <div className="card" style={{ marginTop: 14, padding: 20, textAlign: "center", color: "var(--color-slate)" }}>{t("common.loading")}</div>
+      ) : lines.length === 0 ? (
+        <div className="card" style={{ marginTop: 14, padding: 24, textAlign: "center", color: "var(--color-slate)" }}>{t("seller.no_records")}</div>
+      ) : (
+        <div className="stack" style={{ gap: 10, marginTop: 14 }}>
+          {lines.map((e) => (
+            <TapCard key={`${e.income ? "i" : "e"}${e.id}`} title={tp(e.crop_name)} onClick={() => setLine(e)} />
+          ))}
+        </div>
+      )}
+
+      {line && (
+        <Sheet
+          title={tp(line.crop_name)}
+          onClose={() => setLine(null)}
+          footer={<Button variant="outline" onClick={() => { const e = line; setLine(null); handleDelete(e); }}><Trash2 size={15} /> {t("common.delete")}</Button>}
+        >
+          <Facts rows={[
+            [t("admin.col_type"), line.income ? t("stock.speak_kind_sale") : t(`seller.exp_${line.category}`)],
+            [t("ws.date"), <span className="tg-num">{line.date}</span>],
+            [t("seller.amount"), <span className="tg-num" style={{ color: line.income ? "var(--color-forest-ink)" : "var(--color-alarm-red)" }}>{line.income ? "+" : "−"}{ugx(line.amount)}</span>],
+          ]} />
+        </Sheet>
+      )}
 
       {adding && (
         <Modal
