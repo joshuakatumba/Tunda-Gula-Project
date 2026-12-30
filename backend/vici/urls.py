@@ -20,5 +20,7 @@ urlpatterns = [
     path("records/draft/", views.RecordDraftView.as_view(), name="vici-records-draft"),
     path("records/save/", views.RecordSaveView.as_view(), name="vici-records-save"),
     path("org/<slug:org_slug>/chat/", views.ChatView.as_view(), name="vici-chat"),
+    path("org/<slug:org_slug>/next/", views.NextView.as_view(), name="vici-next"),
+    path("org/<slug:org_slug>/feedback/", views.FeedbackView.as_view(), name="vici-feedback"),
     path("", include(router.urls)),
 ]

@@ -61,11 +61,8 @@ export default function Translatable({ text, enabled, className, style }) {
       )}
       {draft !== null && (
         <form className="vici-teach" style={{ marginTop: 8 }} onSubmit={send}>
-          <label className="ws-field">
-            <span>{t("vici.correction_label")}</span>
-            <textarea className="ws-textarea" rows={3} maxLength={4000} value={draft} autoFocus onChange={(e) => setDraft(e.target.value)} />
-            <small>{t("vici.correction_note")}</small>
-          </label>
+          <textarea className="ws-textarea" rows={3} maxLength={4000} value={draft} autoFocus aria-label={t("vici.correction_label")}
+            onChange={(e) => setDraft(e.target.value)} />
           <div className="ws-row">
             <Button type="submit" variant="primary" size="sm" loading={busy} disabled={!draft.trim() || draft.trim() === result.text.trim()}>{t("vici.correction_send")}</Button>
             <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>{t("vici.cancel")}</Button>

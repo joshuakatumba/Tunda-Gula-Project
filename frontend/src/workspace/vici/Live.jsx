@@ -72,18 +72,15 @@ export default function Live({ org, chat, onClose, onType }) {
             {said && <p translate="no">{said}</p>}
             {chat.error && live.state !== "thinking" && <p className="live-error" role="alert">{t(chat.error)}</p>}
             {missed && !chat.error && <p className="live-error">{t(missed)}</p>}
-            {!heard && !said && !missed && <p className="live-hint">{t("vici.live_hint")}</p>}
-            {!language?.speaks && said && <p className="live-hint">{t("vici.live_no_voice")}</p>}
           </div>
           {action && action.status !== "cancelled" && <ActionCard action={action} onConfirm={tap(save)} onCancel={tap(drop)} />}
           <footer>
             <label>
-              <span>{t("vici.live_language")}</span>
-              <select value={lang} onChange={(e) => setLang(e.target.value)} translate="no">
+              <select value={lang} onChange={(e) => setLang(e.target.value)} translate="no" aria-label={t("vici.live_language")}>
                 {languages.filter((l) => l.hears).map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
               </select>
             </label>
-            <button type="button" onClick={onType}><Keyboard size={18} />{t("vici.live_type")}</button>
+            <button type="button" onClick={onType} aria-label={t("vici.live_type")} title={t("vici.live_type")}><Keyboard size={18} /></button>
           </footer>
         </>
       )}

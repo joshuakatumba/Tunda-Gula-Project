@@ -18,7 +18,7 @@ import time
 import requests
 from django.conf import settings
 
-from . import local_model, sunbird, translator
+from . import local_model, sunbird, translator, understand
 from .insight_tools import insight_intent
 
 log = logging.getLogger(__name__)
@@ -54,7 +54,7 @@ EXAMPLES = [
     ("Who wants to buy my coffee?", {"tool": "buyers_waiting", "args": {"crop": "coffee"}}),
 ]
 
-ANSWER = """You are Vici, the assistant in TundaGula, a platform Ugandan organizations use to buy farm produce, pay farmers, trace batches and ship. Answer in one to three short, plain sentences in English. No lists, no markdown.
+ANSWER = """You are Vici, the assistant in TundaGula, a platform Ugandan organizations use to buy farm produce, pay farmers, trace batches and ship. Answer in one or two short, plain sentences in English. Start with the answer. No greeting, no repeating the question, no tips, no suggestions, no lists, no markdown.
 State only facts and figures found in the records below. If the records are empty, say there is nothing recorded yet. Money is Uganda shillings, written like UGX 12,000. Weight is in kilograms. Never say that you saved, recorded, registered, sent or paid anything."""
 
 HELP = """How to do things in the app: the green Create button at the top starts a purchase, a farmer, a product, a buyer request or a shipment. The menu has Farmers, Purchases, Payouts, Collection centres, Batches, Shipments, Marketplace, Projects, Reports and Settings. Vici itself can record a purchase, register a farmer, set a buying target or add a collection centre when told the details, for example "record 50 kilos of coffee from Nakato at 9000"."""
@@ -138,6 +138,18 @@ def _said_only(args, text):
     return {k: v for k, v in args.items() if isinstance(v, bool) or not isinstance(v, (int, float)) or f"{v:g}" in said or str(v) in said}
 
 
+def _whole_numbers(args, definitions, name):
+    """ "200" or "200 kg" from a small model, for a field that takes a whole number, becomes 200."""
+    props = next((d["input_schema"]["properties"] for d in definitions if d["name"] == name), {})
+    out = dict(args)
+    for key, value in args.items():
+        if props.get(key, {}).get("type") == "integer" and isinstance(value, str):
+            m = re.fullmatch(r"\s*(\d[\d,]*)\s*[a-zA-Z/]*\s*", value)
+            if m:
+                out[key] = int(m.group(1).replace(",", ""))
+    return out
+
+
 def trustworthy(answer, sources):
     """No claim of work done, and no figure that is not in the records or the conversation."""
     return bool(answer) and not CLAIM.search(answer) and _numbers(answer) <= _numbers(sources)
@@ -145,6 +157,8 @@ def trustworthy(answer, sources):
 
 def _not_ready(error):
     """What to ask the user, in words, from an action that could not be prepared."""
+    if error.startswith("Invalid input"):
+        return "Please say it again, with weights and prices as whole numbers."
     if error.startswith("Ask for: "):
         missing = [ASK.get(f.strip(" ."), f.strip(" .").replace("_", " ")) for f in error[len("Ask for: "):].split(",")]
         return f"Please tell me {' and '.join([', '.join(missing[:-1]), missing[-1]] if len(missing) > 1 else missing)}."
@@ -191,15 +205,21 @@ def _answer(question, earlier, context, definitions, use_tool, today, left, lang
     for text, command in EXAMPLES:
         if command["tool"] in allowed:
             messages += [{"role": "user", "content": text}, {"role": "assistant", "content": json.dumps(command)}]
-    # Insight questions are picked by keyword in any of our four languages, before the model is asked.
-    command = insight_intent(f"{question} {original}", allowed) or \
-        _command(_ask(messages + [{"role": "user", "content": request}], left()), allowed)
+    # The word reader (understand.py) routes clear requests in any of our four languages without a model.
+    command, reading = understand.route(question, allowed)
+    if command is None and original and original != question:
+        command, reading = understand.route(original, allowed)
+    if command is None:
+        command = insight_intent(f"{question} {original}", allowed) or \
+            _command(_ask(messages + [{"role": "user", "content": request}], left()), allowed)
+        if (command is None or command[0] == "none") and reading.confident and reading.tool in allowed:
+            command = (reading.tool, reading.args)  # the model missed what the words plainly ask
     name, args = command or ("none", {})
 
     records, used, action = HELP, [], None
     if name != "none":
         if name.startswith("prepare_"):
-            args = _said_only(args, said)
+            args = _whole_numbers(_said_only(args, said), definitions, name)
         content, failed, action = use_tool(name, args)
         used = [name]
         if action:
