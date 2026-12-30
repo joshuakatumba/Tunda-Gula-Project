@@ -1,6 +1,6 @@
 from unittest import mock
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from accounts.models import User
@@ -305,6 +305,11 @@ class ShipmentTests(OrgTestBase):
 
 
 class FinanceAndReportTests(OrgTestBase):
+    def test_financing_hidden_while_switched_off(self):
+        with override_settings(FINANCING_ENABLED=False):
+            self.assertEqual(self.c.get(f"{self.base}/financing/").status_code, 404)
+
+    @override_settings(FINANCING_ENABLED=True)
     def test_financing_restricted_to_finance_roles(self):
         _, viewer = self.add_member("viewer")
         self.assertEqual(viewer.get(f"{self.base}/financing/").status_code, 403)
