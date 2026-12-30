@@ -61,7 +61,6 @@ export default function SellerRatings({ session }) {
                     {"★".repeat(r.stars)}
                   </span>
                 </div>
-                {r.item_name && <div style={{ fontSize: 12, color: "var(--color-slate)" }}>{tp(r.item_name)}</div>}
                 {r.comment && <p style={{ margin: "4px 0 0", fontSize: 13 }}>{r.comment}</p>}
               </div>
             ))}

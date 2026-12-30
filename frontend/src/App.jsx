@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, Suspense } from "reac
 import "./styles/tundagula.css";
 import "./styles/topbar-brand.css";
 import "./styles/details.css";
+import "./styles/pages.css";
 import { Toaster, toast } from "sonner";
 import { typeLabel } from "./utils/helpers";
 import { useAuth } from "./context/AuthContext";
@@ -12,7 +13,7 @@ import { PriceRail } from "./components/PriceRail";
 import { MobileNav } from "./components/MobileNav";
 import { BottomNav } from "./components/BottomNav";
 import { ProfileModal } from "./components/ProfileModal";
-import { User, LayoutGrid, Store } from "./icons";
+import { User, LayoutGrid, Store, Settings } from "./icons";
 import { AccountMenu } from "./components/AccountMenu";
 import { LanguageMenu } from "./components/LanguageMenu";
 import { UpgradeSheet } from "./components/UpgradeSheet";
@@ -215,6 +216,7 @@ function LegacyApp() {
     else if (screen === "app" && user && user.role !== "admin") track("page", `app/${tab}`);
   }, [screen, tab, user]);
   const handleTabChange = (newTab) => {
+    if (newTab === "settings") { setProfileOpen(true); return; }
     setTab(newTab);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -240,6 +242,7 @@ function LegacyApp() {
       { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
       { id: "home", label: t("nav.overview"), icon: "bx-home-alt-2" },
       { id: "records", label: t("nav.records"), icon: "bx-book-open" },
+      { id: "payouts", label: t("nav.payouts"), icon: "bx-receipt" },
       { id: "prices", label: t("nav.prices"), icon: "bx-line-chart" },
       { id: "insights", label: t("nav.insights"), icon: "bx-map" }
     ],
@@ -270,12 +273,8 @@ function LegacyApp() {
         { id: "sorders", label: t("nav.orders"), icon: "bx-package" },
         { id: "records", label: t("nav.money"), icon: "bx-wallet" }
       ],
-      moreTabs: [
-        { id: "stock", label: t("nav.stock"), icon: "bx-box" },
-        { id: "payouts", label: t("nav.payouts"), icon: "bx-receipt" },
-        { id: "prices", label: t("nav.prices"), icon: "bx-line-chart" },
-        { id: "insights", label: t("nav.insights"), icon: "bx-map" }
-      ]
+      // Everything else is in the menu; More keeps only Settings.
+      moreTabs: [{ id: "settings", label: t("ws.nav.settings"), icon: Settings }]
     },
     admin: {
       tabs: [
@@ -284,13 +283,7 @@ function LegacyApp() {
         { id: "overview", label: t("nav.overview"), icon: "bx-pie-chart-alt-2" },
         { id: "accounts", label: t("nav.accounts"), icon: "bx-group" }
       ],
-      moreTabs: [
-        { id: "acontrol", label: t("nav.control"), icon: "bx-grid-alt" },
-        { id: "orgs", label: t("nav.orgs"), icon: "bx-buildings" },
-        { id: "aactivity", label: t("nav.activity"), icon: "bx-search" },
-        { id: "adelivery", label: t("nav.delivery"), icon: "bx-map" },
-        { id: "areports", label: t("nav.reports"), icon: "bx-bar-chart-alt-2" }
-      ]
+      moreTabs: [{ id: "settings", label: t("ws.nav.settings"), icon: Settings }]
     }
   };
   const session = user ? {
@@ -331,7 +324,7 @@ function LegacyApp() {
       </div>
     );
   }
-  return <div className="tg">{screen === "landing" ? <Suspense fallback={<LazyFallback />}><Landing t={t} signedIn={!!session} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense> : <><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><LanguageMenu /><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>{session.role !== "admin" && <Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link>}<Link to="/market" className="tb-ctl tb-text desktop-only">{t("site.marketplace")}</Link><AccountMenu
+  return <div className="tg">{screen === "landing" ? <Suspense fallback={<LazyFallback />}><Landing t={t} signedIn={!!session} onJoin={(role) => setAuth({ mode: "join", role })} onLogin={() => setAuth({ mode: "login" })} /></Suspense> : <><header className="topbar"><div className="topbar-in"><button className="brand-btn" onClick={() => setScreen(session ? "app" : "landing")}><div className="brand">Tunda<span>Gula</span></div></button>{screen === "landing" && <nav className="topbar-nav desktop-only">{[["how", t("nav.how")], ["who", t("nav.who")], ["prices", t("nav.prices")]].map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}<Link to="/platform">{t("site.solutions")}</Link><Link to="/market">{t("site.marketplace")}</Link><Link to="/pricing">{t("site.pricing")}</Link></nav>}<div className="topbar-actions"><LanguageMenu /><span className="tb-divider desktop-only" />{session ? <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>{session.role !== "admin" && <Link to="/app" className="tb-ctl" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 12px", fontWeight: 600, fontSize: 13, textDecoration: "none" }} title={t("site.workspace")}><LayoutGrid size={16} /><span className="desktop-only">{t("site.workspace")}</span></Link>}<Link to="/market" className="tb-ctl tb-text desktop-only">{t("site.marketplace")}</Link><AccountMenu
     userName={session.name}
     onLogout={signOut}
     items={[
@@ -339,11 +332,11 @@ function LegacyApp() {
       ...(session.role === "admin" ? [] : [{ id: "workspace", label: t("site.workspace"), icon: LayoutGrid, onSelect: () => navigate("/app") }]),
       { id: "market", label: t("site.marketplace"), icon: Store, onSelect: () => navigate("/market") },
     ]}
-  /><MobileNav
+  /><span className="tg-menu-wrap"><MobileNav
     tabs={SIDEBAR_NAV[session.role]}
     activeTab={tab}
     onTabChange={handleTabChange}
-  /></div> : <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Button variant="text" className="btn-header" onClick={() => setAuth({ mode: "login" })} style={{ color: "var(--color-paper)", textDecoration: "none" }}>{t("nav.login")}</Button><Button variant="primary" className="btn-header" style={{ backgroundColor: "var(--color-lime-voltage)", color: "var(--color-forest-ink)" }} onClick={() => setAuth({ mode: "join" })}>{t("nav.join")}</Button></div>}</div></div></header><PriceRail t={t} /></>}{screen === "app" && session && <div className="app-layout"><div className="shell main-content">{dataLoading && listings.length === 0 && orders.length === 0 ? <LazyFallback /> : <Suspense fallback={<LazyFallback />}>{session.role === "buyer" && <BuyerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "seller" && <SellerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "admin" && <AdminApp tab={tab} {...ctx} />}</Suspense>}</div>{BOTTOM_NAV[session.role] && <BottomNav
+  /></span></div> : <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><Button variant="text" className="btn-header" onClick={() => setAuth({ mode: "login" })} style={{ color: "var(--color-paper)", textDecoration: "none" }}>{t("nav.login")}</Button><Button variant="primary" className="btn-header" style={{ backgroundColor: "var(--color-lime-voltage)", color: "var(--color-forest-ink)" }} onClick={() => setAuth({ mode: "join" })}>{t("nav.join")}</Button></div>}</div></div></header><PriceRail t={t} /></>}{screen === "app" && session && <div className="app-layout"><div className="shell main-content">{dataLoading && listings.length === 0 && orders.length === 0 ? <LazyFallback /> : <Suspense fallback={<LazyFallback />}>{session.role === "buyer" && <BuyerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "seller" && <SellerApp tab={tab} onTabChange={handleTabChange} {...ctx} />}{session.role === "admin" && <AdminApp tab={tab} {...ctx} />}</Suspense>}</div>{BOTTOM_NAV[session.role] && <BottomNav
     tabs={BOTTOM_NAV[session.role].tabs}
     moreTabs={BOTTOM_NAV[session.role].moreTabs}
     activeId={tab}
@@ -376,7 +369,6 @@ function SignInGate() {
   return (
     <section className="site-sec">
       <h1 className="site-h2">{t("site.signin_title")}</h1>
-      <p className="site-lead">{t("site.signin_lead")}</p>
       <div className="ws-row" style={{ marginTop: 24 }}><button className="ws-btn primary" onClick={() => requireAuth(() => {})}>{t("nav.login")}</button></div>
     </section>
   );

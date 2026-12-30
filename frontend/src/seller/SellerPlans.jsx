@@ -44,8 +44,7 @@ export default function SellerPlans({ myPlans, setPlans, say, onCreatePlan }) {
       <div className="stack" style={{ gap: 12 }}>
         {myPlans.length === 0 ? (
           <div className="card" style={{ textAlign: "center", padding: "40px 20px" }}>
-            <h2 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 12px" }}>{t("seller.no_plans")}</h2>
-            <Button variant="primary" onClick={onCreatePlan}>{t("seller.create_plan")}</Button>
+            <h2 style={{ fontSize: 17, fontWeight: 700, margin: 0 }}>{t("seller.no_plans")}</h2>
           </div>
         ) : (
           myPlans.map((p) => {

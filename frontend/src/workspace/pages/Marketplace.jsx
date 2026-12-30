@@ -11,6 +11,7 @@ import { FeeNote } from "../../components/FeeNote";
 import Stock from "./Stock";
 import Insights from "../../components/Insights";
 import { RatingBadge } from "../../components/RatingBadge";
+import { PayButton, PayModal } from "../../public/Market";
 import {
   asList, Badge, Button, Card, clean, Empty, ErrorNote, Kpi, MiniChart, Modal, PageHeader, Pager, Skeleton, StatusBadge,
   Table, Tabs, date, num, plusDays, ugx, useFetch,
@@ -38,7 +39,7 @@ function MarketInsights() {
   const { slug } = useOrg();
   return (
     <>
-      <PageHeader title={t("ins.title")} description={t("ins.lead")} />
+      <PageHeader title={t("ins.title")} />
       <Insights org={slug} />
     </>
   );
@@ -58,16 +59,16 @@ function Products() {
     { name: "grade", label: t("ws.f.grade"), type: "select", options: ["A", "B", "C"] },
     { name: "quantity", label: t("ws.f.available_qty"), type: "number", required: true },
     { name: "unit", label: t("ws.f.unit"), type: "select", options: UNITS, required: true },
-    { name: "price", label: t("ws.f.price_per_unit"), type: "number", hint: t("ws.f.price_hint") },
+    { name: "price", label: t("ws.f.price_per_unit"), type: "number" },
     { name: "min_order_qty", label: t("ws.f.moq"), type: "number" },
     { name: "price_on_request", label: t("ws.f.price_on_request"), type: "check", full: true },
-    { name: "incoterm", label: t("ws.f.incoterm"), type: "select", options: INCOTERMS, hint: t("ws.f.incoterm_hint") },
-    { name: "district", label: t("ws.f.district"), hint: t("ws.f.district_hint") },
-    { name: "source_country", label: t("ws.f.country"), hint: t("ws.f.country_hint") },
-    { name: "certifications", label: t("ws.f.certifications"), hint: t("ws.f.certifications_hint") },
-    { name: "seasonality_months", label: t("ws.f.seasonality"), type: "months", hint: t("ws.f.seasonality_hint") },
+    { name: "incoterm", label: t("ws.f.incoterm"), type: "select", options: INCOTERMS },
+    { name: "district", label: t("ws.f.district") },
+    { name: "source_country", label: t("ws.f.country") },
+    { name: "certifications", label: t("ws.f.certifications") },
+    { name: "seasonality_months", label: t("ws.f.seasonality"), type: "months" },
     { name: "description", label: t("ws.f.description"), type: "textarea" },
-    { name: "specs", label: t("ws.f.specs"), type: "specs", hint: t("ws.f.specs_hint") },
+    { name: "specs", label: t("ws.f.specs"), type: "specs" },
     { name: "is_active", label: t("ws.f.visible"), type: "check", full: true },
   ];
   const toPayload = (v) => {
@@ -99,14 +100,14 @@ function Products() {
     <>
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onFile} />
       <ResourcePage
-        endpoint="products" title={t("ws.nav.products")} description={t("ws.mk.products_sub")}
+        endpoint="products" title={t("ws.nav.products")}
         feature="marketplace_selling" writeRoles={SELLER} createLabel={t("ws.quick.product")} emptyIcon={Package}
-        emptyTitle={t("ws.mk.no_products")} emptyText={t("ws.mk.no_products_text")} deletable
+        emptyTitle={t("ws.mk.no_products")} deletable
         defaults={{ is_active: true, unit: "kg", incoterm: "EXW", source_country: "UG", min_order_qty: 1, seasonality_months: [], specs: [] }}
         fields={fields} toPayload={toPayload} fromRow={fromRow}
         filters={[{ name: "status", label: t("ws.all_statuses"), options: [["active", t("ws.visible")], ["hidden", t("ws.hidden")]] }]}
         columns={[
-          { key: "name", label: t("ws.f.product_name"), render: (r) => (<>{r.name}<span className="sub">{r.category} · {t("ws.f.grade")} {r.grade}{r.batch_code ? ` · ${r.batch_code}` : ""}</span></>) },
+          { key: "name", label: t("ws.f.product_name"), render: (r) => r.name },
           { key: "price", label: t("ws.f.price"), num: true, render: (r) => (r.price_on_request ? t("ws.on_request") : `${ugx(r.price)}/${r.unit}`) },
           { key: "quantity", label: t("ws.f.available_qty"), num: true, render: (r) => `${num(r.quantity)} ${r.unit}` },
           { key: "views_count", label: t("ws.views"), num: true, render: (r) => num(r.views_count) },
@@ -164,21 +165,21 @@ function Orders() {
   }
   return (
     <>
-      <PageHeader title={t("ws.nav.orders")} description={t("ws.mk.orders_sub")} />
+      <PageHeader title={t("ws.nav.orders")} />
       <Tabs value={tab} onChange={(v) => { setTab(v); setPage(1); }} options={[["sales", t("ws.mk.sales")], ["purchases", t("ws.mk.purchases")]]} />
       <Card pad={false}>
         <Table columns={columns} rows={rows} loading={list.loading} error={list.error} onRetry={list.reload}
-          empty={<Empty icon={ShoppingCart} title={t(tab === "sales" ? "ws.mk.no_sales" : "ws.mk.no_purchases")} text={t(tab === "sales" ? "ws.mk.no_sales_text" : "ws.mk.no_purchases_text")}
+          empty={<Empty icon={ShoppingCart} title={t(tab === "sales" ? "ws.mk.no_sales" : "ws.mk.no_purchases")}
             action={tab === "purchases" && <Link className="ws-btn primary sm" to="/market">{t("ws.browse_market")}</Link>} />} />
         <Pager data={list.data} page={page} setPage={setPage} />
       </Card>
       {rating && <FormModal title={t("seller.rate_buyer_title")} onClose={() => setRating(null)} submitLabel={t("seller.rate_buyer_submit")}
-        intro={<><b>ORD-{rating.id} · {rating.item_name} · {rating.buyer_name}</b><p className="ws-small ws-muted" style={{ margin: "8px 0 0" }}>{t("seller.rate_buyer_hint")}</p></>}
+        intro={<b>{rating.item_name} · {rating.buyer_name}</b>}
         initial={{ stars: "", comment: "" }}
         fields={[
           { name: "stars", label: t("seller.rate_buyer_stars"), type: "select", required: true, full: true,
             options: [5, 4, 3, 2, 1].map((n) => [String(n), t(`seller.stars_${n}`)]) },
-          { name: "comment", label: t("seller.rate_buyer_comment"), type: "textarea", hint: t("seller.rate_buyer_private") },
+          { name: "comment", label: t("seller.rate_buyer_comment"), type: "textarea" },
         ]}
         onSubmit={async (v) => {
           await api.post(`${base}/sales-orders/${rating.id}/rate-buyer/`, { stars: Number(v.stars), comment: v.comment || "" });
@@ -213,6 +214,7 @@ function Quotations() {
   const [tab, setTab] = useState("received");
   const [quoting, setQuoting] = useState(null);
   const [accepting, setAccepting] = useState(null);
+  const [paying, setPaying] = useState(null);
   const path = {
     received: `${base}/quotation-requests/`,
     sent: "/trade/quotations/?box=sent",
@@ -227,10 +229,9 @@ function Quotations() {
   };
 
   const reqCols = [
-    { key: "product_name", label: t("ws.f.product_name"), render: (r) => (<>{r.product_name}<span className="sub">{tab === "received" ? <>{r.buyer_name} · <RatingBadge rating={r.buyer_rating} who="buyer" style={{ fontSize: "inherit" }} /></> : r.seller_name}</span></>) },
+    { key: "product_name", label: t("ws.f.product_name"), render: (r) => (<>{r.product_name}<span className="sub">{tab === "received" ? r.buyer_name : r.seller_name}</span></>) },
     { key: "quantity", label: t("ws.f.quantity"), num: true, render: (r) => `${num(r.quantity)} ${r.unit}` },
-    { key: "comment", label: t("ws.f.notes"), render: (r) => r.comment || "—" },
-    { key: "status", label: t("ws.status"), render: (r) => <StatusBadge status={r.status} /> },
+        { key: "status", label: t("ws.status"), render: (r) => <StatusBadge status={r.status} /> },
     { key: "created_at", label: t("ws.date"), render: (r) => date(r.created_at) },
     {
       key: "_actions", label: "", render: (r) => tab === "received" ? (can(SELLER) && ["open", "quoted"].includes(r.status) && (
@@ -242,14 +243,14 @@ function Quotations() {
     },
   ];
   const quoteCols = [
-    { key: "product_name", label: t("ws.f.product_name"), render: (q) => (<>{q.product_name}<span className="sub">{tab === "sent" ? q.buyer_name : <>{q.seller_name} · <RatingBadge rating={q.seller_rating} who="seller" style={{ fontSize: "inherit" }} /></>}</span></>) },
+    { key: "product_name", label: t("ws.f.product_name"), render: (q) => (<>{q.product_name}<span className="sub">{tab === "sent" ? q.buyer_name : q.seller_name}</span></>) },
     { key: "quantity", label: t("ws.f.quantity"), num: true, render: (q) => `${num(q.quantity)} ${q.unit}` },
     { key: "unit_price", label: t("ws.f.price_per_unit"), num: true, render: (q) => ugx(q.unit_price) },
     { key: "total", label: t("ws.total"), num: true, render: (q) => ugx(q.total) },
-    { key: "valid_until", label: t("ws.f.valid_until"), render: (q) => (<>{date(q.valid_until)}{q.is_expired && q.status === "pending" && <span className="sub">{t("ws.status.expired")}</span>}</>) },
+    { key: "valid_until", label: t("ws.f.valid_until"), render: (q) => date(q.valid_until) },
     { key: "status", label: t("ws.status"), render: (q) => <StatusBadge status={q.is_expired && q.status === "pending" ? "expired" : q.status} /> },
     {
-      key: "_actions", label: "", render: (q) => q.status !== "pending" ? (q.order ? <span className="ws-small ws-muted">ORD-{q.order}</span> : null) : tab === "mine" ? (
+      key: "_actions", label: "", render: (q) => q.status !== "pending" ? (tab === "mine" && q.payment ? <PayButton payment={q.payment} onPay={setPaying} /> : null) : tab === "mine" ? (
         !q.is_expired && <div className="ws-row" style={{ justifyContent: "flex-end" }}>
           <Button size="sm" variant="primary" icon={CheckIcon} onClick={() => setAccepting(q)}>{t("ws.accept")}</Button>
           <Button size="sm" variant="ghost" icon={X} onClick={() => act(`/trade/quotations/${q.id}/decline/`)}>{t("ws.decline")}</Button>
@@ -260,11 +261,11 @@ function Quotations() {
   const isReq = tab === "received" || tab === "asked";
   return (
     <>
-      <PageHeader title={t("ws.nav.quotations")} description={t("ws.mk.quotes_sub")} />
+      <PageHeader title={t("ws.nav.quotations")} />
       <Tabs value={tab} onChange={setTab} options={[["received", t("ws.mk.q_received")], ["sent", t("ws.mk.q_sent")], ["mine", t("ws.mk.q_to_me")], ["asked", t("ws.mk.q_asked")]]} />
       <Card pad={false}>
         <Table columns={isReq ? reqCols : quoteCols} rows={rows} loading={list.loading} error={list.error} onRetry={list.reload}
-          empty={<Empty icon={FileText} title={t("ws.mk.no_quotes")} text={t(`ws.mk.no_quotes_${tab}`)} />} />
+          empty={<Empty icon={FileText} title={t("ws.mk.no_quotes")} />} />
       </Card>
       {quoting && <QuoteModal title={t("ws.quote_for", { x: quoting.product_name })} defaults={quoting} onClose={() => setQuoting(null)}
         onSubmit={async (v) => { await api.post(`/trade/quotation-requests/${quoting.id}/quote/`, v); toast.success(t("ws.quote_sent")); list.reload(); }} />}
@@ -272,10 +273,12 @@ function Quotations() {
         initial={{ delivery_mode: "Motor truck" }}
         fields={[{ name: "delivery_mode", label: t("ws.f.delivery_mode"), type: "select", options: DELIVERY, required: true, full: true }]}
         onSubmit={async (v) => {
-          await api.post(`/trade/quotations/${accepting.id}/accept/`, { ...v, buyer_org: slug });
+          const res = await api.post(`/trade/quotations/${accepting.id}/accept/`, { ...v, buyer_org: slug });
           toast.success(t("ws.order_placed", { total: ugx(accepting.total) }));
           list.reload();
+          setPaying(res.order);
         }} />}
+      {paying && <PayModal order={paying} onClose={() => setPaying(null)} onPaid={() => { setPaying(null); list.reload(); }} />}
     </>
   );
 }
@@ -296,13 +299,13 @@ function BuyerRequests() {
 
   return (
     <>
-      <PageHeader title={t("ws.nav.buyer_requests")} description={t("ws.mk.requests_sub")}
+      <PageHeader title={t("ws.nav.buyer_requests")}
         actions={<Button variant="primary" icon={Megaphone} onClick={() => setCreating(true)}>{t("ws.quick.request")}</Button>} />
       <Tabs value={tab} onChange={(v) => { setTab(v); setPage(1); }} options={[["board", t("ws.mk.req_board")], ["mine", t("ws.mk.req_mine")]]} />
       <Card pad={false}>
         <Table rows={rows} loading={list.loading} error={list.error} onRetry={list.reload}
           columns={[
-            { key: "product_name", label: t("ws.f.product_name"), render: (r) => (<>{r.product_name}<span className="sub">{r.buyer_name} · {r.category}</span></>) },
+            { key: "product_name", label: t("ws.f.product_name"), render: (r) => (<>{r.product_name}<span className="sub">{r.buyer_name}</span></>) },
             { key: "quantity", label: t("ws.f.quantity"), num: true, render: (r) => `${num(r.quantity)} ${r.unit}` },
             { key: "target_price", label: t("ws.f.target_price"), num: true, render: (r) => (r.target_price ? `${ugx(r.target_price)}/${r.unit}` : "—") },
             { key: "district", label: t("ws.f.delivery_district"), render: (r) => r.district || "—" },
@@ -317,8 +320,7 @@ function BuyerRequests() {
               ) : can(SELLER) && <Button size="sm" variant="primary" onClick={() => setResponding(r)}>{t("ws.send_quote")}</Button>,
             },
           ]}
-          empty={<Empty icon={Megaphone} title={t(tab === "mine" ? "ws.mk.no_my_requests" : "ws.mk.no_board")} text={t(tab === "mine" ? "ws.mk.no_my_requests_text" : "ws.mk.no_board_text")}
-            action={<Button variant="primary" size="sm" onClick={() => setCreating(true)}>{t("ws.quick.request")}</Button>} />} />
+          empty={<Empty icon={Megaphone} title={t(tab === "mine" ? "ws.mk.no_my_requests" : "ws.mk.no_board")} />} />
         <Pager data={list.data} page={page} setPage={setPage} pageSize={24} />
       </Card>
       {creating && <FormModal title={t("ws.quick.request")} onClose={closeNew} submitLabel={t("ws.post")}
@@ -329,7 +331,7 @@ function BuyerRequests() {
           { name: "deadline", label: t("ws.f.deadline"), type: "date", required: true },
           { name: "quantity", label: t("ws.f.quantity"), type: "number", required: true },
           { name: "unit", label: t("ws.f.unit"), type: "select", options: UNITS, required: true },
-          { name: "target_price", label: t("ws.f.target_price"), type: "number", hint: t("ws.f.target_price_hint") },
+          { name: "target_price", label: t("ws.f.target_price"), type: "number" },
           { name: "district", label: t("ws.f.delivery_district") },
           { name: "notes", label: t("ws.f.requirements"), type: "textarea" },
         ]}
@@ -345,12 +347,17 @@ function RequestQuotes({ req, onClose }) {
   const { t } = useI18n();
   const { slug } = useOrg();
   const { data, loading, error, reload } = useFetch(`/trade/buyer-requests/${req.id}/quotations/`);
+  const [busy, setBusy] = useState(null);
+  const [paying, setPaying] = useState(null);
   const accept = async (q) => {
+    if (busy) return;
+    setBusy(q.id);
     try {
-      await api.post(`/trade/quotations/${q.id}/accept/`, { buyer_org: slug, delivery_mode: "Motor truck" });
+      const res = await api.post(`/trade/quotations/${q.id}/accept/`, { buyer_org: slug, delivery_mode: "Motor truck" });
       toast.success(t("ws.order_placed", { total: ugx(q.total) }));
       reload();
-    } catch (e) { toast.error(e.message); }
+      setPaying(res.order);
+    } catch (e) { toast.error(e.message); } finally { setBusy(null); }
   };
   return (
     <FormModalShell title={t("ws.quotes_for", { x: req.product_name })} onClose={onClose}>
@@ -360,15 +367,17 @@ function RequestQuotes({ req, onClose }) {
             <div key={q.id} className="ws-list-item" style={{ paddingLeft: 0, paddingRight: 0 }}>
               <div className="main">
                 <div className="t">{q.seller_name} <RatingBadge rating={q.seller_rating} who="seller" /></div>
-                <div className="s">{ugx(q.unit_price)} {t("per", { unit: q.unit })} · {num(q.quantity)} {q.unit} · {q.incoterm} · {t("ws.valid_until_d", { d: date(q.valid_until) })}</div>
-                {q.notes && <div className="s">{q.notes}</div>}
+                <div className="s">{num(q.quantity)} {q.unit} · {ugx(q.unit_price)} {t("per", { unit: q.unit })}</div>
               </div>
               <b className="ws-num">{ugx(q.total)}</b>
-              {q.status === "pending" && !q.is_expired ? <Button size="sm" variant="primary" onClick={() => accept(q)}>{t("ws.accept")}</Button> : <StatusBadge status={q.is_expired && q.status === "pending" ? "expired" : q.status} />}
+              {q.status === "pending" && !q.is_expired ? <Button size="sm" variant="primary" loading={busy === q.id} onClick={() => accept(q)}>{t("ws.accept")}</Button>
+                : q.status === "accepted" && q.payment ? <PayButton payment={q.payment} onPay={setPaying} />
+                  : <StatusBadge status={q.is_expired && q.status === "pending" ? "expired" : q.status} />}
             </div>
           ))}
         </div>
-      ) : <Empty title={t("ws.mk.no_quotes")} text={t("ws.mk.no_quotes_yet")} />}
+      ) : <Empty title={t("ws.mk.no_quotes")} />}
+      {paying && <PayModal order={paying} onClose={() => setPaying(null)} onPaid={() => { setPaying(null); reload(); }} />}
     </FormModalShell>
   );
 }
@@ -383,18 +392,18 @@ function Analytics() {
   const { base, has } = useOrg();
   const { data, loading, error, reload } = useFetch(has("analytics") ? `${base}/marketplace/analytics/` : null);
   if (!has("analytics")) {
-    return <><PageHeader title={t("ws.nav.analytics")} description={t("ws.mk.analytics_sub")} /><PlanLock feature="analytics" whole /></>;
+    return <><PageHeader title={t("ws.nav.analytics")} /><PlanLock feature="analytics" whole /></>;
   }
   if (loading && !data) return <Skeleton rows={8} />;
   if (error) return <ErrorNote error={error} onRetry={reload} />;
   return (
     <div className="ws-stack" style={{ gap: 24 }}>
-      <PageHeader title={t("ws.nav.analytics")} description={t("ws.mk.analytics_sub")} />
+      <PageHeader title={t("ws.nav.analytics")} />
       <div className="ws-grid k4">
-        <Kpi label={t("ws.mk.k_views")} value={num(data.views_total)} sub={t("ws.mk.k_products", { n: data.products_active })} />
-        <Kpi label={t("ws.mk.k_interest")} value={num(data.inquiries_30d + data.quotation_requests_30d)} sub={t("ws.mk.k_interest_sub", { i: data.inquiries_30d, q: data.quotation_requests_30d })} />
-        <Kpi label={t("ws.mk.k_orders")} value={num(data.orders_30d)} sub={data.interest_to_order_pct === null ? t("ws.last_30") : t("ws.mk.k_conversion", { p: data.interest_to_order_pct })} />
-        <Kpi label={t("ws.mk.k_delivered")} value={ugx(data.delivered_value_30d)} sub={t("ws.mk.k_pipeline", { v: ugx(data.pipeline_value_30d) })} />
+        <Kpi label={t("ws.mk.k_views")} value={num(data.views_total)} />
+        <Kpi label={t("ws.mk.k_interest")} value={num(data.inquiries_30d + data.quotation_requests_30d)} />
+        <Kpi label={t("ws.mk.k_orders")} value={num(data.orders_30d)} />
+        <Kpi label={t("ws.mk.k_delivered")} value={ugx(data.delivered_value_30d)} />
       </div>
       <div className="ws-grid c2">
         <Card title={t("ws.mk.orders_by_month")}>
@@ -406,7 +415,7 @@ function Analytics() {
             { key: "views", label: t("ws.views"), num: true, render: (p) => num(p.views) },
             { key: "rfqs", label: t("ws.mk.rfqs"), num: true },
             { key: "orders", label: t("ws.nav.orders"), num: true },
-          ]} empty={<Empty icon={Package} title={t("ws.mk.no_products")} text={t("ws.mk.no_products_text")} />} />
+          ]} empty={<Empty icon={Package} title={t("ws.mk.no_products")} />} />
         </Card>
       </div>
     </div>

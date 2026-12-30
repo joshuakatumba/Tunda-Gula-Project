@@ -114,12 +114,12 @@ export function Button({ variant = "secondary", size, icon: Icon, loading, child
   );
 }
 
-export function PageHeader({ title, description, actions, children }) {
+/** Title and actions only: a description or subtitle passed in is not shown. */
+export function PageHeader({ title, actions, children }) {
   return (
     <div className="ws-page-h">
       <div>
         <h1>{title}</h1>
-        {description && <p>{description}</p>}
         {children}
       </div>
       {actions && <div className="actions">{actions}</div>}
@@ -140,11 +140,11 @@ export const Card = ({ title, action, children, pad = true, className = "" }) =>
 );
 
 /** tone: money (gold), wait (clay), loss (red), info (sky). Amounts in UGX are money unless told otherwise. */
-export const Kpi = ({ label, value, sub, tone }) => (
+/** Label and value only; `sub` is not shown. */
+export const Kpi = ({ label, value, tone }) => (
   <div className="ws-kpi">
     <div className="ws-label">{label}</div>
     <div className={`v ${tone || (typeof value === "string" && value.startsWith("UGX") ? "money" : "")}`}>{value}</div>
-    {sub && <div className="s">{sub}</div>}
   </div>
 );
 
@@ -158,12 +158,13 @@ export function StatusBadge({ status, label }) {
   return <Badge tone={toneFor(status)}>{txt}</Badge>;
 }
 
-export function Field({ label, hint, error, children, full }) {
+/** Errors show under the field; hints do not. */
+export function Field({ label, error, children, full }) {
   return (
     <label className={`ws-field ${full ? "full" : ""}`}>
       {label && <span>{label}</span>}
       {children}
-      {error ? <em>{error}</em> : hint ? <small>{hint}</small> : null}
+      {error ? <em>{error}</em> : null}
     </label>
   );
 }
@@ -238,13 +239,13 @@ export function Confirm({ title, text, confirmLabel, danger, onConfirm, onClose 
   );
 }
 
-export function Empty({ icon: Icon = Inbox, title, text, action }) {
+/** Icon, title and an optional action; explanatory `text` is not shown. */
+export function Empty({ icon: Icon = Inbox, title, action }) {
   return (
     <div className="ws-empty">
       <div className="ic"><Icon size={20} /></div>
       <div>
         <h3>{title}</h3>
-        {text && <p>{text}</p>}
         {action}
       </div>
     </div>

@@ -63,18 +63,15 @@ export default function MyOrders({ orders, onConfirm, onRate, onDispute }) {
               <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                 <Thumb src={o.thumbnail} alt={o.item} fallback={EMOJI[o.cat] || "🥬"} size={52} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="between" style={{ alignItems: "center", marginBottom: 2 }}>
-                    <span style={{ fontFamily: "var(--font-monospace)", fontSize: 12, color: "var(--color-slate)" }}>
-                      {o.id}
-                    </span>
+                  <div className="between" style={{ alignItems: "center", marginBottom: 2, gap: 8 }}>
+                    <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--color-obsidian)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {tp(o.item)}
+                    </h3>
                     <Badge tone={STATUS_TONE[o.status]}>{t(`status.${o.status}`)}</Badge>
                   </div>
-                  <h3 style={{ margin: "0 0 2px", fontSize: 15, fontWeight: 700, color: "var(--color-obsidian)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {tp(o.item)}
-                  </h3>
                   <div className="between" style={{ fontSize: 13, color: "var(--color-slate)" }}>
                     <span>{o.qty} {tu(o.unit)} · {o.seller}</span>
-                    <strong style={{ color: "var(--color-forest-ink)" }}>{ugx(o.qty * o.price)}</strong>
+                    <strong className="tg-num" style={{ color: "var(--color-forest-ink)" }}>{ugx(o.qty * o.price)}</strong>
                   </div>
                 </div>
               </div>

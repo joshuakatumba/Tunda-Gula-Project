@@ -100,7 +100,6 @@ export default function Shell() {
       <div className="ws ws-plain" style={{ placeItems: "center", minHeight: "100dvh" }}>
         <div className="ws-card" style={{ maxWidth: 420 }}>
           <h2 className="ws-h2">{t("ws.org_not_found")}</h2>
-          <p className="ws-muted">{t("ws.org_not_found_text")}</p>
           <Button variant="primary" onClick={() => navigate("/app")}>{t("ws.choose_org")}</Button>
         </div>
       </div>
@@ -112,13 +111,10 @@ export default function Shell() {
   const allItems = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
   const current = allItems.find((i) => loc.pathname.startsWith(`/app/${org.slug}/${i.path}`)) ||
     (loc.pathname.includes("/settings") ? SETTINGS_ITEM : null);
-  // Phone bottom bar: four tabs, everything else under More in its colored section.
+  // Phone bottom bar: four tabs, then More with Settings only. Every other page is in the menu (the menu button).
   const tabs = TABS.filter((tab) => allItems.some((i) => i.path === tab.path));
   const asTab = (i) => ({ id: i.path, label: t(i.label), icon: i.icon });
-  const moreSections = groups
-    .map((g) => ({ id: g.id, label: g.label && t(g.label), tone: g.tone, tabs: g.items.filter((i) => !tabs.some((tab) => tab.path === i.path)).map(asTab) }))
-    .concat({ id: "settings", tabs: [asTab(SETTINGS_ITEM)] })
-    .filter((sec) => sec.tabs.length);
+  const moreSections = [{ id: "settings", tabs: [asTab(SETTINGS_ITEM)] }];
   const toggleGroup = (id) => {
     const next = closedGroups.includes(id) ? closedGroups.filter((g) => g !== id) : [...closedGroups, id];
     setClosedGroups(next);
@@ -147,7 +143,7 @@ export default function Shell() {
         <header className="topbar ws-top">
           <div className="topbar-in">
             <button className="tb-ctl tb-icon ws-mobile-only" onClick={() => setNavOpen(true)} aria-label={t("ws.open_menu")}><Menu size={19} /></button>
-            <Link to="/" className="brand-btn"><div className="brand">Tunda<span>Gula</span></div><div className="tagline desktop-only">{t("nav.tagline")}</div></Link>
+            <Link to="/" className="brand-btn"><div className="brand">Tunda<span>Gula</span></div></Link>
             <div className="ws-crumbs ws-desk-only">
               {current?.group && <span>{t(current.group)}</span>}
               {current?.group && <span>/</span>}
@@ -186,7 +182,6 @@ export default function Shell() {
                 <OrgLogo org={org} />
                 <div style={{ minWidth: 0 }}>
                   <div className="ws-org-name" translate="no">{org.name}</div>
-                  <div className="ws-org-plan">{t(`org.plan_${org.plan}`)} · {t(`org.role_${org.my_role}`)}</div>
                 </div>
                 {!collapsed && <ChevronsUpDown size={16} style={{ marginLeft: "auto", color: "var(--g-400)" }} />}
               </button>

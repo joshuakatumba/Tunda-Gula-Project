@@ -378,7 +378,7 @@ class QuotationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
 
     def get_queryset(self):
         u = self.request.user
-        qs = Quotation.objects.select_related("seller", "seller_org", "buyer")
+        qs = Quotation.objects.select_related("seller", "seller_org", "buyer", "order")
         sent = Q(seller=u) | Q(seller_org_id__in=seller_org_ids(u))
         if self.action == "list":
             return qs.filter(sent) if self.request.query_params.get("box") == "sent" else qs.filter(buyer=u)

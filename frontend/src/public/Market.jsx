@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
-  Heart, ImageOff, MapPin, MessageSquare, Minus, Plus, QrCode, ShieldCheck, ShoppingCart, Trash2, UserPlus, Bookmark,
-  FileText, Eye, Megaphone, ChevronLeft, Check, X, Wallet,
+  Heart, ImageOff, MapPin, MessageSquare, Minus, Plus, QrCode, ShieldCheck, ShoppingCart, Trash2, UserPlus,
+  FileText, Megaphone, ChevronLeft, Check, X, Wallet,
 } from "../icons";
 import "../styles/cart.css";
 import { PhotoHero } from "./PhotoHero";
@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { api } from "../api/client";
 import { useI18n } from "../context/I18nContext";
 import { useSite } from "./SiteLayout";
+import { useAuth } from "../context/AuthContext";
 import { FormModal } from "../workspace/ResourcePage";
 import { FeeNote } from "../components/FeeNote";
 import { PriceCompare } from "../components/RegionPicker";
@@ -17,7 +18,7 @@ import { sendRecTap } from "../utils/recs";
 import { districtsOf, useRegions } from "../data/regions";
 import { RatingBadge } from "../components/RatingBadge";
 import {
-  asList, Badge, Button, Card, clean, Empty, ErrorNote, Input, Pager, Seg, Select, Skeleton, Table, date, num, plusDays,
+  asList, Badge, Button, Card, clean, Empty, ErrorNote, Input, Modal, Pager, Seg, Select, Skeleton, Table, date, num, plusDays,
   ugx, useFetch,
 } from "../workspace/ui";
 
@@ -26,23 +27,46 @@ const INCOTERMS = ["EXW", "FCA", "FOB", "CIF", "DAP", "DDP"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DELIVERY = ["Motorcycle", "Motor truck", "Pickup"];
 
+/** A product on the market: photo, name and price. Tapping it opens a small sheet with the rest. */
 export function ProductCard({ p, onOpen }) {
   const { t } = useI18n();
+  const [open, setOpen] = useState(false);
   return (
-    <Link to={`/market/p/${p.slug}`} className="mk-card" onClick={onOpen ? () => onOpen(p) : undefined}>
-      <div className="mk-img">{p.thumbnail ? <img src={p.thumbnail} alt="" loading="lazy" /> : <ImageOff size={28} />}</div>
-      <div className="mk-body">
-        <div className="ws-row" style={{ gap: 4 }}>
-          {p.is_featured && <Badge tone="brand">{t("ws.featured")}</Badge>}
-          {p.certifications?.length > 0 && <Badge tone="ok">{p.certifications[0]}</Badge>}
+    <>
+      <button type="button" className="mk-card" style={{ textAlign: "left", font: "inherit", padding: 0, cursor: "pointer" }}
+        onClick={() => { onOpen?.(p); setOpen(true); }} aria-haspopup="dialog">
+        <div className="mk-img">{p.thumbnail ? <img src={p.thumbnail} alt="" loading="lazy" /> : <ImageOff size={28} />}</div>
+        <div className="mk-body">
+          <div className="mk-name">{p.name}</div>
+          <div className="mk-price">{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small> {t("per", { unit: p.unit })}</small></>}</div>
         </div>
-        <div className="mk-name">{p.name}</div>
-        <div className="mk-price">{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small> {t("per", { unit: p.unit })}</small></>}</div>
+      </button>
+      {open && <ProductSheet p={p} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function ProductSheet({ p, onClose }) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const page = `/market/p/${p.slug}`;
+  return (
+    <Modal title={p.name} onClose={onClose} footer={<>
+      <Link to={page} className="ws-btn secondary">{t("ws.open")}</Link>
+      <Button variant="primary" icon={FileText} onClick={() => navigate(`${page}?rfq=1`)}>{t("mk.request_quote")}</Button>
+    </>}>
+      <div className="pd-sheet">
+        <Link to={page} className="pd-img" aria-label={p.name}>{p.thumbnail ? <img src={p.thumbnail} alt="" /> : <ImageOff size={32} />}</Link>
+        <div className="pd-price">{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small>{t("per", { unit: p.unit })}</small></>}</div>
         {!p.price_on_request && <PriceCompare name={p.name} unit={p.unit} price={p.price} region={p.region} className="mk-meta" />}
-        <div className="mk-meta">{t("mk.moq", { n: num(p.min_order_qty), unit: p.unit })} · {p.incoterm}</div>
-        <div className="mk-meta" style={{ marginTop: "auto", paddingTop: 8 }}>{p.seller_name}{p.seller_verified && <ShieldCheck size={14} className="mk-verified" aria-label={t("mk.verified")} />} · {p.district}</div>
+        <dl className="pd-dl">
+          <dt>{t("mk.supplier")}</dt><dd>{p.seller_name}{p.seller_verified && <ShieldCheck size={14} className="mk-verified" aria-label={t("mk.verified")} />}</dd>
+          <dt>{t("mk.origin")}</dt><dd>{p.district || "—"}</dd>
+          <dt>{t("ws.f.moq")}</dt><dd>{num(p.min_order_qty)} {p.unit}</dd>
+          {p.incoterm && <><dt>{t("ws.f.incoterm")}</dt><dd>{p.incoterm}</dd></>}
+        </dl>
       </div>
-    </Link>
+    </Modal>
   );
 }
 
@@ -82,18 +106,13 @@ export function MarketHome() {
       <div className="ws-row" style={{ marginBottom: 24 }}>
         <Seg value={filters.category || ""} onChange={(v) => set("category", v)} options={[["", t("ws.all")], ...CATEGORIES.map((c) => [c, t(`cat.${c}`)])]} />
         <PlaceFilter regions={regions} region={filters.region || ""} district={filters.district || ""} setRegion={setRegion} setDistrict={(v) => set("district", v)} />
-        <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={filters.incoterm || ""} placeholder={t("mk.any_incoterm")} options={INCOTERMS} onChange={(e) => set("incoterm", e.target.value)} aria-label="Incoterm" /></div>
-        <div style={{ flex: "1 1 150px", maxWidth: 200 }}><Select value={filters.month || ""} placeholder={t("mk.any_month")} options={MONTHS.map((m, i) => [String(i + 1), m])} onChange={(e) => set("month", e.target.value)} aria-label={t("mk.available_in")} /></div>
-        <label className="ws-check"><input type="checkbox" checked={filters.certified === "1"} onChange={(e) => set("certified", e.target.checked ? "1" : "")} /> {t("mk.certified")}</label>
-        <label className="ws-check"><input type="checkbox" checked={filters.verified === "1"} onChange={(e) => set("verified", e.target.checked ? "1" : "")} /> {t("mk.verified")}</label>
       </div>
 
       {searching ? (
         results.loading && !results.data ? <Skeleton rows={6} /> : results.error ? <ErrorNote error={results.error} onRetry={results.reload} /> : (
           <>
-            <p className="ws-muted">{t("mk.n_results", { n: num(results.data?.count || 0) })}</p>
             {asList(results.data).length ? <div className="mk-grid">{asList(results.data).map((p) => <ProductCard key={p.id} p={p} />)}</div>
-              : <Card><Empty title={t("mk.no_results")} text={t("mk.no_results_d")} action={<Link to="/market/requests" className="ws-btn primary sm">{t("mk.post_request")}</Link>} /></Card>}
+              : <Card><Empty title={t("mk.no_results")} action={<Link to="/market/requests" className="ws-btn primary sm">{t("mk.post_request")}</Link>} /></Card>}
             <Pager data={results.data} page={page} setPage={(n) => set("page", String(n))} pageSize={24} />
           </>
         )
@@ -103,9 +122,6 @@ export function MarketHome() {
             onOpen={(p) => sendRecTap(forYou.data.rec_id, p)} />}
           {rails.data.featured.length > 0 && <Rail title={t("mk.featured")} items={rails.data.featured} />}
           <Rail title={t("mk.new")} items={rails.data.new} empty />
-          {rails.data.open_requests > 0 && (
-            <div className="ws-alert"><Megaphone size={16} style={{ marginTop: 2 }} /><span>{t("mk.open_requests", { n: rails.data.open_requests })}</span><Link to="/market/requests" className="ws-btn secondary sm">{t("mk.see_requests")}</Link></div>
-          )}
         </div>
       )}
     </section>
@@ -130,7 +146,7 @@ function Rail({ title, items, empty, onOpen }) {
     <div>
       <h2 className="ws-h2" style={{ fontSize: 20 }}>{title}</h2>
       {items.length ? <div className="mk-grid">{items.map((p) => <ProductCard key={p.id} p={p} onOpen={onOpen} />)}</div>
-        : empty && <Card><Empty title={t("mk.empty")} text={t("mk.empty_d")} /></Card>}
+        : empty && <Card><Empty title={t("mk.empty")} /></Card>}
     </div>
   );
 }
@@ -140,12 +156,21 @@ export function ProductPage() {
   const { t } = useI18n();
   const { slug } = useParams();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const { requireAuth, refreshCart } = useSite();
   const { data: p, loading, error, reload } = useFetch(`/trade/products/${slug}/`);
   const [img, setImg] = useState(0);
   const [qty, setQty] = useState(0);
   const [modal, setModal] = useState(null);
   useEffect(() => { if (p) setQty(p.min_order_qty || 1); }, [p]);
+  // Coming from a product sheet's Request quote: open the request straight away (after sign-in if needed).
+  useEffect(() => {
+    if (!p || params.get("rfq") !== "1") return;
+    params.delete("rfq");
+    setParams(params, { replace: true });
+    if (!p.viewer?.is_seller) requireAuth(() => setModal("rfq"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p]);
 
   if (loading && !p) return <section className="site-sec"><Skeleton rows={8} /></section>;
   if (error) return <section className="site-sec"><ErrorNote error={error.status === 404 ? { message: t("mk.not_found") } : error} onRetry={reload} /></section>;
@@ -171,7 +196,6 @@ export function ProductPage() {
           )}
         </div>
         <div className="ws-stack" style={{ gap: 16 }}>
-          <div className="ws-row">{p.is_featured && <Badge tone="brand">{t("ws.featured")}</Badge>}{(p.certifications || []).map((c) => <Badge key={c} tone="ok">{c}</Badge>)}<Badge>{t("ws.f.grade")} {p.grade}</Badge></div>
           <h1 className="site-h2">{p.name}</h1>
           <div className="mk-price" style={{ fontSize: 24 }}>{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small> {t("per", { unit: p.unit })}</small></>}</div>
           {!p.price_on_request && <PriceCompare name={p.name} unit={p.unit} price={p.price} region={p.region} />}
@@ -197,15 +221,9 @@ export function ProductPage() {
                 <Button variant="primary" icon={FileText} onClick={() => requireAuth(() => setModal("rfq"))}>{t("mk.request_quote")}</Button>
                 {!p.price_on_request && <Button variant="secondary" icon={ShoppingCart} onClick={addToCart}>{v.in_cart ? t("mk.add_more") : t("mk.add_to_cart")}</Button>}
               </div>
-              <p className="ws-small ws-muted" style={{ margin: 0 }}>{t("q.how_it_works")}</p>
-              <div className="ws-row">
-                {["interested", "sample", "question"].map((k) => <Button key={k} size="sm" variant="ghost" onClick={() => requireAuth(() => setModal(k))}>{t(`ws.inquiry.${k}`)}</Button>)}
-              </div>
             </>
           )}
-          <div className="ws-row ws-muted ws-small"><Eye size={14} /> {t("ws.dash.views", { n: num(p.views) })} · <Heart size={14} /> {num(p.likes)}
-            {!v.is_seller && <Button size="sm" variant="ghost" icon={Heart} onClick={() => toggle(`/trade/products/${p.slug}/like/`, v.liked ? "mk.unliked" : "mk.liked")} style={v.liked ? { color: "var(--danger)" } : undefined}>{v.liked ? t("mk.liked_btn") : t("mk.like")}</Button>}
-          </div>
+          {!v.is_seller && <div><Button size="sm" variant="ghost" icon={Heart} onClick={() => toggle(`/trade/products/${p.slug}/like/`, v.liked ? "mk.unliked" : "mk.liked")} style={v.liked ? { color: "var(--danger)" } : undefined} aria-label={v.liked ? t("mk.liked_btn") : t("mk.like")} title={v.liked ? t("mk.liked_btn") : t("mk.like")} /></div>}
         </div>
       </div>
 
@@ -221,12 +239,10 @@ export function ProductPage() {
         <Card title={t("mk.supplier")}>
           <div className="ws-stack" style={{ gap: 8 }}>
             <div className="ws-row"><b style={{ fontSize: 16 }}>{p.seller.name}</b>{p.seller.is_verified && <Badge tone="ok"><ShieldCheck size={12} /> {t("ws.verified")}</Badge>}<RatingBadge rating={p.seller.rating} who="seller" /></div>
-            <div className="ws-small ws-muted"><MapPin size={12} style={{ verticalAlign: -1 }} /> {p.seller.district || "—"} · {t("mk.since", { y: p.seller.member_since })} · {t("mk.n_products", { n: p.seller.products })} · {t("mk.n_followers", { n: p.seller.followers })}</div>
-            {p.seller.description && <p style={{ margin: 0 }}>{p.seller.description}</p>}
+            <div className="ws-small ws-muted"><MapPin size={12} style={{ verticalAlign: -1 }} /> {p.seller.district || "—"}</div>
             {!v.is_seller && (
               <div className="ws-row" style={{ marginTop: 8 }}>
                 <Button size="sm" icon={UserPlus} variant={v.following ? "primary" : "secondary"} onClick={() => toggle(`/trade/suppliers/${p.seller.id}/follow/`, v.following ? "mk.unfollowed" : "mk.followed")}>{v.following ? t("mk.following") : t("mk.follow")}</Button>
-                <Button size="sm" icon={Bookmark} variant={v.saved ? "primary" : "secondary"} onClick={() => toggle(`/trade/suppliers/${p.seller.id}/saved/`, v.saved ? "mk.unsaved" : "mk.saved")}>{v.saved ? t("mk.saved_btn") : t("mk.save")}</Button>
                 <Button size="sm" icon={MessageSquare} variant="ghost" onClick={() => requireAuth(() => setModal("question"))}>{t("mk.contact")}</Button>
               </div>
             )}
@@ -239,8 +255,8 @@ export function ProductPage() {
       {modal === "rfq" && <FormModal title={t("mk.request_quote_for", { x: p.name })} onClose={() => setModal(null)} submitLabel={t("mk.send_rfq")}
         initial={{ quantity: p.min_order_qty, comment: "" }}
         fields={[
-          { name: "quantity", label: t("mk.qty_unit", { unit: p.unit }), type: "number", required: true, hint: t("mk.moq", { n: num(p.min_order_qty), unit: p.unit }), full: true },
-          { name: "comment", label: t("mk.rfq_comment"), type: "textarea", hint: t("mk.rfq_comment_hint") },
+          { name: "quantity", label: `${t("mk.qty_unit", { unit: p.unit })} · ${t("mk.moq", { n: num(p.min_order_qty), unit: p.unit })}`, type: "number", required: true, full: true },
+          { name: "comment", label: t("mk.rfq_comment"), type: "textarea" },
         ]}
         onSubmit={async (vals) => {
           await api.post("/trade/quotation-requests/", { listing: p.id, ...clean(vals) });
@@ -249,7 +265,7 @@ export function ProductPage() {
       {modal && modal !== "rfq" && <FormModal title={`${t(`ws.inquiry.${modal}`)} · ${p.name}`} onClose={() => setModal(null)} submitLabel={t("ws.msg.send")}
         initial={{ message: "" }}
         fields={[
-          { name: "message", label: t("mk.message"), type: "textarea", required: modal === "question", hint: t(`mk.inq_hint_${modal}`) },
+          { name: "message", label: t("mk.message"), type: "textarea", required: modal === "question" },
         ]}
         onSubmit={async (vals) => {
           await api.post("/trade/inquiries/", { kind: modal, listing: p.id, ...clean(vals) });
@@ -276,7 +292,7 @@ export function Cart() {
     return (
       <section className="site-sec">
         <Card>
-          <Empty icon={FileText} title={t("q.requested_title", { n: placed.count })} text={t("q.requested_text")}
+          <Empty icon={FileText} title={t("q.requested_title", { n: placed.count })}
             action={<div className="ws-row"><Link to="/market/quotes" className="ws-btn primary sm">{t("q.my_quotes")}</Link><Link to="/market" className="ws-btn secondary sm">{t("mk.keep_shopping")}</Link></div>} />
         </Card>
       </section>
@@ -285,7 +301,9 @@ export function Cart() {
   const update = async (item, quantity) => {
     try { await api.patch(`/trade/cart/${item.id}/`, { quantity }); reload(); } catch (e) { toast.error(e.message); }
   };
-  const remove = async (item) => { await api.delete(`/trade/cart/${item.id}/`); reload(); refreshCart(); };
+  const remove = async (item) => {
+    try { await api.delete(`/trade/cart/${item.id}/`); reload(); refreshCart(); } catch (e) { toast.error(e.message); }
+  };
   const checkout = async () => {
     setBusy(true);
     try {
@@ -303,7 +321,6 @@ export function Cart() {
       <div className="cart-head">
         <button className="cart-back" onClick={() => navigate(-1)} aria-label={t("ws.back")}><ChevronLeft size={20} /></button>
         <h1>{t("site.cart")}</h1>
-        <span>{t("mk.cart_count", { n: items.length })}</span>
       </div>
       {!data.count ? <Card><Empty icon={ShoppingCart} title={t("mk.cart_empty")} action={<Link to="/market" className="ws-btn primary sm">{t("ws.browse_market")}</Link>} /></Card> : (
         <div className="cart-grid">
@@ -330,9 +347,7 @@ export function Cart() {
           <div className="cart-side">
             <div className="cart-sum">
               {orgOptions.length > 0 && <label className="ws-field"><span>{t("mk.buy_as")}</span><Select value={buyerOrg} placeholder={t("mk.myself")} onChange={(e) => setBuyerOrg(e.target.value)} options={orgOptions} /></label>}
-              <div className="cart-line"><span>{t("mk.sellers_n", { n: data.sellers.length })}</span><span className="cart-pill">{t("mk.agreed_later")}</span></div>
               <div className="cart-line cart-total"><span>{t("q.estimate")}</span><b>{ugx(data.total)}</b></div>
-              <p className="ws-small ws-muted" style={{ margin: 0 }}>{t("q.cart_hint")}</p>
             </div>
             <button className="cart-go" disabled={busy} onClick={checkout}>{busy ? "…" : t("q.request_quotes")}</button>
           </div>
@@ -361,20 +376,20 @@ export function PublicRequests() {
       <Button variant="primary" icon={Megaphone} onClick={() => requireAuth(() => setCreating(true))}>{t("mk.post_request")}</Button>
     </PhotoHero>
     <section className="site-sec" style={{ paddingTop: 32 }}>
-      {!user ? <Card><Empty icon={Megaphone} title={t("mk.requests_signin")} text={t("mk.requests_signin_d")} action={<Button variant="primary" onClick={() => requireAuth(() => {})}>{t("nav.login")}</Button>} /></Card> : (
+      {!user ? <Card><Empty icon={Megaphone} title={t("mk.requests_signin")} action={<Button variant="primary" onClick={() => requireAuth(() => {})}>{t("nav.login")}</Button>} /></Card> : (
         <>
         <div className="ws-row" style={{ marginBottom: 16 }}><PlaceFilter regions={regions} region={place.region} district={place.district} setRegion={setRegion} setDistrict={setDistrict} /></div>
         <Card pad={false}>
           <Table rows={asList(list.data)} loading={list.loading} error={list.error} onRetry={list.reload}
             columns={[
-              { key: "product_name", label: t("ws.f.product_name"), render: (r) => (<>{r.product_name}<span className="sub">{r.buyer_name} · {r.category}</span></>) },
+              { key: "product_name", label: t("ws.f.product_name"), render: (r) => r.product_name },
               { key: "quantity", label: t("ws.f.quantity"), num: true, render: (r) => `${num(r.quantity)} ${r.unit}` },
               { key: "target_price", label: t("ws.f.target_price"), num: true, render: (r) => (r.target_price ? ugx(r.target_price) : "—") },
               { key: "district", label: t("ws.f.delivery_district"), render: (r) => r.district || "—" },
               { key: "deadline", label: t("ws.f.deadline"), render: (r) => date(r.deadline) },
               { key: "_actions", label: "", render: (r) => (r.is_mine ? <Badge tone="brand">{t("mk.yours", { n: r.quotation_count })}</Badge> : <Button size="sm" variant="primary" onClick={() => setQuoting(r)}>{t("ws.send_quote")}</Button>) },
             ]}
-            empty={<Empty icon={Megaphone} title={t("ws.mk.no_board")} text={t("ws.mk.no_board_text")} />} />
+            empty={<Empty icon={Megaphone} title={t("ws.mk.no_board")} />} />
           <Pager data={list.data} page={page} setPage={setPage} pageSize={24} />
         </Card>
         </>
@@ -438,14 +453,13 @@ export function MyQuotes() {
       <Seg value={tab} onChange={setTab} options={[["quotes", t("q.tab_quotes")], ["requests", t("q.tab_requests")]]} />
       <div style={{ marginTop: 16 }}>
         {tab === "quotes" && (quotes.error ? <ErrorNote error={quotes.error} onRetry={quotes.reload} /> : !quotes.data ? <Skeleton rows={4} /> : !list.length
-          ? <Card><Empty icon={FileText} title={t("q.none")} text={t("q.none_text")} action={<Link to="/market" className="ws-btn primary sm">{t("ws.browse_market")}</Link>} /></Card>
+          ? <Card><Empty icon={FileText} title={t("q.none")} action={<Link to="/market" className="ws-btn primary sm">{t("ws.browse_market")}</Link>} /></Card>
           : <ul className="quote-list">{list.map((q) => (
             <li key={q.id} className={`quote-card q-${q.status}${q.is_expired ? " q-expired" : ""}`}>
               <div className="quote-main">
                 <b className="quote-name">{q.product_name}</b>
-                <span className="ws-small ws-muted">{q.seller_name} · <RatingBadge rating={q.seller_rating} who="seller" style={{ fontSize: "inherit" }} /></span>
-                <span className="ws-small">{num(q.quantity)} {q.unit} · {ugx(q.unit_price)} {t("per", { unit: q.unit })}</span>
-                <span className="ws-small ws-muted">{q.is_expired && q.status === "pending" ? t("q.expired") : t("ws.valid_until_d", { d: date(q.valid_until) })}</span>
+                <span className="ws-small ws-muted">{q.seller_name}</span>
+                <span className="ws-small tg-num">{num(q.quantity)} {q.unit} · {ugx(q.unit_price)} {t("per", { unit: q.unit })}</span>
               </div>
               <div className="quote-side">
                 <b className="quote-total ws-num">{ugx(q.total)}</b>
@@ -455,7 +469,8 @@ export function MyQuotes() {
                     <Button size="sm" variant="primary" icon={Check} onClick={() => setAccepting(q)}>{t("q.accept")}</Button>
                   </div>
                 )}
-                {q.status === "accepted" && q.order && <PayButton orderId={q.order} onPay={setPaying} />}
+                {q.status === "accepted" && q.payment && <PayButton payment={q.payment} onPay={setPaying} />}
+                {q.status === "pending" && q.is_expired && <Badge>{t("q.expired")}</Badge>}
                 {q.status !== "pending" && q.status !== "accepted" && <Badge>{t(`q.status_${q.status}`)}</Badge>}
               </div>
             </li>
@@ -467,7 +482,7 @@ export function MyQuotes() {
               <div className="quote-main">
                 <b className="quote-name">{r.product_name}</b>
                 <span className="ws-small ws-muted">{r.seller_name}</span>
-                <span className="ws-small">{num(r.quantity)} {r.unit} · {date(r.created_at)}</span>
+                <span className="ws-small tg-num">{num(r.quantity)} {r.unit}</span>
               </div>
               <div className="quote-side">
                 <Badge tone={r.status === "quoted" ? "brand" : undefined}>{t(`q.req_${r.status}`)}</Badge>
@@ -478,7 +493,7 @@ export function MyQuotes() {
       </div>
 
       {accepting && <FormModal title={t("q.accept_title", { x: accepting.product_name })} onClose={() => setAccepting(null)} submitLabel={t("q.accept")}
-        intro={<p className="ws-muted" style={{ margin: 0 }}>{t("q.accept_intro", { total: ugx(accepting.total) })}</p>}
+        intro={<b className="ws-num" style={{ fontSize: 20 }}>{ugx(accepting.total)}</b>}
         initial={{ delivery_mode: "Motor truck", buyer_org: "" }}
         fields={[
           { name: "delivery_mode", label: t("ws.f.delivery_mode"), type: "select", options: DELIVERY, required: true },
@@ -494,17 +509,16 @@ export function MyQuotes() {
   );
 }
 
-function PayButton({ orderId, onPay }) {
+/** Pay for the order an accepted quote made. The quote carries the order, so no other lookup is needed. */
+export function PayButton({ payment, onPay }) {
   const { t } = useI18n();
-  const { data } = useFetch(`/orders/${orderId}/`);
-  if (!data) return null;
-  if (data.is_paid) return <Badge tone="ok">{t("q.paid")}</Badge>;
-  return <Button size="sm" variant="primary" icon={Wallet} onClick={() => onPay(data)}>{t("q.pay", { amount: ugx(data.total + (data.delivery_fee || 0)) })}</Button>;
+  if (payment.is_paid) return <Badge tone="ok">{t("q.paid")}</Badge>;
+  return <Button size="sm" variant="primary" icon={Wallet} onClick={() => onPay(payment)}>{t("q.pay", { amount: ugx(payment.total + (payment.delivery_fee || 0)) })}</Button>;
 }
 
-function PayModal({ order, onClose, onPaid }) {
+export function PayModal({ order, onClose, onPaid }) {
   const { t } = useI18n();
-  const { user } = useSite();
+  const { user } = useAuth();
   const amount = order.total + (order.delivery_fee || 0);
   return (
     <FormModal title={t("q.pay_title")} onClose={onClose} submitLabel={t("q.pay", { amount: ugx(amount) })}
@@ -512,7 +526,6 @@ function PayModal({ order, onClose, onPaid }) {
         <span>{order.item_name} · {num(order.quantity)} {order.unit}</span>
         <span className="ws-muted ws-small">{t("q.goods")} {ugx(order.total)} · {t("q.delivery")} {ugx(order.delivery_fee || 0)}</span>
         <b className="ws-num" style={{ fontSize: 20 }}>{ugx(amount)}</b>
-        <span className="ws-small ws-muted">{t("q.held_note")}</span>
       </div>}
       initial={{ provider: "MTN", phone: user?.phone || "" }}
       fields={[

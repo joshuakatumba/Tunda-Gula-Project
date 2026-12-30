@@ -14,14 +14,13 @@ export function RegionTable() {
   const rows = useRegionalPrices();
   const [region] = usePriceRegion();
   if (rows === null) return <Skeleton rows={6} />;
-  if (!rows.length) return <Empty title={t("prices.none")} text={t("prices.none_d")} />;
+  if (!rows.length) return <Empty title={t("prices.none")} />;
   const cell = (r, g) => {
     const p = r.prices[g];
     if (!p) return <span className="ws-muted">—</span>;
     return (
       <div className={p.is_estimate ? "est" : ""}>
-        <b style={g === region ? { color: "var(--color-forest-ink)" } : undefined}>{ugx(p.price)}</b>
-        <PriceSource p={p} style={{ display: "block" }} />
+        <b className="tg-num" style={g === region ? { color: "var(--color-forest-ink)" } : undefined}>{ugx(p.price)}</b>
       </div>
     );
   };
@@ -105,7 +104,6 @@ export function ProfitCalculator() {
             {side(res.home, t("prices.sell_home", { region: t(`common.region_${res.from_region}`) }))}
             {res.to_region !== res.from_region && side(res.there, t("prices.sell_there", { region: t(`common.region_${res.to_region}`) }))}
           </div>
-          {res.there.costs_are_estimates && <p className="ws-small ws-muted">{t("prices.costs_estimates")}</p>}
         </>
       )}
     </div>
@@ -139,15 +137,12 @@ export function PricesBoard() {
   return (
     <div className="ws-stack" style={{ gap: 32 }}>
       <Card title={t("prices.by_region")} action={<RegionPicker className="ws-select" />}>
-        <p className="ws-small ws-muted" style={{ marginTop: 0 }}>{t("prices.by_region_d")}</p>
         <RegionTable />
       </Card>
       <Card title={t("prices.calc")}>
-        <p className="ws-small ws-muted" style={{ marginTop: 0 }}>{t("prices.calc_d")}</p>
         <ProfitCalculator />
       </Card>
       <Card title={t("prices.transport_title")}>
-        <p className="ws-small ws-muted" style={{ marginTop: 0 }}>{t("prices.transport_d")}</p>
         <TransportTable />
       </Card>
     </div>

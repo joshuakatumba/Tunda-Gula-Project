@@ -39,7 +39,6 @@ export default function Home() {
       )}
 
       <section className="site-sec">
-        <div className="site-eyebrow">{t("site.solutions")}</div>
         <h2 className="site-h2" style={{ marginTop: 8 }}>{t("site.sol_title")}</h2>
         <div className="sol-grid">
           {solutions.map((sol) => (
@@ -48,7 +47,6 @@ export default function Home() {
               <span className="sol-text">
                 <span className="sol-ic"><sol.icon size={18} /></span>
                 <b>{t(`site.sol.${sol.slug}.name`)}</b>
-                <small>{t(`site.sol.${sol.slug}.short`)}</small>
               </span>
             </Link>
           ))}
@@ -57,14 +55,12 @@ export default function Home() {
 
       <section className="site-sec" style={{ background: "var(--g-50)", maxWidth: "none" }}>
         <div style={{ maxWidth: 1152, margin: "0 auto" }}>
-          <div className="site-eyebrow">{t("site.how")}</div>
           <h2 className="site-h2" style={{ marginTop: 8 }}>{t("site.how_title")}</h2>
           <div className="ws-grid c3" style={{ marginTop: 32 }}>
             {[[Scale, "1"], [Wallet, "2"], [QrCode, "3"], [Store, "4"], [ShieldCheck, "5"], [BarChart3, "6"]].map(([Icon, n]) => (
               <div key={n} className="site-feature">
                 <div className="ic"><Icon size={20} /></div>
                 <h3>{t(`site.how_${n}`)}</h3>
-                <p>{t(`site.how_${n}_d`)}</p>
               </div>
             ))}
           </div>
@@ -74,15 +70,12 @@ export default function Home() {
       <section className="site-sec">
         <div className="ws-grid c2" style={{ alignItems: "center", gap: 48 }}>
           <div>
-            <div className="site-eyebrow">{t("site.trace")}</div>
             <h2 className="site-h2" style={{ marginTop: 8 }}>{t("site.trace_title")}</h2>
-            <p className="site-lead">{t("site.trace_lead")}</p>
           </div>
           <form className="ws-card" style={{ padding: 24 }} onSubmit={(e) => { e.preventDefault(); if (code.trim()) navigate(`/trace/${encodeURIComponent(code.trim())}`); }}>
             <label className="ws-field">
               <span>{t("site.trace_code")}</span>
               <input className="ws-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="TG-XXXX-XXXX" style={{ fontFamily: "ui-monospace, monospace" }} />
-              <small>{t("site.trace_code_hint")}</small>
             </label>
             <Button variant="primary" style={{ marginTop: 16 }} onClick={() => code.trim() && navigate(`/trace/${encodeURIComponent(code.trim())}`)}>{t("site.trace_btn")}</Button>
           </form>
@@ -94,7 +87,6 @@ export default function Home() {
           <div className="ws-grid c2" style={{ gap: 48, alignItems: "start" }}>
             <div>
               <h2 className="site-h2">{t("site.demo_title")}</h2>
-              <p className="site-lead">{t("site.demo_lead")}</p>
               <div className="ws-row" style={{ marginTop: 24 }}>
                 <Link to="/pricing" className="ws-btn primary">{t("site.see_pricing")}</Link>
               </div>
@@ -117,7 +109,7 @@ function DemoForm() {
       setDone(true);
     } catch (e) { toast.error(e.message); }
   };
-  if (done) return <div className="ws-card" style={{ color: "var(--g-900)" }}><h3 className="ws-h2">{t("site.demo_thanks")}</h3><p className="ws-muted" style={{ margin: 0 }}>{t("site.demo_thanks_d")}</p></div>;
+  if (done) return <div className="ws-card" style={{ color: "var(--g-900)" }}><h3 className="ws-h2">{t("site.demo_thanks")}</h3></div>;
   return (
     <div className="ws-card" style={{ color: "var(--g-900)", padding: 24 }}>
       <AutoForm form={form} fields={[

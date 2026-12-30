@@ -42,10 +42,7 @@ export default function OrgPicker() {
   return (
     <div className="ws ws-plain" style={{ placeItems: "start center", padding: "48px 16px" }}>
       <div style={{ width: "100%", maxWidth: 640 }} className="ws-stack">
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700 }}>{creating ? t("ws.new_org") : t("ws.choose_org")}</h1>
-          <p className="ws-muted" style={{ margin: "4px 0 0" }}>{creating ? t("ws.new_org_sub") : t("ws.choose_org_sub")}</p>
-        </div>
+        <h1 style={{ fontSize: 24, fontWeight: 700 }}>{creating ? t("ws.new_org") : t("ws.choose_org")}</h1>
         {creating ? (
           <Card>
             <AutoForm form={form} fields={[
@@ -54,7 +51,6 @@ export default function OrgPicker() {
               { name: "district", label: t("ws.f.district") },
               { name: "phone", label: t("ws.f.phone"), type: "tel", full: true },
             ]} />
-            <p className="ws-small ws-muted">{t("ws.starter_note")}</p>
             <div className="ws-row" style={{ marginTop: 16 }}>
               <Button variant="primary" loading={form.busy} onClick={create}>{t("ws.create_org")}</Button>
               {orgs.length > 0 && <Button variant="ghost" onClick={() => setCreating(false)}>{t("ws.cancel")}</Button>}
@@ -67,7 +63,7 @@ export default function OrgPicker() {
                 {orgs.map((o) => (
                   <Link key={o.slug} to={`/app/${o.slug}/dashboard`} className="ws-list-item click">
                     <OrgLogo org={o} />
-                    <div className="main"><div className="t">{o.name}</div><div className="s">{t(`ws.orgtype.${o.org_type}`)} · {t(`org.plan_${o.plan}`)} · {t(`org.role_${o.my_role}`)}</div></div>
+                    <div className="main"><div className="t">{o.name}</div></div>
                     <ArrowRight size={16} color="var(--g-400)" />
                   </Link>
                 ))}
@@ -77,8 +73,8 @@ export default function OrgPicker() {
                 </button>}
               </div>
             ) : canCreate
-              ? <Empty icon={Building2} title={t("ws.no_orgs")} text={t("ws.no_orgs_text")} action={<Button variant="primary" onClick={() => setCreating(true)}>{t("ws.create_org")}</Button>} />
-              : <Empty icon={Building2} title={t("ws.org_sellers_only_title")} text={t("ws.org_sellers_only")} />}
+              ? <Empty icon={Building2} title={t("ws.no_orgs")} action={<Button variant="primary" onClick={() => setCreating(true)}>{t("ws.create_org")}</Button>} />
+              : <Empty icon={Building2} title={t("ws.org_sellers_only_title")} />}
           </Card>
         )}
         <Link to="/market" className="ws-link-btn">{t("ws.or_browse")}</Link>

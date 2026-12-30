@@ -27,10 +27,9 @@ export default function Stock() {
   const reason = (m) => (m.reason === "harvest" ? t("ws.stock.added") : t(`stock.reason.${m.reason}`));
 
   const columns = [
-    { key: "name", label: t("ws.f.product_name"), render: (p) => (<>{p.name}<span className="sub">{p.category} · {t("ws.f.grade")} {p.grade}</span></>) },
+    { key: "name", label: t("ws.f.product_name"), render: (p) => p.name },
     { key: "stock_left", label: t("stock.left"), num: true, render: (p) => <strong>{num(p.stock_left)} {p.unit}</strong> },
     { key: "is_active", label: t("ws.status"), render: (p) => (p.is_active ? (p.stock_left > 0 ? <Badge tone="ok">{t("ws.visible")}</Badge> : <Badge tone="danger">{t("stock.none_left_short")}</Badge>) : <Badge>{t("ws.hidden")}</Badge>) },
-    { key: "last_change_at", label: t("ws.stock.last_change"), render: (p) => dateTime(p.last_change_at) },
   ];
   if (canMove) {
     columns.push({
@@ -57,11 +56,11 @@ export default function Stock() {
 
   return (
     <>
-      <PageHeader title={t("ws.nav.stock")} description={t("ws.stock.sub")}
+      <PageHeader title={t("ws.nav.stock")}
         actions={<SpeakRecord org={slug} access={spoken} onSaved={() => { list.reload(); book.reload(); }} />} />
       <Card pad={false}>
         <Table columns={columns} rows={rows} loading={list.loading} error={list.error} onRetry={list.reload}
-          empty={<Empty icon={Warehouse} title={t("stock.empty")} text={t("ws.stock.empty_text")}
+          empty={<Empty icon={Warehouse} title={t("stock.empty")}
             action={canMove && <Link className="ws-btn primary sm" to={to("marketplace/products?new=1")}>{t("ws.quick.product")}</Link>} />} />
         <Pager data={list.data} page={page} setPage={setPage} />
       </Card>
@@ -120,7 +119,6 @@ function MoveModal({ product, kind, base, onClose, onDone }) {
         <Input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)}
           placeholder={t(kind === "harvest" ? "ws.stock.note_in_hint" : "stock.note_loss_hint")} />
       </Field>
-      {kind === "harvest" && <p className="ws-muted" style={{ marginBottom: 0 }}>{t("ws.stock.collections_note")}</p>}
     </Modal>
   );
 }
@@ -144,7 +142,7 @@ function MoneyBook({ book }) {
         <Kpi label={t("seller.net_profit")} value={ugx(book.net)} />
       </div>
       <Table columns={columns} rows={book.lines.map((r) => ({ ...r, key: `${r.type}${r.id}` }))} rowKey="key"
-        empty={<Empty icon={Warehouse} title={t("stock.speak_book_empty")} text={t("stock.speak_hint")} />} />
+        empty={<Empty icon={Warehouse} title={t("stock.speak_book_empty")} />} />
     </Card>
   );
 }

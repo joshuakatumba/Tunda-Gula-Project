@@ -71,8 +71,7 @@ export default function SellerOrders({ myOrders, commission, setOrders, advance,
         ) : (
           filtered.map((o) => (
             <div className="card" key={o.id} style={{ padding: 14 }}>
-              <div className="between" style={{ alignItems: "center", marginBottom: 4 }}>
-                <span style={{ fontFamily: "var(--font-monospace)", fontSize: 12, color: "var(--color-slate)" }}>{o.id}</span>
+              <div style={{ marginBottom: 4 }}>
                 <Badge tone={STATUS_TONE[o.status]}>{t(`status.${o.status}`)}</Badge>
               </div>
               <div className="between" style={{ alignItems: "center" }}>
@@ -80,7 +79,7 @@ export default function SellerOrders({ myOrders, commission, setOrders, advance,
                   <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{o.qty} {tu(o.unit)} · {tp(o.item)}</h3>
                   <div style={{ fontSize: 12, color: "var(--color-slate)" }}>{o.buyer}</div>
                 </div>
-                <strong style={{ fontSize: 15, color: "var(--color-forest-ink)" }}>
+                <strong className="tg-num" style={{ fontSize: 15, color: "var(--color-forest-ink)" }}>
                   {ugx(o.qty * o.price * (1 - commission / 100))}
                 </strong>
               </div>

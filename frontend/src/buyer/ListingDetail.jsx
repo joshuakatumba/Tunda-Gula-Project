@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { Play, Pause, MapPin, Mic, Loader2, ArrowLeft, ShoppingBag, Share2 } from "../icons";
+import { Play, Pause, Mic, Loader2, ArrowLeft, ShoppingBag, Share2 } from "../icons";
 import { EMOJI } from "../data/categories";
-import { ugx, typeLabel } from "../utils/helpers";
+import { ugx } from "../utils/helpers";
 import { resolveMediaUrl } from "../utils/media";
-import { Badge } from "../components/Badge";
 import { Field } from "../components/Field";
 import { Button } from "../components/ui/Button";
 import { api } from "../api/client";
@@ -44,9 +43,10 @@ export default function ListingDetail({ l: initial, other, onBack, onAdd, onOpen
         thumbnail: data.thumbnail || null,
         photos: data.photo_count || 0,
         photos_data: data.photos || [],
-        ref: Math.round(data.price * 1.06),
+        moq: data.min_order_qty || 1,
         note: data.description || ""
       });
+      setQty((q) => Math.max(q, data.min_order_qty || 1));
     }).catch(() => {
     }).finally(() => setLoading(false));
   }, [initial.id]);
@@ -148,8 +148,7 @@ export default function ListingDetail({ l: initial, other, onBack, onAdd, onOpen
       fontSize: 24,
       cursor: "pointer"
     }}
-  >{EMOJI[l.cat]}</button>)}<span style={{ marginLeft: "auto", fontSize: "12px", fontWeight: 600, color: "var(--color-slate)" }}>{t("detail.photos_count", { count: l.photos })}
-                </span></div>}</div><div className="card"><div className="row" style={{ gap: "6px" }}>{l.verified && <Badge tone="b-green">{t("buyer.verified")}</Badge>}{l.top && <Badge tone="b-maize">{t("detail.top_seller")}</Badge>}<Badge>{t(`cat.${l.cat}`)}</Badge></div><h1 style={{ marginTop: "12px", fontSize: "28px", fontWeight: 700, color: "var(--color-obsidian)" }}>{tp(l.name)}</h1>{l.note && <p style={{ fontSize: "16px", color: "var(--color-charcoal)", lineHeight: 1.5, margin: "8px 0 0" }}>{l.note}</p>}{l.voice > 0 && <div style={{ marginTop: "16px", background: "var(--color-linen-mist)", padding: "16px", borderRadius: "var(--radius-cards)" }}>{l.voice_file ? <><audio ref={audioRef} src={l.voice_file} onEnded={() => setPlaying(false)} style={{ display: "none" }} /><div className="row" style={{ gap: "12px" }}><button
+  >{EMOJI[l.cat]}</button>)}</div>}</div><div className="card"><h1 style={{ marginTop: 0, fontSize: "28px", fontWeight: 700, color: "var(--color-obsidian)" }}>{tp(l.name)}</h1>{l.note && <p style={{ fontSize: "16px", color: "var(--color-charcoal)", lineHeight: 1.5, margin: "8px 0 0" }}>{l.note}</p>}{l.voice > 0 && <div style={{ marginTop: "16px", background: "var(--color-linen-mist)", padding: "16px", borderRadius: "var(--radius-cards)" }}>{l.voice_file ? <><audio ref={audioRef} src={l.voice_file} onEnded={() => setPlaying(false)} style={{ display: "none" }} /><div className="row" style={{ gap: "12px" }}><button
     className="btn-sm"
     style={{
       background: "var(--color-paper)",
@@ -159,18 +158,17 @@ export default function ListingDetail({ l: initial, other, onBack, onAdd, onOpen
     }}
     onClick={toggleVoice}
   >{playing ? <><Pause size={14} /> {t("detail.pause")}</> : <><Play size={14} /> {t("detail.play_voice")}</>}</button><span style={{ fontSize: "12px", fontWeight: 600, color: "var(--color-forest-ink)" }}>{t("detail.recording_sec", { sec: l.voice })}
-                      </span></div></> : <div className="row" style={{ gap: "8px", color: "var(--color-forest-ink)", fontSize: "14px" }}><Mic size={16} /><span>{t("detail.voice_desc_sec", { sec: l.voice })}</span></div>}</div>}<div className="grid g2" style={{ marginTop: "20px" }}><div><div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600, color: "var(--color-slate)" }}>{t("detail.available")}</div><div style={{ fontSize: "18px", fontWeight: 700, color: "var(--color-obsidian)", marginTop: "4px" }}>{l.qty} {tu(l.unit)}</div></div><div><div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600, color: "var(--color-slate)" }}>{t("detail.market_ref")}</div><div style={{ fontSize: "18px", fontWeight: 700, color: "var(--color-obsidian)", marginTop: "4px" }}>{ugx(l.ref)} {t("per", { unit: tu(l.unit) })}</div></div></div></div><div className="card"><h2 style={{ fontSize: "18px", fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>{t("detail.location")}</h2><div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--color-forest-ink)", fontSize: "15px", fontWeight: 500 }}><MapPin size={18} /> {t("nav.district_suffix", { district: l.district })}
-            </div></div>{other.length > 0 && <div className="card"><h2 style={{ fontSize: "18px", fontWeight: 700, margin: "0 0 16px", color: "var(--color-obsidian)" }}>{t("detail.more_from_seller")}</h2><div className="grid g3">{other.map((o) => <button
+                      </span></div></> : <div className="row" style={{ gap: "8px", color: "var(--color-forest-ink)", fontSize: "14px" }}><Mic size={16} /><span>{t("detail.voice_desc_sec", { sec: l.voice })}</span></div>}</div>}<div style={{ marginTop: "16px", fontSize: "15px", color: "var(--color-slate)" }}>{l.qty} {tu(l.unit)} · {l.district}</div></div>{other.length > 0 && <div className="card"><h2 style={{ fontSize: "18px", fontWeight: 700, margin: "0 0 16px", color: "var(--color-obsidian)" }}>{t("detail.more_from_seller")}</h2><div className="grid g3">{other.map((o) => <button
     key={o.id}
     className="listing"
     onClick={() => onOpen(o.id)}
     style={{ textAlign: "left", cursor: "pointer", padding: 0 }}
-  ><div style={{ background: "var(--color-fog)", height: 70, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}><span>{EMOJI[o.cat]}</span></div><div style={{ padding: "10px" }}><h4 style={{ margin: 0, fontSize: "14px", fontWeight: 600 }}>{tp(o.name)}</h4><div style={{ fontSize: "13px", fontWeight: 700, color: "var(--color-gold)", marginTop: "4px" }}>{ugx(o.price)} {t("per", { unit: tu(o.unit) })}</div></div></button>)}</div></div>}</div><div className="stack" style={{ position: "sticky", top: 90, gap: "16px" }}><div className="card"><div style={{ fontSize: "28px", fontWeight: 700, color: "var(--color-gold)" }}>{ugx(l.price)}</div><div style={{ fontSize: "13px", color: "var(--color-slate)", marginTop: "2px" }}>{t("detail.per_unit_ref", { unit: tu(l.unit), ref: ugx(l.ref) })}</div><div className="rule" style={{ margin: "16px 0" }} /><Field label={t("buyer.qty_label", { unit: tu(l.unit) })}><div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><button
+  ><div style={{ background: "var(--color-fog)", height: 70, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}><span>{EMOJI[o.cat]}</span></div><div style={{ padding: "10px" }}><h4 style={{ margin: 0, fontSize: "14px", fontWeight: 600 }}>{tp(o.name)}</h4><div style={{ fontSize: "13px", fontWeight: 700, color: "var(--color-gold)", marginTop: "4px" }}>{ugx(o.price)} {t("per", { unit: tu(o.unit) })}</div></div></button>)}</div></div>}</div><div className="stack" style={{ position: "sticky", top: 90, gap: "16px" }}><div className="card"><div className="tg-num" style={{ fontSize: "28px", fontWeight: 700, color: "var(--color-gold)" }}>{ugx(l.price)} <small style={{ fontSize: "13px", fontWeight: 400, color: "var(--color-slate)" }}>{t("per", { unit: tu(l.unit) })}</small></div><div className="rule" style={{ margin: "16px 0" }} /><Field label={t("buyer.qty_label", { unit: tu(l.unit) })}><div className="row" style={{ gap: 8, flexWrap: "nowrap" }}><button
     type="button"
     className="btn-sm"
     style={{ width: "36px", height: "36px", fontSize: "16px", fontWeight: "bold" }}
-    onClick={() => setQty((q) => Math.max(1, q - 1))}
-    disabled={qty <= 1}
+    onClick={() => setQty((q) => Math.max(l.moq || 1, q - 1))}
+    disabled={qty <= (l.moq || 1)}
   >
                   -
                 </button><input
@@ -182,9 +180,9 @@ export default function ListingDetail({ l: initial, other, onBack, onAdd, onOpen
     onChange={(e) => {
       const val = parseInt(e.target.value, 10);
       if (!isNaN(val)) {
-        setQty(Math.max(1, Math.min(l.qty, val)));
+        setQty(Math.max(l.moq || 1, Math.min(l.qty, val)));
       } else {
-        setQty(1);
+        setQty(l.moq || 1);
       }
     }}
   /><button
@@ -205,5 +203,5 @@ export default function ListingDetail({ l: initial, other, onBack, onAdd, onOpen
     style={{ width: "100%", marginTop: 8 }}
     disabled={l.qty === 0 || subBusy}
     onClick={subscribeWeekly}
-  >{subBusy ? t("buyer.processing") : t("buyer.weekly_supply")}</Button></div></div><div className="card"><h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "var(--color-obsidian)" }}>{l.seller}</h3><div style={{ fontSize: "13px", color: "var(--color-slate)", marginTop: "4px" }}>{typeLabel(l.sellerType) ? `${typeLabel(l.sellerType)} · ` : ""}{l.district}</div><div className="row" style={{ marginTop: "10px", gap: "6px" }}><span style={{ fontSize: "14px", fontWeight: 700, color: "var(--color-forest-ink)" }}>{l.rating ? `${l.rating} \u2605` : t("detail.new_seller")}</span>{l.ratings > 0 && <span style={{ fontSize: "12px", color: "var(--color-pebble)" }}>{t("detail.reviews_count", { count: l.ratings })}</span>}</div></div></div></div><div className="mobile-buy-bar"><div><div style={{ fontSize: "18px", fontWeight: 700, color: "var(--color-gold)" }}>{ugx(qty * l.price)}</div><div style={{ fontSize: "11px", color: "var(--color-slate)" }}>{t("detail.per_unit", { unit: tu(l.unit) })}</div></div><Button variant="primary" onClick={() => onAdd(l, qty)} disabled={l.qty === 0}>{l.qty === 0 ? t("buyer.sold_out") : t("buyer.add_basket")}</Button></div></div>;
+  >{subBusy ? t("buyer.processing") : t("buyer.weekly_supply")}</Button></div></div><div className="card"><h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "var(--color-obsidian)" }}>{l.seller}</h3><div className="row" style={{ marginTop: "10px", gap: "6px" }}><span style={{ fontSize: "14px", fontWeight: 700, color: "var(--color-forest-ink)" }}>{l.rating ? `${l.rating} \u2605` : t("detail.new_seller")}</span>{l.ratings > 0 && <span style={{ fontSize: "12px", color: "var(--color-pebble)" }}>{t("detail.reviews_count", { count: l.ratings })}</span>}</div></div></div></div><div className="mobile-buy-bar"><div><div style={{ fontSize: "18px", fontWeight: 700, color: "var(--color-gold)" }}>{ugx(qty * l.price)}</div><div style={{ fontSize: "11px", color: "var(--color-slate)" }}>{t("detail.per_unit", { unit: tu(l.unit) })}</div></div><Button variant="primary" onClick={() => onAdd(l, qty)} disabled={l.qty === 0}>{l.qty === 0 ? t("buyer.sold_out") : t("buyer.add_basket")}</Button></div></div>;
 }
