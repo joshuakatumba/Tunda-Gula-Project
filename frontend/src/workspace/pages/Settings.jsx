@@ -257,9 +257,9 @@ function Wallet() {
   return (
     <div className="ws-stack" style={{ gap: 24 }}>
       <div className="ws-grid k4">
-        <Kpi label={t("ws.st.w_pending")} value={ugx(data.pending_ugx)} />
+        <Kpi label={t("ws.st.w_pending")} value={ugx(data.pending_ugx)} tone="wait" />
         <Kpi label={t("ws.st.w_paid")} value={ugx(data.paid_out_ugx)} />
-        <Kpi label={t("ws.st.w_failed")} value={ugx(data.failed_ugx)} />
+        <Kpi label={t("ws.st.w_failed")} value={ugx(data.failed_ugx)} tone={Number(data.failed_ugx) > 0 ? "loss" : undefined} />
       </div>
       {!data.settlement_account && <div className="ws-alert warn"><span>{t("ws.st.w_no_account")}</span><a className="ws-btn secondary sm" href={to("settings/settlement")}>{t("ws.st.add_account")}</a></div>}
       <Card pad={false} title={t("ws.st.w_recent")}>
@@ -276,7 +276,7 @@ function Wallet() {
   );
 }
 
-const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "trace_branding"];
+const FEATURE_ORDER = ["supply_chain", "traceability", "financing", "projects_join", "analytics", "exports", "marketplace_selling", "projects_create", "featured_products", "voice_records", "trace_branding"];
 
 function Billing() {
   const { t } = useI18n();

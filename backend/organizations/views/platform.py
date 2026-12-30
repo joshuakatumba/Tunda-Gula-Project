@@ -7,7 +7,10 @@ organization's own audit log, which its owners and managers can read.
 The list of organizations is a directory, not a look inside, so it writes nothing.
 """
 
-from django.db.models import Count, F, Q, Sum
+from datetime import timedelta
+
+from django.db.models import Count, F, Max, Q, Sum
+from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
@@ -45,6 +48,35 @@ def _with_counts(qs):
     )
 
 
+BUSY = 10  # changes in the last 30 days for an organization to count as busy
+
+
+def _glance(orgs):
+    """Each organization at a glance, totals only: sales, payouts to farmers and how active it is."""
+    ids = [o.pk for o in orgs]
+    since = timezone.now() - timedelta(days=30)
+    sales = dict(Order.objects.filter(seller_organization_id__in=ids).exclude(status=Order.Status.CANCELLED)
+                 .values("seller_organization_id").annotate(v=Sum(F("quantity") * F("price_per_unit")))
+                 .values_list("seller_organization_id", "v").order_by())
+    paid = dict(CollectionRecord.objects.filter(organization_id__in=ids,
+                                                payout_status=CollectionRecord.PayoutStatus.PAID)
+                .values("organization_id").annotate(v=Sum("net_payable"))
+                .values_list("organization_id", "v").order_by())
+    recent = dict(AuditEvent.objects.filter(organization_id__in=ids, created_at__gte=since)
+                  .exclude(action__startswith="admin.").values("organization_id").annotate(n=Count("id"))
+                  .values_list("organization_id", "n").order_by())
+    last = dict(AuditEvent.objects.filter(organization_id__in=ids).exclude(action__startswith="admin.")
+                .values("organization_id").annotate(t=Max("created_at"))
+                .values_list("organization_id", "t").order_by())
+    rows = []
+    for o in orgs:
+        n = recent.get(o.pk, 0)
+        rows.append({**_org_row(o), "sales": sales.get(o.pk) or 0, "payouts": paid.get(o.pk) or 0,
+                     "changes_30d": n, "last_active": last.get(o.pk),
+                     "activity": "busy" if n >= BUSY else "some" if n else "quiet"})
+    return rows
+
+
 @api_view(["GET"])
 @permission_classes([IsPlatformAdmin])
 def org_list(request):
@@ -53,7 +85,7 @@ def org_list(request):
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(district__icontains=q))
     qs = by_place(qs, request.query_params)
-    return Response([_org_row(o) for o in qs[:500]])
+    return Response(_glance(list(qs[:500])))
 
 
 def _order_summary(qs):
@@ -75,7 +107,9 @@ def org_overview(request, org_slug):
         ],
         "collections": {"count": collections["n"] or 0, "kg": collections["kg"] or 0,
                         "value": collections["value"] or 0},
-        "sales": _order_summary(Order.objects.filter(seller_organization=org)),
+        "sales": _order_summary(Order.objects.filter(seller_organization=org).exclude(status=Order.Status.CANCELLED)),
+        "payouts": CollectionRecord.objects.filter(organization=org, payout_status=CollectionRecord.PayoutStatus.PAID)
+        .aggregate(v=Sum("net_payable"))["v"] or 0,
         "purchases": _order_summary(Order.objects.filter(organization=org)),
         "products": Listing.objects.filter(organization=org, is_active=True).count(),
         "recent_activity": [

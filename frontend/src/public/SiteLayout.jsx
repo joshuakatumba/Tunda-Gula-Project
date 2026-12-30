@@ -5,6 +5,7 @@ import {
   ChevronDown, Menu, X, User, Users, QrCode, Store, Landmark, FolderKanban, Truck, Building, ShoppingCart, LayoutGrid,
 } from "../icons";
 import { api } from "../api/client";
+import { useFeatures } from "../api/features";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { Button } from "../workspace/ui";
@@ -18,14 +19,20 @@ const Auth = React.lazy(() => import("../auth/Auth"));
 export const SOL_IMG = { "supply-chain": "/images/beans.jpg", traceability: "/images/produce.jpg", marketplace: "/images/stall.jpg", financing: "/images/tomato-farmer.jpg", projects: "/images/cassava.jpg", services: "/images/harvest.jpg", government: "/images/field.jpg" };
 
 export const SOLUTIONS = [
-  { slug: "supply-chain", icon: Users },
-  { slug: "traceability", icon: QrCode },
-  { slug: "marketplace", icon: Store },
-  { slug: "financing", icon: Landmark },
-  { slug: "projects", icon: FolderKanban },
+  { slug: "supply-chain", icon: Users, tone: "leaf" },
+  { slug: "traceability", icon: QrCode, tone: "sky" },
+  { slug: "marketplace", icon: Store, tone: "clay" },
+  { slug: "financing", icon: Landmark, tone: "gold" },
+  { slug: "projects", icon: FolderKanban, tone: "plum" },
   { slug: "services", icon: Truck },
   { slug: "government", icon: Building },
 ];
+
+/** Solutions to show: financing stays off the site until a real lender is behind it. */
+export function useSolutions() {
+  const { financing } = useFeatures();
+  return financing ? SOLUTIONS : SOLUTIONS.filter((s) => s.slug !== "financing");
+}
 
 const SiteCtx = createContext(null);
 export const useSite = () => useContext(SiteCtx);
@@ -33,6 +40,7 @@ export const useSite = () => useContext(SiteCtx);
 export default function SiteLayout({ children }) {
   const { t } = useI18n();
   const { user, logout } = useAuth();
+  const solutions = useSolutions();
   const navigate = useNavigate();
   const loc = useLocation();
   const [mega, setMega] = useState(false);
@@ -79,8 +87,8 @@ export default function SiteLayout({ children }) {
                         <div className="ic"><LayoutGrid size={18} /></div>
                         <div><b>{t("site.overview")}</b><small>{t("site.sol_title")}</small></div>
                       </Link>
-                      {SOLUTIONS.map((s) => (
-                        <Link key={s.slug} to={`/solutions/${s.slug}`}>
+                      {solutions.map((s) => (
+                        <Link key={s.slug} to={`/solutions/${s.slug}`} data-tone={s.tone} title={t(`site.sol.${s.slug}.short`)}>
                           <div className="ic"><s.icon size={18} /></div>
                           <div><b>{t(`site.sol.${s.slug}.name`)}</b><small>{t(`site.sol.${s.slug}.short`)}</small></div>
                         </Link>
@@ -90,6 +98,7 @@ export default function SiteLayout({ children }) {
                 )}
               </div>
               <NavLink to="/market" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.marketplace")}</NavLink>
+              <NavLink to="/prices" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.prices")}</NavLink>
               <NavLink to="/pricing" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.pricing")}</NavLink>
               <NavLink to="/trace" className={({ isActive }) => (isActive ? "on" : "")}>{t("site.trace")}</NavLink>
             </nav>
@@ -137,6 +146,7 @@ export default function SiteLayout({ children }) {
 
 function SiteFooter() {
   const { t } = useI18n();
+  const solutions = useSolutions();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const subscribe = async (e) => {
@@ -158,7 +168,7 @@ function SiteFooter() {
         <div>
           <h4>{t("site.solutions")}</h4>
           <Link to="/platform">{t("site.overview")}</Link>
-          {SOLUTIONS.slice(0, 5).map((s) => <Link key={s.slug} to={`/solutions/${s.slug}`}>{t(`site.sol.${s.slug}.name`)}</Link>)}
+          {solutions.slice(0, 5).map((s) => <Link key={s.slug} to={`/solutions/${s.slug}`}>{t(`site.sol.${s.slug}.name`)}</Link>)}
         </div>
         <div>
           <h4>{t("site.platform")}</h4>

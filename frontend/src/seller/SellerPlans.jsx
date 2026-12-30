@@ -5,10 +5,12 @@ import { Head } from "../components/Head";
 import { Button } from "../components/ui/Button";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
+import { useFeatures } from "../api/features";
 import { useI18n } from "../context/I18nContext";
 
 export default function SellerPlans({ myPlans, setPlans, say, onCreatePlan }) {
   const { t, tp, tu } = useI18n();
+  const { financing } = useFeatures();
   const [busyId, setBusyId] = useState(null);
 
   const handleDelete = async (id) => {
@@ -58,7 +60,7 @@ export default function SellerPlans({ myPlans, setPlans, say, onCreatePlan }) {
                     </div>
                   </div>
                   <div className="row" style={{ gap: 6 }}>
-                    {p.reserved > 0 && (
+                    {financing && p.reserved > 0 && (
                       <Button variant="primary" size="sm" disabled={busyId === p.id} onClick={() => handleAdvance(p)}>
                         {busyId === p.id ? <Loader2 size={13} className="spin" /> : t("seller.draw_advance")}
                       </Button>

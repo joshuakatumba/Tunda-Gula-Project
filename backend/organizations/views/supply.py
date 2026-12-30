@@ -6,6 +6,7 @@ import io
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
+from config.features import FinancingGateMixin
 from rest_framework import mixins, status, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -235,7 +236,7 @@ class InputDistributionViewSet(OrgScopedMixin, mixins.ListModelMixin, mixins.Cre
             transaction.on_commit(lambda: send_sms(phone, msg))
 
 
-class InputCreditView(OrgScopedMixin, APIView):
+class InputCreditView(FinancingGateMixin, OrgScopedMixin, APIView):
     """GET /org/<slug>/input-credit/ — outstanding input credit per farmer."""
 
     def get(self, request, org_slug=None):

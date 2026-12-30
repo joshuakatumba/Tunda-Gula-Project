@@ -79,29 +79,34 @@ class SummaryView(APIView):
 
     def get(self, request):
         start, end = parse_range(request.query_params)
-        events = events_between(start, end).order_by()
-        searches = events.filter(kind=Event.Kind.SEARCH)
-        totals = dict(events.values_list("kind").annotate(n=Count("id")))
-        top = (searches.exclude(query="").values("query").annotate(count=Count("id"), avg_results=Avg("result_count"))
-               .order_by("-count", plain("query"))[:TOP])
-        empty = (searches.filter(no_results=True).values("query", "category").annotate(count=Count("id"))
-                 .order_by("-count", plain("query"), plain("category"))[:TOP])
-        pages = (events.filter(kind__in=[Event.Kind.PAGE, Event.Kind.FEATURE]).values("kind", "name")
-                 .annotate(count=Count("id")).order_by("-count", plain("kind"), plain("name"))[:TOP * 2])
-        hours = dict(events.values_list("hour").annotate(n=Count("id")))
-        days = dict(events.values_list("weekday").annotate(n=Count("id")))
-        n_search = totals.get(Event.Kind.SEARCH, 0)
-        n_empty = searches.filter(no_results=True).count()
-        return Response({
-            "start": start.isoformat(),
-            "end": end.isoformat(),
-            "totals": {k: totals.get(k, 0) for k in Event.Kind.values},
-            "top_searches": [{"query": r["query"], "count": r["count"],
-                              "avg_results": round(r["avg_results"] or 0, 1)} for r in top],
-            "no_result_searches": list(empty),
-            "no_result_count": n_empty,
-            "no_result_share": round(n_empty / n_search, 3) if n_search else 0,
-            "pages": list(pages),
-            "by_hour": [{"hour": h, "count": hours.get(h, 0)} for h in range(24)],
-            "by_weekday": [{"weekday": d, "count": days.get(d, 0)} for d in range(7)],
-        })
+        return Response(summarize(start, end))
+
+
+def summarize(start, end):
+    """The activity summary for these Kampala dates. Also used by the admin's control room."""
+    events = events_between(start, end).order_by()
+    searches = events.filter(kind=Event.Kind.SEARCH)
+    totals = dict(events.values_list("kind").annotate(n=Count("id")))
+    top = (searches.exclude(query="").values("query").annotate(count=Count("id"), avg_results=Avg("result_count"))
+           .order_by("-count", plain("query"))[:TOP])
+    empty = (searches.filter(no_results=True).values("query", "category").annotate(count=Count("id"))
+             .order_by("-count", plain("query"), plain("category"))[:TOP])
+    pages = (events.filter(kind__in=[Event.Kind.PAGE, Event.Kind.FEATURE]).values("kind", "name")
+             .annotate(count=Count("id")).order_by("-count", plain("kind"), plain("name"))[:TOP * 2])
+    hours = dict(events.values_list("hour").annotate(n=Count("id")))
+    days = dict(events.values_list("weekday").annotate(n=Count("id")))
+    n_search = totals.get(Event.Kind.SEARCH, 0)
+    n_empty = searches.filter(no_results=True).count()
+    return {
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "totals": {k: totals.get(k, 0) for k in Event.Kind.values},
+        "top_searches": [{"query": r["query"], "count": r["count"],
+                          "avg_results": round(r["avg_results"] or 0, 1)} for r in top],
+        "no_result_searches": list(empty),
+        "no_result_count": n_empty,
+        "no_result_share": round(n_empty / n_search, 3) if n_search else 0,
+        "pages": list(pages),
+        "by_hour": [{"hour": h, "count": hours.get(h, 0)} for h in range(24)],
+        "by_weekday": [{"weekday": d, "count": days.get(d, 0)} for d in range(7)],
+    }

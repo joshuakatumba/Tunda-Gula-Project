@@ -10,6 +10,7 @@ import { formatApiError } from "../utils/errorHandler";
 import { ugx } from "../utils/helpers";
 import { useI18n } from "../context/I18nContext";
 import { REGIONS } from "../data/regions";
+import ReasonModal from "./ReasonModal";
 
 const mono = { fontFamily: "var(--font-monospace)" };
 const muted = { textAlign: "center", color: "var(--color-slate)", padding: 24 };
@@ -22,6 +23,20 @@ export default function AdminOrgs({ say }) {
   const [q, setQ] = useState("");
   const [region, setRegion] = useState("");
   const [open, setOpen] = useState(null);
+  const [verifying, setVerifying] = useState(null);
+  const [reload, setReload] = useState(0);
+
+  const verify = async (reason) => {
+    const org = verifying;
+    try {
+      await api.post(ENDPOINTS.controlOrgVerify(org.slug), { verified: !org.is_verified, reason });
+      say(t(org.is_verified ? "toast.org_unverified" : "toast.org_verified", { name: org.name }), "success");
+      setVerifying(null);
+      setReload((n) => n + 1);
+    } catch (e) {
+      say(formatApiError(e), "error");
+    }
+  };
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -31,7 +46,7 @@ export default function AdminOrgs({ say }) {
         .catch((e) => { setRows([]); say(formatApiError(e), "error"); });
     }, 250);
     return () => clearTimeout(id);
-  }, [q, region]);
+  }, [q, region, reload]);
 
   const columns = [
     { key: "name", label: t("admin.col_org"), render: (r) => <strong>{r.name}</strong> },
@@ -40,8 +55,14 @@ export default function AdminOrgs({ say }) {
     { key: "plan", label: t("admin.col_plan"), render: (r) => t(`org.plan_${r.plan}`) },
     { key: "members", label: t("admin.col_members"), render: (r) => <span style={mono}>{r.members}</span> },
     { key: "farmers", label: t("admin.col_farmers"), render: (r) => <span style={mono}>{r.farmers}</span> },
+    { key: "sales", label: t("admin.org_sales"), render: (r) => <span style={mono}>{ugx(r.sales || 0)}</span> },
+    { key: "payouts", label: t("admin.org_payouts"), render: (r) => <span style={mono}>{ugx(r.payouts || 0)}</span> },
+    { key: "activity", label: t("admin.org_how_active"), render: (r) => <Badge tone={r.activity === "busy" ? "b-green" : r.activity === "some" ? "default" : "b-red"}>{t(`admin.org_activity_${r.activity || "quiet"}`)}</Badge> },
     { key: "is_verified", label: t("admin.col_status"), render: (r) => <Badge tone={r.is_verified ? "b-green" : "default"}>{r.is_verified ? t("admin.status_verified") : t("admin.status_unverified")}</Badge> },
-    { key: "action", label: t("admin.col_action"), render: (r) => <button className="btn-sm" onClick={() => setOpen(r.slug)}>{t("admin.org_open")}</button> },
+    { key: "action", label: t("admin.col_action"), render: (r) => <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+      <button className="btn-sm" onClick={() => setOpen(r.slug)}>{t("admin.org_open")}</button>
+      <button className="btn-sm" onClick={() => setVerifying(r)}>{r.is_verified ? t("admin.org_unverify") : t("admin.org_verify")}</button>
+    </div> },
   ];
 
   return <>
@@ -59,6 +80,12 @@ export default function AdminOrgs({ say }) {
         : <ResponsiveTable columns={columns} data={rows} keyField="slug" />}
     </div>
     {open && <OrgLook slug={open} onClose={() => setOpen(null)} say={say} />}
+    {verifying && <ReasonModal
+      title={`${verifying.is_verified ? t("admin.org_unverify") : t("admin.org_verify")}: ${verifying.name}`}
+      note={t(verifying.is_verified ? "admin.org_unverify_note" : "admin.org_verify_note")}
+      onClose={() => setVerifying(null)}
+      onConfirm={verify}
+    />}
   </>;
 }
 
@@ -80,6 +107,7 @@ function OrgLook({ slug, onClose, say }) {
         <Stat label={t("admin.col_farmers")} value={org.farmers} />
         <Stat label={t("admin.org_collections")} value={ugx(org.collections.value)} sub={`${org.collections.kg} kg`} />
         <Stat label={t("admin.org_sales")} value={ugx(org.sales.value)} />
+        <Stat label={t("admin.org_payouts")} value={ugx(org.payouts || 0)} />
         <Stat label={t("admin.org_products")} value={org.products} />
       </div>
       <h3 className="admin-look-h">{t("admin.col_members")}</h3>

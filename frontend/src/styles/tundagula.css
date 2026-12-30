@@ -16,6 +16,23 @@
 }
 
 :root {
+  /* Colors with meaning. Strong = text and icons, soft = backgrounds.
+     Every strong shade reads at 4.5:1 or more on white and on its soft shade. */
+  --color-gold: #8c5c00;        /* money */
+  --color-gold-soft: #fcf0d2;
+  --color-sky: #1a64a0;         /* information */
+  --color-sky-soft: #ddebf6;
+  --color-clay: #a8461c;        /* waiting, pending */
+  --color-clay-soft: #fbe5d8;
+  --color-tomato: #b3261e;      /* losses and alerts, use rarely */
+  --color-tomato-soft: #fde8e5;
+  --color-leaf: #256b28;        /* supply chain section */
+  --color-leaf-soft: #dff0d6;
+  --color-plum: #863565;        /* projects section */
+  --color-plum-soft: #f6e1ec;
+}
+
+:root {
   /* Semantic aliases — used for topbar, buttons, and surfaces that stay dark */
   --surface-dark: var(--color-forest-ink);
   --surface-dark-hover: var(--color-spruce);
@@ -48,6 +65,20 @@
   --color-linen-mist: #1e2a1a;
   --color-signal-blue: #4da6df;
   --color-alarm-red: #ff5252;
+
+  /* Colors with meaning, lighter for dark backgrounds */
+  --color-gold: #f2c14e;
+  --color-gold-soft: #3a2c0c;
+  --color-sky: #7cc0ee;
+  --color-sky-soft: #10293a;
+  --color-clay: #f4a173;
+  --color-clay-soft: #3b2014;
+  --color-tomato: #ff8a80;
+  --color-tomato-soft: #3d1614;
+  --color-leaf: #8fd65f;
+  --color-leaf-soft: #1e2a1a;
+  --color-plum: #e79bc6;
+  --color-plum-soft: #371a2a;
 
   /* Semantic overrides — topbar/buttons remain dark green */
   --surface-dark: #163300;
@@ -541,6 +572,31 @@ input::placeholder, textarea::placeholder {
 .chalk .c-price {
   font-size: 14px;
   font-weight: 600;
+}
+
+.chalk .c-src {
+  font-size: 11px;
+  color: var(--color-pebble);
+  opacity: 0.8;
+}
+
+.rail-tag { gap: 8px; }
+
+.rail-region {
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.price-src { color: var(--color-slate, #667); font-size: 12px; }
+
+@media (max-width: 480px) {
+  .rail-tag .hide-sm { display: none; }
 }
 
 .up { color: var(--color-lime-voltage); }
@@ -1345,6 +1401,23 @@ input::placeholder, textarea::placeholder {
   font-size: 20px;
 }
 
+/* Menu sections each have a color: Supply chain leaf, Traceability sky,
+   Marketplace clay, Financing gold, Projects plum. Used for the heading,
+   the icons and the highlight of the open page. */
+[data-tone] { --sec: var(--color-forest-ink); --sec-soft: var(--color-linen-mist); }
+[data-tone="leaf"] { --sec: var(--color-leaf); --sec-soft: var(--color-leaf-soft); }
+[data-tone="sky"] { --sec: var(--color-sky); --sec-soft: var(--color-sky-soft); }
+[data-tone="clay"] { --sec: var(--color-clay); --sec-soft: var(--color-clay-soft); }
+[data-tone="gold"] { --sec: var(--color-gold); --sec-soft: var(--color-gold-soft); }
+[data-tone="plum"] { --sec: var(--color-plum); --sec-soft: var(--color-plum-soft); }
+
+/* More sheet: one block per section */
+.more-sec + .more-sec { margin-top: 12px; }
+.more-sec-h { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; padding: 0 16px; font-size: 13px; font-weight: 600; color: var(--sec, var(--color-slate)); }
+.more-sec-h::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.more-sec[data-tone] .sidebar-nav-item svg { color: var(--sec); }
+.more-sec[data-tone] .sidebar-nav-item.active { background: var(--sec-soft); color: var(--sec); }
+
 
 /* ── Toast notifications: white surface, green success, red failure ── */
 .tg-toast {
@@ -1576,3 +1649,13 @@ input::placeholder, textarea::placeholder {
 
 /* Marketing actions stand at least 44px tall. */
 .hero-cta .btn-maize, .hero-cta .btn-alt { min-height: 44px; }
+
+/* Regional price comparison and the prices page */
+.price-cmp { font-size: 12px; font-weight: 600; color: var(--color-slate, #556); }
+.price-cmp.is-below { color: #2e7d32; }
+.price-cmp.is-above { color: #b45309; }
+.prices-table td.est, .prices-table .est { font-style: italic; }
+.profit-result { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.profit-result .big { font-size: 22px; font-weight: 700; }
+.profit-gain { color: #2e7d32; }
+.profit-loss { color: #b91c1c; }

@@ -13,6 +13,7 @@ from django.utils import timezone
 from rest_framework.exceptions import APIException
 
 from billing.limits import check_org
+from config.features import financing_enabled
 from organizations.models import CollectionRecord, Organization
 from organizations.permissions import ADMIN_ROLES, ALL_ROLES, FIELD_ROLES
 from organizations.serializers import (
@@ -26,6 +27,8 @@ PAGES = [
     "trace/batches", "trace/shipments", "finance/applications", "finance/financiers", "projects", "services/mine",
     "services/directory", "reports", "settings/general", "settings/team", "settings/billing",
 ]
+if not financing_enabled():
+    PAGES = [p for p in PAGES if not p.startswith("finance/")]
 
 
 class NotReady(Exception):

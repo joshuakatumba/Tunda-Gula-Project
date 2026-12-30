@@ -4,7 +4,7 @@ import { ArrowRight, QrCode, Scale, Wallet, Store, ShieldCheck, BarChart3 } from
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { useI18n } from "../context/I18nContext";
-import { useSite, SOLUTIONS, SOL_IMG } from "./SiteLayout";
+import { useSite, useSolutions, SOL_IMG } from "./SiteLayout";
 import { AutoForm } from "../workspace/ResourcePage";
 import { Button, clean, num, useFetch, useForm } from "../workspace/ui";
 import { PhotoHero } from "./PhotoHero";
@@ -15,6 +15,7 @@ export default function Home() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { requireAuth } = useSite();
+  const solutions = useSolutions();
   const stats = useFetch("/public/stats/");
   const [code, setCode] = useState("");
   const s = stats.data;
@@ -41,7 +42,7 @@ export default function Home() {
         <div className="site-eyebrow">{t("site.solutions")}</div>
         <h2 className="site-h2" style={{ marginTop: 8 }}>{t("site.sol_title")}</h2>
         <div className="sol-grid">
-          {SOLUTIONS.map((sol) => (
+          {solutions.map((sol) => (
             <Link key={sol.slug} to={`/solutions/${sol.slug}`} className="sol-card">
               <img src={SOL_IMG[sol.slug]} alt="" loading="lazy" />
               <span className="sol-text">

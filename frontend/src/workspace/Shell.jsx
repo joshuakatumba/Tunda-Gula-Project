@@ -5,13 +5,15 @@ import {
   Scale, User, UserPlus, Package, Megaphone, Route as RouteIcon, ArrowRight,
 } from "../icons";
 import { api } from "../api/client";
+import { useFeatures } from "../api/features";
 import { useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
-import { NAV, SETTINGS_ITEM, visibleItems } from "./nav";
+import { NAV, SETTINGS_ITEM, TABS, visibleItems } from "./nav";
 import { asList, Button, Skeleton } from "./ui";
 import { PriceRail } from "../components/PriceRail";
 import { AccountMenu } from "../components/AccountMenu";
 import { LanguageMenu } from "../components/LanguageMenu";
+import { BottomNav } from "../components/BottomNav";
 import Vici from "./vici/Vici";
 
 const OrgCtx = createContext(null);
@@ -39,6 +41,7 @@ export function OrgLogo({ org }) {
 }
 
 export default function Shell() {
+  const flags = useFeatures();
   const { orgSlug } = useParams();
   const { t } = useI18n();
   const { logout, user } = useAuth();
@@ -105,10 +108,17 @@ export default function Shell() {
   }
   if (!ctx) return <div className="ws ws-plain"><Skeleton rows={6} /></div>;
 
-  const groups = visibleItems(org);
+  const groups = visibleItems(org, flags);
   const allItems = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
   const current = allItems.find((i) => loc.pathname.startsWith(`/app/${org.slug}/${i.path}`)) ||
     (loc.pathname.includes("/settings") ? SETTINGS_ITEM : null);
+  // Phone bottom bar: four tabs, everything else under More in its colored section.
+  const tabs = TABS.filter((tab) => allItems.some((i) => i.path === tab.path));
+  const asTab = (i) => ({ id: i.path, label: t(i.label), icon: i.icon });
+  const moreSections = groups
+    .map((g) => ({ id: g.id, label: g.label && t(g.label), tone: g.tone, tabs: g.items.filter((i) => !tabs.some((tab) => tab.path === i.path)).map(asTab) }))
+    .concat({ id: "settings", tabs: [asTab(SETTINGS_ITEM)] })
+    .filter((sec) => sec.tabs.length);
   const toggleGroup = (id) => {
     const next = closedGroups.includes(id) ? closedGroups.filter((g) => g !== id) : [...closedGroups, id];
     setClosedGroups(next);
@@ -187,7 +197,7 @@ export default function Shell() {
               {groups.map((g) => {
                 const closed = g.label && closedGroups.includes(g.id) && !collapsed;
                 return (
-                  <div className="ws-group" key={g.id}>
+                  <div className="ws-group" key={g.id} data-tone={g.tone}>
                     {g.label && (
                       <button className={`ws-group-h ${closed ? "closed" : ""}`} onClick={() => toggleGroup(g.id)} aria-expanded={!closed}>
                         <span>{t(g.label)}</span><ChevronDown size={14} className="chev" />
@@ -218,7 +228,7 @@ export default function Shell() {
                   <Route path="marketplace/:section" element={<Marketplace />} />
                   <Route path="scm/:section" element={<Supply />} />
                   <Route path="trace/:section" element={<Trace />} />
-                  <Route path="finance/:section" element={<Finance />} />
+                  {flags.financing && <Route path="finance/:section" element={<Finance />} />}
                   <Route path="projects/*" element={<Projects />} />
                   <Route path="services/:section" element={<Services />} />
                   <Route path="reports" element={<Reports />} />
@@ -229,6 +239,12 @@ export default function Shell() {
               </Suspense>
             </main>
         </div>
+        <BottomNav
+          tabs={tabs.map(asTab)}
+          sections={moreSections}
+          activeId={current?.path}
+          onChange={(path) => navigate(ctx.to(path))}
+        />
         {palette && <CommandPalette items={allItems.concat(SETTINGS_ITEM)} onClose={() => setPalette(false)} />}
       </div>
     </OrgCtx.Provider>

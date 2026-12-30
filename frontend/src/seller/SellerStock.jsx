@@ -9,6 +9,7 @@ import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { useI18n } from "../context/I18nContext";
 import { formatApiError } from "../utils/errorHandler";
+import { SpeakRecord } from "../components/SpeakRecord";
 
 const asList = (res) => (Array.isArray(res) ? res : res?.results || []);
 const when = (v) => (v ? new Date(v).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
@@ -119,7 +120,7 @@ export default function SellerStock({ say, onOpenListings, onChanged }) {
 
   return (
     <>
-      <Head title={t("stock.title")} lede={t("stock.lede")} />
+      <Head title={t("stock.title")} lede={t("stock.lede")} action={<SpeakRecord onSaved={() => { load(); onChanged?.(); }} />} />
       {loading ? (
         <div className="card" style={{ padding: 24, textAlign: "center", color: "var(--color-slate)" }}>{t("common.loading")}</div>
       ) : rows.length === 0 ? (

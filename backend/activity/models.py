@@ -20,6 +20,8 @@ class Event(models.Model):
         PURCHASE = "purchase", "Purchase (accepted quote)"
         PAGE = "page", "Page opened"
         FEATURE = "feature", "Feature used"
+        REC_SHOWN = "rec_shown", "Recommendation shown"
+        REC_TAP = "rec_tap", "Recommendation tapped"
 
     # Who: a signed-in person, or for a visitor the random id their browser keeps. Never both.
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE,
@@ -41,6 +43,11 @@ class Event(models.Model):
     # Where: the listing's district, or the person's own. The region is filled from the district later.
     district = models.CharField(max_length=100, blank=True, default="")
     region = models.CharField(max_length=50, null=True, blank=True)
+
+    # Recommendations: which list it was shown in and its place there (slot 0 is the first).
+    # For a shown item, `name` holds the signal that put it there ("region", "trending", …).
+    rec_id = models.CharField(max_length=32, blank=True, default="", db_index=True)
+    slot = models.PositiveSmallIntegerField(null=True, blank=True)
 
     # When, in Kampala time, so habits by time of day are cheap to read.
     hour = models.PositiveSmallIntegerField()     # 0-23

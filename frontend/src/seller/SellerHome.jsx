@@ -35,7 +35,7 @@ export default function SellerHome({ session, mine, myOrders, gross, advance, on
           {(stats?.is_verified ?? session?.is_verified) ? t("seller.verified") : t("seller.pending_verify")}
         </Badge>
         {contracts.length > 0 && (
-          <Badge tone="b-maize">
+          <Badge tone="b-sky">
             <Repeat size={11} style={{ marginRight: 4 }} /> {contracts.length} {t("seller.recurring_buyers")}
           </Badge>
         )}

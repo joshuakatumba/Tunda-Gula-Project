@@ -27,7 +27,7 @@ export default function PreOrders({ plans, onPreorder }) {
                 <div style={{ background: "var(--color-fog)", height: 110, display: "flex", alignItems: "center", justifyContent: "center", position: "relative", fontSize: 40 }}>
                   <span>{EMOJI[p.cat]}</span>
                   <div style={{ position: "absolute", top: 10, right: 10 }}>
-                    <Badge tone="b-maize">{t("buyer.deposit_badge", { pct: p.deposit })}</Badge>
+                    <Badge tone="b-gold">{t("buyer.deposit_badge", { pct: p.deposit })}</Badge>
                   </div>
                 </div>
                 <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>

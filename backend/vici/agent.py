@@ -57,6 +57,8 @@ Where things are in the workspace (paths after /app/<organization>/)
 - projects: programmes and donor projects; services: offer and request services; reports: CSV reports
 - settings: organization profile, team members and roles, KYC documents, billing
 The Create button in the top bar starts a purchase, a farmer, a product, a buyer request or a shipment. When you point to a page, give its path, for example scm/payouts."""
+if not settings.FINANCING_ENABLED:  # hidden until a real lender is behind it
+    SYSTEM = SYSTEM.replace("- finance/applications and finance/financiers: apply for financing\n", "")
 
 
 SPOKEN = """

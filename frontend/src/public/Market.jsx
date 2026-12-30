@@ -12,6 +12,8 @@ import { useI18n } from "../context/I18nContext";
 import { useSite } from "./SiteLayout";
 import { FormModal } from "../workspace/ResourcePage";
 import { FeeNote } from "../components/FeeNote";
+import { PriceCompare } from "../components/RegionPicker";
+import { sendRecTap } from "../utils/recs";
 import { districtsOf, useRegions } from "../data/regions";
 import { RatingBadge } from "../components/RatingBadge";
 import {
@@ -24,10 +26,10 @@ const INCOTERMS = ["EXW", "FCA", "FOB", "CIF", "DAP", "DDP"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DELIVERY = ["Motorcycle", "Motor truck", "Pickup"];
 
-export function ProductCard({ p }) {
+export function ProductCard({ p, onOpen }) {
   const { t } = useI18n();
   return (
-    <Link to={`/market/p/${p.slug}`} className="mk-card">
+    <Link to={`/market/p/${p.slug}`} className="mk-card" onClick={onOpen ? () => onOpen(p) : undefined}>
       <div className="mk-img">{p.thumbnail ? <img src={p.thumbnail} alt="" loading="lazy" /> : <ImageOff size={28} />}</div>
       <div className="mk-body">
         <div className="ws-row" style={{ gap: 4 }}>
@@ -36,6 +38,7 @@ export function ProductCard({ p }) {
         </div>
         <div className="mk-name">{p.name}</div>
         <div className="mk-price">{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small> {t("per", { unit: p.unit })}</small></>}</div>
+        {!p.price_on_request && <PriceCompare name={p.name} unit={p.unit} price={p.price} region={p.region} className="mk-meta" />}
         <div className="mk-meta">{t("mk.moq", { n: num(p.min_order_qty), unit: p.unit })} · {p.incoterm}</div>
         <div className="mk-meta" style={{ marginTop: "auto", paddingTop: 8 }}>{p.seller_name}{p.seller_verified && <ShieldCheck size={14} className="mk-verified" aria-label={t("mk.verified")} />} · {p.district}</div>
       </div>
@@ -48,6 +51,7 @@ export function MarketHome() {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const rails = useFetch("/trade/rails/");
+  const forYou = useFetch("/recs/for-you/");
   const filters = Object.fromEntries(params.entries());
   const searching = ["q", "category", "incoterm", "certified", "verified", "region", "district", "month", "sort", "page"].some((k) => filters[k]);
   const page = Number(filters.page || 1);
@@ -95,6 +99,8 @@ export function MarketHome() {
         )
       ) : rails.loading ? <Skeleton rows={6} /> : rails.error ? <ErrorNote error={rails.error} onRetry={rails.reload} /> : (
         <div className="ws-stack" style={{ gap: 48 }}>
+          {forYou.data?.items?.length > 0 && <Rail title={t("mk.for_you")} items={forYou.data.items}
+            onOpen={(p) => sendRecTap(forYou.data.rec_id, p)} />}
           {rails.data.featured.length > 0 && <Rail title={t("mk.featured")} items={rails.data.featured} />}
           <Rail title={t("mk.new")} items={rails.data.new} empty />
           {rails.data.open_requests > 0 && (
@@ -118,12 +124,12 @@ export function PlaceFilter({ regions, region, district, setRegion, setDistrict 
   );
 }
 
-function Rail({ title, items, empty }) {
+function Rail({ title, items, empty, onOpen }) {
   const { t } = useI18n();
   return (
     <div>
       <h2 className="ws-h2" style={{ fontSize: 20 }}>{title}</h2>
-      {items.length ? <div className="mk-grid">{items.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+      {items.length ? <div className="mk-grid">{items.map((p) => <ProductCard key={p.id} p={p} onOpen={onOpen} />)}</div>
         : empty && <Card><Empty title={t("mk.empty")} text={t("mk.empty_d")} /></Card>}
     </div>
   );
@@ -168,6 +174,7 @@ export function ProductPage() {
           <div className="ws-row">{p.is_featured && <Badge tone="brand">{t("ws.featured")}</Badge>}{(p.certifications || []).map((c) => <Badge key={c} tone="ok">{c}</Badge>)}<Badge>{t("ws.f.grade")} {p.grade}</Badge></div>
           <h1 className="site-h2">{p.name}</h1>
           <div className="mk-price" style={{ fontSize: 24 }}>{p.price_on_request ? t("ws.on_request") : <>{ugx(p.price)} <small> {t("per", { unit: p.unit })}</small></>}</div>
+          {!p.price_on_request && <PriceCompare name={p.name} unit={p.unit} price={p.price} region={p.region} />}
           <dl className="ws-dl">
             <dt>{t("mk.available")}</dt><dd>{num(p.quantity)} {p.unit}</dd>
             <dt>{t("ws.f.moq")}</dt><dd>{num(p.min_order_qty)} {p.unit}</dd>

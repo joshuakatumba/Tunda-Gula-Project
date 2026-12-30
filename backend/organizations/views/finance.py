@@ -9,6 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from config.features import FinancingGateMixin
 from notifications.sms import send_sms
 from regions.filters import by_place
 from ..models import (
@@ -37,7 +38,7 @@ def _require_financier(org):
         raise PermissionDenied("Only financier organizations can manage financing products and decisions.")
 
 
-class FinancingProductViewSet(OrgScopedMixin, viewsets.ModelViewSet):
+class FinancingProductViewSet(FinancingGateMixin, OrgScopedMixin, viewsets.ModelViewSet):
     """A financier's own products."""
 
     serializer_class = FinancingProductSerializer
@@ -59,7 +60,7 @@ class FinancingProductViewSet(OrgScopedMixin, viewsets.ModelViewSet):
         self.audit("financing_product.updated", p, f"Updated product {p.name}")
 
 
-class FinancierDirectoryView(generics.ListAPIView):
+class FinancierDirectoryView(FinancingGateMixin, generics.ListAPIView):
     """GET /org/financiers/ — active financing products from all financiers, for applicants."""
 
     serializer_class = FinancingProductSerializer
@@ -74,7 +75,7 @@ class FinancierDirectoryView(generics.ListAPIView):
         return qs
 
 
-class ReceivedApplicationViewSet(OrgScopedMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+class ReceivedApplicationViewSet(FinancingGateMixin, OrgScopedMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """Applications addressed to this financier."""
 
     serializer_class = FinancingApplicationSerializer

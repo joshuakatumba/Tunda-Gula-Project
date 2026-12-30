@@ -16,6 +16,9 @@ urlpatterns = [
     path("translate/correct/", views.CorrectionView.as_view(), name="vici-translate-correct"),
     path("transcribe/", views.TranscribeView.as_view(), name="vici-transcribe"),
     path("speak/", views.SpeakView.as_view(), name="vici-speak"),
+    path("records/", views.SpokenRecordsView.as_view(), name="vici-records"),
+    path("records/draft/", views.RecordDraftView.as_view(), name="vici-records-draft"),
+    path("records/save/", views.RecordSaveView.as_view(), name="vici-records-save"),
     path("org/<slug:org_slug>/chat/", views.ChatView.as_view(), name="vici-chat"),
     path("", include(router.urls)),
 ]
