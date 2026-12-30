@@ -5,7 +5,7 @@ export const Card = ({ variant = "paper", children, style, ...props }) => {
       backgroundColor: "var(--color-paper)",
       borderRadius: "var(--radius-cards)",
       padding: "var(--pad-card, 28px)",
-      boxShadow: "var(--shadow-card)"
+      border: "1px solid rgba(0, 0, 0, 0.07)"
     },
     fog: {
       backgroundColor: "var(--color-fog)",

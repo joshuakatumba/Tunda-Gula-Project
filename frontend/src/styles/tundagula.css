@@ -125,8 +125,8 @@
   /* Shadows instead of lines: small, soft and neutral */
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05);
   --shadow-raised: 0 2px 4px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.08);
-  --shadow-subtle: var(--shadow-card);
-  --shadow-subtle-2: var(--shadow-card);
+  --shadow-subtle: none;
+  --shadow-subtle-2: none;
   --shadow-xl: 0 2px 6px rgba(0, 0, 0, 0.05), 0 24px 56px rgba(0, 0, 0, 0.14);
   --shadow-lg: var(--shadow-raised);
 
