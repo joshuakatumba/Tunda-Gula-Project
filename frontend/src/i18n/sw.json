@@ -2123,7 +2123,6 @@
   "ws.org_sellers_only": "Mashirika ni ya wakulima na vyama vya ushirika. Kama mnunuzi, unanunua kwa akaunti yako. Chama kikikuongeza kwenye timu yake, kitaonekana hapa.",
   "nav.insights": "Wapi pa kuuza",
   "ws.nav.insights": "Wapi na lini kuuza",
-  "ws.feature.market_insights": "Wapi na lini kuuza",
   "ins.title": "Wapi na lini kuuza",
   "ins.lead": "Kutoka kwa bei tulizo nazo: mahali bora pa kuuza wiki hii, mwezi bora wa kawaida, taarifa za bei na wanunuzi wanaosubiri.",
   "ins.upgrade_note": "Hii ni sehemu ya mpango wa Premium. Pandisha mpango uone namba zako.",
@@ -2208,5 +2207,7 @@
   "prices.rising": "Bei inapanda",
   "prices.falling": "Bei inashuka",
   "prices.steady": "Bei haijabadilika",
-  "common.undo": "Tendua"
+  "common.undo": "Tendua",
+  "buyer.deposit_row": "Amana imelipwa ({{pct}}%)",
+  "buyer.balance_row": "Salio"
 }

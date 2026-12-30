@@ -1,5 +1,4 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
-import { dshort } from "../utils/helpers";
 import { api } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { formatApiError } from "../utils/errorHandler";
@@ -80,7 +79,6 @@ export default function BuyerApp(props) {
       const planId = String(plan.id).replace("H-", "");
       const res = await api.post(ENDPOINTS.preorder, {
         harvest_plan: Number(planId) || void 0,
-        item_name: `${plan.name} (harvest ${dshort(plan.harvest)})`,
         quantity: qty,
         unit: plan.unit,
         price_per_unit: plan.price,

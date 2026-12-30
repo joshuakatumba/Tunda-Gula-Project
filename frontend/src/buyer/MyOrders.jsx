@@ -1,6 +1,10 @@
 import React, { useState, useMemo } from "react";
 import { Loader2 } from "../icons";
 import { ugx, STATUS_TONE } from "../utils/helpers";
+
+// Older reservations were saved as "Green peppers (harvest 15 Oct)"; show only the crop.
+const crop = (name = "") => name.replace(/\s*\(harvest[^)]*\)\s*$/i, "");
+const longDate = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 import { Head } from "../components/Head";
 import { Badge } from "../components/Badge";
 import { DeliveryTrack } from "../components/DeliveryTrack";
@@ -62,14 +66,14 @@ export default function MyOrders({ orders, onConfirm, onRate, onDispute }) {
           </div>
         ) : (
           filtered.map(o => (
-            <TapCard key={o.id} title={tp(o.item)} dot={waiting(o)} dotLabel={t(`status.${o.status}`)} onClick={() => setOpenId(o.id)} />
+            <TapCard key={o.id} title={tp(crop(o.item))} dot={waiting(o)} dotLabel={t(`status.${o.status}`)} onClick={() => setOpenId(o.id)} />
           ))
         )}
       </div>
 
       {open && (
         <Sheet
-          title={tp(open.item)}
+          title={tp(crop(open.item))}
           onClose={() => setOpenId(null)}
           footer={open.type === "order" && (open.status !== "delivered" ? <>
             {onDispute && <Button variant="text" onClick={() => { const o = open; setOpenId(null); setDisputing(o); }}>{t("nav.disputes")}</Button>}
@@ -83,17 +87,15 @@ export default function MyOrders({ orders, onConfirm, onRate, onDispute }) {
           <Facts rows={[
             [t("ws.status"), <Badge tone={STATUS_TONE[open.status]}>{t(`status.${open.status}`)}</Badge>],
             [t("form.quantity"), `${open.qty} ${tu(open.unit)}`],
+            open.harvest && [t("stock.reason.harvest"), longDate(open.harvest)],
             [t("auth.role.seller"), open.seller],
             [t("mk.total"), <span className="tg-num">{ugx(open.qty * open.price)}</span>],
             open.type === "order" && open.mode && [t("buyer.delivery"), t(`delivery.${open.mode}`) || open.mode],
+            open.type === "preorder" && [t("buyer.deposit_row", { pct: open.depositPct }), <span className="tg-num">{ugx(open.qty * open.price * open.depositPct / 100)}</span>],
+            open.type === "preorder" && [t("buyer.balance_row"), <span className="tg-num">{ugx(open.qty * open.price * (1 - open.depositPct / 100))}</span>],
             open.rated && [t("seller.rating"), `${open.stars} ★`],
           ].filter(Boolean)} />
           {open.type === "order" && <div style={{ marginTop: 16 }}><DeliveryTrack status={open.status} /></div>}
-          {open.type === "preorder" && (
-            <p className="muted" style={{ margin: "16px 0 0", fontSize: 14 }}>
-              {t("buyer.deposit_paid", { pct: open.depositPct, balance: ugx(open.qty * open.price * (1 - open.depositPct / 100)) })}
-            </p>
-          )}
         </Sheet>
       )}
 
@@ -117,7 +119,7 @@ export default function MyOrders({ orders, onConfirm, onRate, onDispute }) {
           }
         >
           <div style={{ fontSize: 13, color: "var(--color-slate)" }}>
-            {disputing.id} · {tp(disputing.item)}
+            {disputing.id} · {tp(crop(disputing.item))}
           </div>
           <Field label={t("admin.reject_reason")}>
             <textarea

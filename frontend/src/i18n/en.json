@@ -2123,7 +2123,6 @@
   "ws.org_sellers_only": "Organizations are for farmers and cooperatives. As a buyer, you buy with your own account. If a cooperative adds you to its team, it will show here.",
   "nav.insights": "Where to sell",
   "ws.nav.insights": "Where and when to sell",
-  "ws.feature.market_insights": "Where and when to sell",
   "ins.title": "Where and when to sell",
   "ins.lead": "From the prices we hold: the best place to sell this week, the usual best month, price alerts and buyers waiting.",
   "ins.upgrade_note": "This is part of the Premium plan. Upgrade to see your numbers.",
@@ -2208,5 +2207,7 @@
   "prices.rising": "Rising",
   "prices.falling": "Falling",
   "prices.steady": "Steady",
-  "common.undo": "Undo"
+  "common.undo": "Undo",
+  "buyer.deposit_row": "Deposit paid ({{pct}}%)",
+  "buyer.balance_row": "Balance"
 }

@@ -150,6 +150,7 @@ function LegacyApp() {
           buyerStars: o.buyer_rating?.stars,
           placed: o.placed_at,
           depositPct: o.deposit_percentage,
+          harvest: o.harvest_date || null,
           thumbnail: o.thumbnail || null,
           cat: o.category || "Vegetables"
         })));
@@ -228,7 +229,6 @@ function LegacyApp() {
   const signOut = () => {
     logout();
     setScreen("landing");
-    say(t("nav.logged_out"));
   };
   const SIDEBAR_NAV = {
     buyer: [

@@ -39,6 +39,7 @@ class OrderSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     thumbnail = serializers.SerializerMethodField()
     category = serializers.SerializerMethodField()
+    harvest_date = serializers.DateField(source="harvest_plan.expected_harvest", read_only=True, default=None)
 
     def get_thumbnail(self, obj):
         if obj.listing and obj.listing.thumbnail:
@@ -61,7 +62,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "price_per_unit", "delivery_fee", "batch_ref", "total", "deposit_amount", "deposit_percentage",
             "status", "status_label", "delivery_mode",
             "buyer", "buyer_name", "seller", "seller_name",
-            "listing", "harvest_plan",
+            "listing", "harvest_plan", "harvest_date",
             "rating", "buyer_rating", "thumbnail", "category",
             "placed_at", "accepted_at", "delivered_at", "is_paid",
         ]

@@ -1579,7 +1579,7 @@
   "ws.feature.projects_create": "Okuddukanya pulojekiti zo",
   "ws.feature.featured_products": "Ebintu ebiri ku mwanjo",
   "ws.feature.voice_records": "Yogera ebiwandiiko byo",
-  "ws.feature.market_insights": "Wa n'ddi okutunda",
+  "ws.feature.market_insights": "Wa n'ddi w'okutunda",
   "ws.feature.trace_branding": "Akabonero ko ku mpapula z'okulondoola",
   "ws.plan_d.starter": "Teeka abalimi, ebiguliddwa n'okusasula ku kompyuta.",
   "ws.plan_d.premium": "Guza abaguzi, oddukanye pulojekiti era oteeke ebintu byo ku mwanjo.",
@@ -2123,7 +2123,6 @@
   "ws.org_sellers_only": "Ebibiina bya balimi n'ebibiina by'obwegassi. Ng'omuguzi, ogula n'akawunti yo. Ekibiina bwe kikuyingiza mu ttiimu yaakyo, kijja kulabikira wano.",
   "nav.insights": "Wa w'okutunda",
   "ws.nav.insights": "Wa n'ddi w'okutunda",
-  "ws.feature.market_insights": "Wa n'ddi w'okutunda",
   "ins.title": "Wa n'ddi w'okutunda",
   "ins.lead": "Okuva mu bbeeyi ze tulina: ekifo ekisinga okutundiramu wiiki eno, omwezi ogusinga, okukutegeeza ebbeeyi bw'ekyuka n'abaguzi abalindiridde.",
   "ins.upgrade_note": "Kino kiri mu ntegeka ya Premium. Kyusa entegeka olabe ennamba zo.",
@@ -2208,5 +2207,7 @@
   "prices.rising": "Ebbeeyi erinnya",
   "prices.falling": "Ebbeeyi ekka",
   "prices.steady": "Ebbeeyi teyakyuse",
-  "common.undo": "Zzaawo"
+  "common.undo": "Zzaawo",
+  "buyer.deposit_row": "Dipoziiti esasuddwa ({{pct}}%)",
+  "buyer.balance_row": "Ebisigadde"
 }
