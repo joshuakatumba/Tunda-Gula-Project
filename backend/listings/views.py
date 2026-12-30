@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Sum, Avg, Count
 from django.utils import timezone
 from billing.limits import check_account
+from regions.filters import by_place
 
 from .models import Listing, PreHarvestPlan, FarmExpense, InputCreditRequest
 from .serializers import (
@@ -83,7 +84,6 @@ class ListingViewSet(viewsets.ModelViewSet):
 
         # Marketplace filters — matches Marketplace.tsx filter logic
         category = self.request.query_params.get("category")
-        district = self.request.query_params.get("district")
         grade = self.request.query_params.get("grade")
         max_price = self.request.query_params.get("max_price")
         search = self.request.query_params.get("q")
@@ -91,8 +91,7 @@ class ListingViewSet(viewsets.ModelViewSet):
 
         if category and category != "All":
             qs = qs.filter(category=category)
-        if district and district != "All":
-            qs = qs.filter(district=district)
+        qs = by_place(qs, self.request.query_params)
         if grade and grade != "All":
             qs = qs.filter(grade=grade)
         if max_price:

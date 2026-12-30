@@ -69,7 +69,7 @@ class SettlementAccountSerializer(serializers.ModelSerializer):
 class CustomerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Customer
-        fields = ["id", "name", "contact_person", "phone", "email", "district", "country", "notes", "is_active", "created_at"]
+        fields = ["id", "name", "contact_person", "phone", "email", "district", "region", "country", "notes", "is_active", "created_at"]
         read_only_fields = ["is_active", "created_at"]
 
     def validate_phone(self, value):
@@ -244,7 +244,7 @@ class ServiceListingSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceListing
         fields = ["id", "provider_name", "provider_verified", "category", "title", "description", "price",
-                  "price_unit", "district", "is_active", "created_at"]
+                  "price_unit", "district", "region", "is_active", "created_at"]
         read_only_fields = ["created_at"]
 
     def validate(self, attrs):

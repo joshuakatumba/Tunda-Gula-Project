@@ -23,6 +23,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
+from regions.filters import by_place
 from accounts.permissions import is_platform_admin
 from config import throttles
 from accounts.utils import clean_phone
@@ -297,8 +298,7 @@ class OutgrowerViewSet(OrgScopedMixin, viewsets.ModelViewSet):
         q = params.get("q", "").strip()
         if q:
             qs = qs.filter(Q(full_name__icontains=q) | Q(phone__icontains=q) | Q(village__icontains=q) | Q(nin__iexact=q))
-        if params.get("district"):
-            qs = qs.filter(district__iexact=params["district"])
+        qs = by_place(qs, params)
         if params.get("crop"):
             qs = qs.filter(primary_crop__iexact=params["crop"])
         return qs.order_by("full_name")

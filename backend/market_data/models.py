@@ -9,6 +9,8 @@ Maps to frontend:
 
 from django.db import models
 
+from regions.models import HasRegion
+
 
 class ReferencePrice(models.Model):
     """
@@ -61,7 +63,7 @@ class Category(models.Model):
         return self.name
 
 
-class PriceHistory(models.Model):
+class PriceHistory(HasRegion, models.Model):
     """Historical price snapshots used for trend & seasonal market predictions."""
 
     crop_name = models.CharField(max_length=100, db_index=True)

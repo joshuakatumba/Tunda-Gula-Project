@@ -46,7 +46,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
         fields = [
-            "id", "slug", "name", "org_type", "district", "tin_or_reg_no",
+            "id", "slug", "name", "org_type", "district", "region", "tin_or_reg_no",
             "phone", "email", "description", "website", "address", "logo", "brand_color",
             "buys_categories", "sells_categories", "is_verified",
             "plan", "plan_status", "requested_plan", "features",
@@ -143,7 +143,7 @@ class OutgrowerSerializer(HidesContactDetails, serializers.ModelSerializer):
         model = Outgrower
         fields = [
             "id", "linked_user", "full_name", "phone", "nin", "gender",
-            "district", "village", "primary_crop", "acreage",
+            "district", "region", "village", "primary_crop", "acreage",
             "gps_lat", "gps_lng", "consent_given", "consent_at", "is_active", "created_at",
         ]
         read_only_fields = ["linked_user", "consent_at", "is_active", "created_at"]
@@ -197,7 +197,7 @@ class CollectionCentreSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CollectionCentre
-        fields = ["id", "name", "district", "location_note", "manager", "manager_name", "created_at"]
+        fields = ["id", "name", "district", "region", "location_note", "manager", "manager_name", "created_at"]
         read_only_fields = ["manager", "created_at"]
 
 

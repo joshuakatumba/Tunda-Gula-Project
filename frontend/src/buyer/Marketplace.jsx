@@ -16,6 +16,7 @@ import { FilterChips } from "../components/FilterChips";
 import { Modal } from "../components/Modal";
 import { Select } from "../components/ui/Select";
 import { useI18n } from "../context/I18nContext";
+import { districtsOf, useRegions } from "../data/regions";
 function mapApiListing(l) {
   return {
     id: `L-${l.id}`,
@@ -53,6 +54,7 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     try {
       const params = new URLSearchParams();
       if (filters.cat && filters.cat !== "All") params.set("category", filters.cat);
+      if (filters.region && filters.region !== "All") params.set("region", filters.region);
       if (filters.district && filters.district !== "All") params.set("district", filters.district);
       if (filters.max) params.set("max_price", filters.max);
       if (filters.q) params.set("q", filters.q);
@@ -78,8 +80,11 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
   }, []);
   useEffect(() => {
     fetchListings({ ...f, q: debouncedQ });
-  }, [f.cat, f.district, f.max, f.sort, f.minRating, debouncedQ, fetchListings]);
-  const districts = useMemo(() => ["All", ...Array.from(new Set(listings.map((l) => l.district)))].filter(Boolean), [listings]);
+  }, [f.cat, f.region, f.district, f.max, f.sort, f.minRating, debouncedQ, fetchListings]);
+  const regions = useRegions();
+  const region = f.region && f.region !== "All" ? f.region : "";
+  const districts = useMemo(() => ["All", ...districtsOf(regions, region)], [regions, region]);
+  const setRegion = (val) => setF({ ...f, region: val, district: val !== "All" && !districtsOf(regions, val).includes(f.district) ? "All" : f.district });
   const shown = useMemo(() => listings.filter((l) => l.rating >= f.minRating), [listings, f.minRating]);
   return <><Head
     title={t("buyer.marketplace")}
@@ -101,7 +106,7 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     activeId={f.cat}
     onChange={(id) => setF({ ...f, cat: id })}
   /></div></div><div className="row" style={{ marginBottom: 16, alignItems: "center" }}><span style={{ fontSize: "13px", color: "var(--color-slate)", display: "inline-flex", alignItems: "center", gap: 6 }}>{loading && <Loader2 size={14} className="spin" />}{shown.length} / {total}
-        </span></div>{loading && shown.length === 0 ? <SkeletonGrid count={6} /> : shown.length === 0 && !loading ? <div className="card" style={{ textAlign: "center", padding: "48px 24px" }}><h2 style={{ fontSize: "20px", fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>{t("buyer.no_produce")}</h2><Button variant="outline" onClick={() => setF({ q: "", cat: "All", district: "All", max: "", minRating: 0, sort: "relevance" })}>
+        </span></div>{loading && shown.length === 0 ? <SkeletonGrid count={6} /> : shown.length === 0 && !loading ? <div className="card" style={{ textAlign: "center", padding: "48px 24px" }}><h2 style={{ fontSize: "20px", fontWeight: 700, margin: "0 0 12px", color: "var(--color-obsidian)" }}>{t("buyer.no_produce")}</h2><Button variant="outline" onClick={() => setF({ q: "", cat: "All", region: "All", district: "All", max: "", minRating: 0, sort: "relevance" })}>
             {t("common.clear_filters")}
           </Button></div> : <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))" }}>{shown.map((l) => <button
     className="listing"
@@ -120,10 +125,15 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     footer={<Button block variant="primary" onClick={() => setShowFilters(false)}>
               {t("buyer.show_results", { count: shown.length })}
             </Button>}
-  ><div className="stack" style={{ gap: "20px" }}><Field label={t("buyer.district")}><Select
+  ><div className="stack" style={{ gap: "20px" }}><Field label={t("common.region")}><Select
+    value={f.region || "All"}
+    onChange={setRegion}
+    options={[{ value: "All", label: t("common.any_region") }, ...regions.map((r) => ({ value: r.slug, label: t(`common.region_${r.slug}`) }))]}
+    grid={true}
+  /></Field><Field label={t("buyer.district")}><Select
     value={f.district}
     onChange={(val) => setF({ ...f, district: val })}
-    options={districts.map((x) => ({ value: x, label: x === "All" ? t("common.all") : x }))}
+    options={districts.map((x) => ({ value: x, label: x === "All" ? t("common.any_district") : x }))}
     grid={true}
   /></Field><Field label={t("buyer.max_price")}><input type="number" value={f.max} placeholder={t("filter.any_price")} onChange={(e) => setF({ ...f, max: e.target.value })} /></Field><Field label={t("buyer.sort_by")}><Select
     value={f.sort}
@@ -140,7 +150,7 @@ export default function Marketplace({ f, setF, onOpen, cart, cartTotal, onChecko
     className="btn-sm"
     onClick={() => setF({ ...f, minRating: r })}
     style={f.minRating === r ? { borderColor: "var(--color-forest-ink)", background: "var(--color-linen-mist)", fontWeight: 600 } : void 0}
-  >{r === 0 ? t("buyer.any") : t("filter.stars_plus", { r })}</button>)}</div></div><Button variant="text" onClick={() => setF({ ...f, district: "All", max: "", minRating: 0, sort: "relevance" })}>
+  >{r === 0 ? t("buyer.any") : t("filter.stars_plus", { r })}</button>)}</div></div><Button variant="text" onClick={() => setF({ ...f, region: "All", district: "All", max: "", minRating: 0, sort: "relevance" })}>
               {t("filter.clear_all")}
             </Button></div></Modal>}</>;
 }

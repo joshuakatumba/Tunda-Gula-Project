@@ -10,6 +10,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { api } from "../../api/client";
 import { useI18n } from "../../context/I18nContext";
+import { REGIONS } from "../../data/regions";
 import { useOrg } from "../Shell";
 import { ADMIN, FIELD, FINANCE } from "../nav";
 import ResourcePage, { FormModal } from "../ResourcePage";
@@ -54,6 +55,7 @@ function Farmers() {
         createLabel={t("ws.quick.farmer")} emptyIcon={Users} emptyTitle={t("ws.scm.no_farmers")} emptyText={t("ws.scm.no_farmers_text")} deletable
         headerExtra={can(FIELD) && <Button icon={Upload} onClick={() => setImporting(true)}>{t("ws.scm.import")}</Button>}
         defaults={{ consent_given: false }}
+        filters={[{ name: "region", label: t("common.any_region"), options: REGIONS.map((r) => [r, t(`common.region_${r}`)]) }]}
         fields={[
           { name: "full_name", label: t("ws.f.full_name"), required: true },
           { name: "phone", label: t("ws.f.phone"), type: "tel", required: true, hint: t("ws.f.phone_hint") },

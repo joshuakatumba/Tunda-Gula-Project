@@ -30,6 +30,7 @@ from orders.models import Order
 from orders.serializers import DELIVERY_FEES, OrderSerializer
 from organizations.models import OrgMembership, Organization
 from organizations.permissions import record_audit
+from regions.filters import by_place
 
 from .models import (
     BuyerRequest, CartItem, Conversation, ConversationParticipant, Inquiry, ListingLike, Message,
@@ -112,7 +113,7 @@ def is_repeat_buyer(buyer, seller_id, seller_org_id):
 # ── product browsing (public) ───────────────────────────────────────────────
 
 class ProductSearchView(APIView):
-    """GET /trade/products/?q=&category=&district=&incoterm=&certified=1&min_price=&max_price=&sort="""
+    """GET /trade/products/?q=&category=&region=&district=&incoterm=&certified=1&min_price=&max_price=&sort="""
 
     permission_classes = [permissions.AllowAny]
 
@@ -124,8 +125,7 @@ class ProductSearchView(APIView):
             qs = qs.filter(Q(name__icontains=q) | Q(description__icontains=q) | Q(organization__name__icontains=q))
         if p.get("category"):
             qs = qs.filter(category=p["category"])
-        if p.get("district"):
-            qs = qs.filter(district__iexact=p["district"])
+        qs = by_place(qs, p)
         if p.get("incoterm"):
             qs = qs.filter(incoterm=p["incoterm"])
         if p.get("certified") == "1":
@@ -196,6 +196,7 @@ class ProductDetailView(APIView):
                 "org_slug": org.slug if org else "",
                 "name": org.name if org else listing.seller.name,
                 "district": (org.district if org else listing.seller.district) or "",
+                "region": org.region if org else listing.seller.region,
                 "is_verified": org.is_verified if org else listing.seller.is_verified,
                 "description": org.description if org else "",
                 "member_since": (org.created_at if org else listing.seller.date_joined).year,
@@ -257,7 +258,7 @@ class MySuppliersView(APIView):
         out = {}
         for r in rels:
             row = out.setdefault(r.supplier_id, {"id": r.supplier_id, "name": r.supplier.name,
-                                                 "district": r.supplier.district, "following": False, "saved": False})
+                                                 "district": r.supplier.district, "region": r.supplier.region, "following": False, "saved": False})
             row["following" if r.kind == SupplierRelation.Kind.FOLLOW else "saved"] = True
         return Response(list(out.values()))
 
@@ -453,7 +454,7 @@ class BuyerRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
             qs = qs.filter(category=p["category"])
         if p.get("q"):
             qs = qs.filter(product_name__icontains=p["q"][:80])
-        return qs
+        return by_place(qs, p)
 
     @transaction.atomic
     def perform_create(self, serializer):

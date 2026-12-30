@@ -17,7 +17,7 @@ class ListingCardSerializer(serializers.ModelSerializer):
     class Meta:
         model = Listing
         fields = ["id", "slug", "name", "category", "quantity", "unit", "price", "price_on_request", "incoterm",
-                  "min_order_qty", "seasonality_months", "source_country", "district", "certifications",
+                  "min_order_qty", "seasonality_months", "source_country", "district", "region", "certifications",
                   "grade", "is_featured", "seller_name", "seller_verified", "thumbnail", "batch", "created_at"]
 
     def get_seller_name(self, obj):
@@ -47,7 +47,7 @@ class OrgProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Listing
         fields = ["id", "slug", "name", "category", "quantity", "unit", "price", "price_on_request", "description",
-                  "district", "grade", "thumbnail", "min_order_qty", "incoterm", "seasonality_months",
+                  "district", "region", "grade", "thumbnail", "min_order_qty", "incoterm", "seasonality_months",
                   "source_country", "certifications", "is_featured", "featured_until", "is_active",
                   "views_count", "likes", "batch_code", "specs", "created_at"]
         read_only_fields = ["slug", "views_count", "is_featured", "featured_until", "created_at"]
@@ -172,7 +172,7 @@ class BuyerRequestSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BuyerRequest
-        fields = ["id", "product_name", "category", "quantity", "unit", "district", "target_price", "deadline",
+        fields = ["id", "product_name", "category", "quantity", "unit", "district", "region", "target_price", "deadline",
                   "notes", "status", "buyer_name", "quotation_count", "is_mine", "created_at"]
         read_only_fields = ["status", "created_at"]
 

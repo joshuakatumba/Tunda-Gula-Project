@@ -10,6 +10,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from notifications.sms import send_sms
+from regions.filters import by_place
 from ..models import (
     FinancingApplication,
     FinancingProduct,
@@ -209,8 +210,7 @@ class ServiceDirectoryView(generics.ListAPIView):
         p = self.request.query_params
         if p.get("category"):
             qs = qs.filter(category=p["category"])
-        if p.get("district"):
-            qs = qs.filter(district__iexact=p["district"])
+        qs = by_place(qs, p)
         if p.get("q"):
             qs = qs.filter(Q(title__icontains=p["q"]) | Q(description__icontains=p["q"]))
         return qs

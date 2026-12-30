@@ -7,9 +7,9 @@ import { Pick } from "../components/Pick";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { Button } from "../components/ui/Button";
-import { Select } from "../components/ui/Select";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { formatApiError } from "../utils/errorHandler";
+import { DistrictPicker } from "../components/DistrictPicker";
 
 function formatPhone(phone) {
   const digits = phone.replace(/\s+/g, "");
@@ -19,7 +19,6 @@ function formatPhone(phone) {
   return "+256" + digits;
 }
 
-const DISTRICTS = ["Wakiso", "Kampala", "Mukono", "Mpigi", "Luweero", "Nakaseke", "Buikwe", "Mityana"];
 
 export default function Auth({ init, onClose, onDone, say }) {
   const { login, googleLogin, requestOtp, verifyOtp, register } = useAuth();
@@ -284,9 +283,7 @@ export default function Auth({ init, onClose, onDone, say }) {
           <Field label={t("auth.phone_opt")}>
             <input value={d.phone} placeholder="0772 000 000" onChange={e => setD({ ...d, phone: e.target.value })} />
           </Field>
-          <Field label={t("auth.district")}>
-            <Select value={d.district} onChange={val => setD({ ...d, district: val })} options={DISTRICTS} grid={true} />
-          </Field>
+          <DistrictPicker label={t("auth.district")} value={d.district} onChange={val => setD({ ...d, district: val })} />
           <Button variant="primary" disabled={!d.name || !d.email || !d.password || busy} onClick={() => handleRegister()}>
             {busy ? <Loader2 size="1em" className="spin" /> : t("auth.create_account")}
           </Button>
@@ -304,9 +301,7 @@ export default function Auth({ init, onClose, onDone, say }) {
           <Field label={t("auth.phone")}>
             <input value={d.phone} placeholder="0772 000 000" onChange={e => setD({ ...d, phone: e.target.value })} />
           </Field>
-          <Field label={t("auth.district")}>
-            <Select value={d.district} onChange={val => setD({ ...d, district: val })} options={DISTRICTS} grid={true} />
-          </Field>
+          <DistrictPicker label={t("auth.district")} value={d.district} onChange={val => setD({ ...d, district: val })} />
           <Button
             variant="primary"
             disabled={!d.name || !d.phone || !d.nin || busy}

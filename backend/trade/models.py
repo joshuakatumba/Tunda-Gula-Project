@@ -6,6 +6,8 @@ supplier relationships, a server-side cart and buyer–seller messaging.
 from django.conf import settings
 from django.db import models
 
+from regions.models import HasRegion
+
 User = settings.AUTH_USER_MODEL
 
 
@@ -69,7 +71,7 @@ class QuotationRequest(models.Model):
         ordering = ["-created_at"]
 
 
-class BuyerRequest(models.Model):
+class BuyerRequest(HasRegion, models.Model):
     """A public request to buy (Post a request); sellers respond with quotations."""
 
     class Status(models.TextChoices):

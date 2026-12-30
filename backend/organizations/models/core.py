@@ -4,6 +4,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
 
+from regions.models import HasRegion
+
 
 PLAN_ORDER = ["starter", "growth", "prime", "enterprise"]
 
@@ -40,7 +42,7 @@ PLAN_LIMITS = {
 RESERVED_SLUGS = {"trace", "financiers", "services", "service-requests", "national", "new", "public"}
 
 
-class Organization(models.Model):
+class Organization(HasRegion, models.Model):
     class OrgType(models.TextChoices):
         COOPERATIVE = "cooperative", "Cooperative"
         EXPORTER = "exporter", "Agricultural Exporter"
@@ -153,7 +155,7 @@ class OrgMembership(models.Model):
         super().save(*args, **kwargs)
 
 
-class Outgrower(models.Model):
+class Outgrower(HasRegion, models.Model):
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="outgrowers")
     linked_user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -191,7 +193,7 @@ class Outgrower(models.Model):
         return f"{self.full_name} ({self.primary_crop})"
 
 
-class CollectionCentre(models.Model):
+class CollectionCentre(HasRegion, models.Model):
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="centres")
     name = models.CharField(max_length=150)
     district = models.CharField(max_length=100, default="Wakiso")
